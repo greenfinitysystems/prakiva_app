@@ -187,7 +187,7 @@ const ControlEditorPage: React.FC = () => {
         const policy = policies[channelPolicyKey(capability.id, c.id)];
         return c.valueType !== 'trigger' && !!policy && policy !== 'analog_curve' && policy !== 'binary_curve';
     });
-    const binaryCurves: CurveDefinition[] = binaryCurveChannels.map((channel, index) => {
+    const binaryCurves: CurveDefinition[] = binaryCurveChannels.map(channel => {
         const saved = inlineConfigs[channel.id]?.curve as CurveDefinition | undefined;
         return {
             id: channel.id, label: channel.label,

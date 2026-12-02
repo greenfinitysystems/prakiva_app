@@ -56,21 +56,22 @@ const ControlsConfigurationPage: React.FC = () => {
     const draftFingerprint = () => JSON.stringify({ policies, labels, sensorWidgets, methods, selectedProtocols, remoteDrafts, sensorDrafts });
     const isDirty = ready && draftFingerprint() !== baseline.current;
 
+    const controllerId = controller?.deviceId;
 
     useEffect(() => {
-        if (!controller) return;
+        if (!controllerId) return;
         let active = true;
-        void ControllerSynchronizationStore.load(controller.deviceId).then(snapshot => {
+        void ControllerSynchronizationStore.load(controllerId).then(snapshot => {
             if (!active) return;
             if (!snapshot) { setError('Controller capabilities are unavailable. Return to the dashboard and reconnect.'); return; }
             const catalogue = snapshot.capabilities.capabilities;
             setControllerCapabilities(catalogue);
             setCapabilities(catalogue);
-            setMethods(ActuationMethodStore.getAll(controller.deviceId));
+            setMethods(ActuationMethodStore.getAll(controllerId));
             setVirtualDeclarations(snapshot.capabilities.virtual_sensors ?? []);
             const known = new Map((snapshot.capabilities.virtual_sensors ?? []).map(d => [d.capability_id, d.component_id]));
             setSensorSources(catalogue.filter(c => c.kind === 'sensor').map(c => ({ component_id: known.get(c.id) ?? `${c.id}_sensor_driver`, label: c.name })));
-            setRemoteDrafts(RemoteActuatorConfigurationStore.getAll(controller.deviceId));
+            setRemoteDrafts(RemoteActuatorConfigurationStore.getAll(controllerId));
             const initialPolicies = ControlConfigurationStore.getChannelPolicies();
             setPolicies(initialPolicies);
             setLabels(ControlConfigurationStore.getCapabilityLabels());
@@ -85,7 +86,7 @@ const ControlsConfigurationPage: React.FC = () => {
             for (const declaration of snapshot.capabilities.virtual_sensors ?? []) {
                 if (!declaration.supported_protocols?.length) continue;
                 supported[declaration.capability_id] = declaration.supported_protocols;
-                const entry = VirtualSensorConfigurationStore.getEntry(controller.deviceId, declaration.component_id);
+                const entry = VirtualSensorConfigurationStore.getEntry(controllerId, declaration.component_id);
                 const remote = (snapshot.configuration?.configuration?.virtual_sensors as Record<string, { selected_protocol?: string }> | undefined)?.[declaration.component_id];
                 selected[declaration.capability_id] = entry?.selected_protocol ?? remote?.selected_protocol ?? '';
             }
@@ -95,15 +96,15 @@ const ControlsConfigurationPage: React.FC = () => {
                 policies: initialPolicies,
                 labels: ControlConfigurationStore.getCapabilityLabels(),
                 sensorWidgets: widgets,
-                methods: ActuationMethodStore.getAll(controller.deviceId),
+                methods: ActuationMethodStore.getAll(controllerId),
                 selectedProtocols: selected,
-                remoteDrafts: RemoteActuatorConfigurationStore.getAll(controller.deviceId),
+                remoteDrafts: RemoteActuatorConfigurationStore.getAll(controllerId),
                 sensorDrafts: {},
             });
             setReady(true);
         }).catch(e => { if (active) setError(e instanceof Error ? e.message : 'Could not load controller configuration.'); });
         return () => { active = false; };
-    }, [controller?.deviceId, entryRevision]);
+    }, [controllerId, entryRevision]);
 
     const discard = () => {
         // Restore the page-local draft before leaving: Ionic may keep this page

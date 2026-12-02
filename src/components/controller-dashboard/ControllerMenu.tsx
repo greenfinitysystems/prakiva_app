@@ -10,7 +10,6 @@ import {
     archiveOutline,
     lockClosedOutline,
     cloudUploadOutline,
-    informationCircleOutline,
     logOutOutline,
     settingsOutline,
     timeOutline,
@@ -29,11 +28,10 @@ interface ControllerMenuProps {
     onSystemTiming: () => void;
     onWifi: () => void;
     onTime: () => void;
-    onControllerInfo: () => void;
     onNetworkMonitor: () => void;
     onDiagnostics: () => void;
     onApply: () => void;
-    onBackupRestore: () => void;
+    onMaintenance: () => void;
     onChangePassword?: () => void;
     onLogout: () => void;
 }
@@ -52,11 +50,10 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
     onSystemTiming,
     onWifi,
     onTime,
-    onControllerInfo,
     onNetworkMonitor,
     onDiagnostics,
     onApply,
-    onBackupRestore,
+    onMaintenance,
     onChangePassword,
     onLogout,
 }) => (
@@ -83,11 +80,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
             </IonItem>
             <IonItem button onClick={onNetworkMonitor}><IonIcon slot="start" icon={pulseOutline}/><IonLabel>Network Monitor</IonLabel></IonItem>
             <IonItem button onClick={onDiagnostics}><IonIcon slot="start" icon={alertCircleOutline}/><IonLabel>Diagnostics &amp; Alerts</IonLabel></IonItem>
-            <IonItem button onClick={onControllerInfo}>
-                <IonIcon slot="start" icon={informationCircleOutline} />
-                <IonLabel>Controller Information</IonLabel>
-            </IonItem>
-            <IonItem button onClick={onBackupRestore}>
+            <IonItem button onClick={onMaintenance}>
                 <IonIcon slot="start" icon={archiveOutline} />
                 <IonLabel>Maintenance</IonLabel>
             </IonItem>

@@ -7,7 +7,6 @@ import Home from './pages/Home';
 import ControllerSessionGuard from './components/ControllerSessionGuard';
 import ApplicationAbout from './pages/ApplicationAbout';
 import Settings from './pages/Settings';
-import ControllerInfo from './pages/ControllerInfo';
 import WifiConfiguration from './pages/WifiConfiguration';
 import TimeConfiguration from './pages/TimeConfiguration';
 import ControllerDiscovery from './pages/ControllerDiscovery';
@@ -23,7 +22,8 @@ import ControlsConfigurationPage from './pages/ControlsConfigurationPage';
 import SensorDetailPage from './pages/SensorDetailPage';
 import ControllerNetworkAlerts from './pages/ControllerNetworkAlerts';
 import ControllerDiagnostics from './pages/ControllerDiagnostics';
-import ControllerBackupRestore from './pages/ControllerBackupRestore';
+import ControllerMaintenance from './pages/ControllerMaintenance';
+import ControllerFirmwareUpdate from './pages/ControllerFirmwareUpdate';
 import SystemTimingPage from './pages/SystemTimingPage';
 
 import '@ionic/react/css/core.css';
@@ -71,10 +71,10 @@ const App: React.FC = () => {
                     <Route path="/home" element={<Home />} />
                     <Route path="/application-about" element={<ApplicationAbout />} />
                     <Route path="/settings" element={<Settings />} />
-                    <Route path="/controller-info" element={<ControllerInfo />} />
                     <Route path="/controller-network-alerts" element={<ControllerNetworkAlerts />} />
                     <Route path="/controller-diagnostics" element={<ControllerDiagnostics />} />
-                    <Route path="/controller-backup-restore" element={<ControllerBackupRestore />} />
+                    <Route path="/controller-maintenance" element={<ControllerMaintenance />} />
+                    <Route path="/controller-firmware-update" element={<ControllerFirmwareUpdate />} />
                     <Route path="/wifi-configuration" element={<WifiConfiguration />} />
                     <Route path="/time-configuration" element={<TimeConfiguration />} />
                     <Route path="/discovery" element={<ControllerDiscovery />} />

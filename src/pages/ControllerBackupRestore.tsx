@@ -192,6 +192,7 @@ const ControllerBackupRestore: React.FC = () => {
                 buttons={[{ text: 'Cancel', role: 'cancel' }, { text: 'Reset and synchronize', role: 'destructive', handler: () => { void resetLocalConfiguration(); } }]} />
             <h2>Device management</h2>
             <IonList>
+                <IonItem button disabled={rebootBusy || factoryBusy || busy || resetBusy} onClick={() => navigate('/controller-firmware-update', { state: { controller } })}><IonIcon slot="start" icon={refreshOutline}/><IonLabel><h2>Firmware Update</h2><p>View installed firmware and update capability.</p></IonLabel></IonItem>
                 <IonItem button disabled={rebootBusy || factoryBusy || busy || resetBusy} onClick={() => setRebootConfirmOpen(true)}><IonIcon slot="start" icon={powerOutline}/><IonLabel><h2>Reboot Controller</h2><p>Restart the controller without erasing its configuration.</p></IonLabel></IonItem>
                 <IonItem button disabled={rebootBusy || factoryBusy || busy || resetBusy} onClick={() => { setFactoryError(''); setFactoryConfirmOpen(true); }}><IonIcon slot="start" color="danger" icon={trashOutline}/><IonLabel color="danger"><h2>Factory Reset</h2><p>Erase controller ownership and configuration.</p></IonLabel></IonItem>
             </IonList>

@@ -3,7 +3,7 @@ import type { VirtualSensorDeclaration } from '../services/controller-api';
 import { useEffect, useMemo, useState } from 'react';
 import {
     IonBadge, IonButton, IonButtons, IonContent, IonGrid, IonHeader, IonIcon,
-    IonPage, IonRow, IonText, IonTitle, IonToolbar, IonAlert,
+    IonPage, IonRow, IonText, IonTitle, IonToolbar,
 } from '@ionic/react';
 import {
     homeOutline, settingsOutline, syncOutline, checkmarkCircleOutline, alertCircleOutline, cogOutline, speedometerOutline,
@@ -409,11 +409,7 @@ const ControllerDashboard: React.FC = () => {
                 setMenuOpen(false);
                 requestLeave(() => navigate('/controller-diagnostics', { state: { controller } }));
             }}
-            onControllerInfo={() => {
-                setMenuOpen(false);
-                requestLeave(() => navigate('/controller-info', { state: { controller } }));
-            }}
-            onBackupRestore={() => { setMenuOpen(false); requestLeave(() => navigate('/controller-backup-restore', { state: { controller } })); }}
+            onMaintenance={() => { setMenuOpen(false); requestLeave(() => navigate('/controller-maintenance', { state: { controller } })); }}
             onChangePassword={passwordChangeSupported && !checking ? () => { setMenuOpen(false); requestLeave(() => navigate('/controller-change-password', { state: { controller } })); } : undefined}
             onApply={openApplyAction}
             onLogout={() => {

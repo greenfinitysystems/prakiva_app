@@ -13,6 +13,8 @@ export interface DeviceInfo {
     product?: string;
     firmware_version?: string;
     hardware_family?: string;
+    firmware_build?: string;
+    mac_address?: string;
     [key: string]: unknown;
 }
 

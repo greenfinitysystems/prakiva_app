@@ -49,7 +49,6 @@ const ControllerInfo: React.FC = () => {
                     <IonList lines="inset">
                         {fields.map(([label, value]) => <IonItem key={label}><IonLabel className="ion-text-wrap"><p>{label}</p><h2>{value == null || value === '' ? 'Not available' : String(value)}</h2></IonLabel></IonItem>)}
                     </IonList>
-                    <IonButton expand="block" fill="outline" disabled>Check for Update — Coming soon</IonButton>
                 </IonCardContent>
             </IonCard>
         </IonContent>

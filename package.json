@@ -20,6 +20,7 @@
         "@ionic/react": "^9.0.0",
         "@ionic/react-router": "^9.0.0",
         "capacitor-udp-socket": "^7.0.0",
+        "fflate": "^0.8.3",
         "ionicons": "^8.1.0",
         "react": "19.0.0",
         "react-dom": "19.0.0",
