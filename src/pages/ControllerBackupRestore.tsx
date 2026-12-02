@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerBackupRestore
+ * Page-level presentation and interaction for controller backup restore.
+ */
 import { ControllerBiometricVault } from '../services/controller-biometric-vault';
 import { useState } from 'react';
 import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonLoading, IonSpinner, IonPage, IonText, IonTitle, IonToolbar } from '@ionic/react';
@@ -17,6 +21,7 @@ import { ActuationMethodStore } from '../services/actuation-method-store';
 import { RemoteActuatorConfigurationStore } from '../services/remote-actuator-configuration-store';
 import { markConfigurationSynchronized } from '../services/configuration-apply';
 
+/** Render controller backup restore using the supplied properties and local state. */
 const ControllerBackupRestore: React.FC = () => {
     const navigate = useNavigate();
     const controller = (useLocation().state as { controller?: SavedController } | null)?.controller;
@@ -33,6 +38,7 @@ const ControllerBackupRestore: React.FC = () => {
     const [resetBusy, setResetBusy] = useState(false);
     const [resetError, setResetError] = useState('');
 
+    /** Reset local configuration. */
     const resetLocalConfiguration = async () => {
         if (!controller || resetBusy) return;
         setResetConfirmOpen(false);
@@ -64,13 +70,16 @@ const ControllerBackupRestore: React.FC = () => {
         }
     };
 
+    /** Back. */
     const back = () => navigate('/controller-dashboard', { state: { controller } });
+    /** Session. */
     const session = async () => {
         if (!controller) throw new Error('Controller context missing.');
         const saved = await ControllerSessionStore.load(controller.deviceId);
         if (!saved) throw new Error('Controller session unavailable. Please log in again.');
         return saved.sessionToken;
     };
+        /** Reboot controller. */
         const rebootController = async () => {
         if (!controller || rebootBusy) return;
         setRebootConfirmOpen(false);
@@ -102,6 +111,7 @@ const ControllerBackupRestore: React.FC = () => {
         }
     };
 
+    /** Factory reset controller using confirmation. */
     const factoryResetController = async (confirmation: string) => {
         if (!controller || factoryBusy || confirmation !== 'ERASE EVERYTHING') return;
         setFactoryConfirmOpen(false);
@@ -140,6 +150,7 @@ const ControllerBackupRestore: React.FC = () => {
         }
     };
 
+    /** Backup. */
     const backup = async () => {
     if (!controller) return;
         setBusy(true);
@@ -151,6 +162,7 @@ const ControllerBackupRestore: React.FC = () => {
         } catch (e) { setMessage(`Backup unsuccessful: ${e instanceof Error ? e.message : String(e)}`); }
         finally { setBusy(false); }
     };
+    /** Choose restore. */
     const chooseRestore = async () => {
         setCandidate(null);
         setBusy(true);
@@ -161,6 +173,7 @@ const ControllerBackupRestore: React.FC = () => {
         } catch (e) { setMessage(`Cannot open backup: ${e instanceof Error ? e.message : String(e)}`); }
         finally { setBusy(false); }
     };
+    /** Restore. */
     const restore = async () => {
         if (!controller || !candidate) return;
         setBusy(true);

@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — App
+ * Compose application routes and shared application infrastructure.
+ */
 import { useEffect } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
@@ -47,9 +51,11 @@ import { applyAppTheme, loadAppTheme } from './services/theme-preferences';
 
 setupIonicReact();
 
+/** Render app using the supplied properties and local state. */
 const App: React.FC = () => {
     useEffect(() => {
         let active = true;
+        /** Apply. */
         const apply = () => applyAppTheme('default');
         void loadAppTheme().then(skin => {
             if (active) applyAppTheme(skin);

@@ -1,10 +1,16 @@
+/**
+ * PRAKIVA — controller-store
+ * Application support module for controller store.
+ */
 import { ControllerBiometricVault } from './controller-biometric-vault';
 import { Preferences } from '@capacitor/preferences';
 import { isSavedController, type SavedController } from '../models/saved-controller';
 
 const STORAGE_KEY = 'prakiva.saved_controllers.v1';
 
+/** Encapsulates controller store operations. */
 export class ControllerStore {
+    /** Load all. */
     static async loadAll(): Promise<SavedController[]> {
         const { value } = await Preferences.get({ key: STORAGE_KEY });
         if (value === null || value.length === 0) return [];
@@ -21,6 +27,7 @@ export class ControllerStore {
         return decoded;
     }
 
+    /** Save using controller. */
     static async save(controller: SavedController): Promise<SavedController[]> {
         if (!isSavedController(controller)) throw new Error('Invalid saved controller record.');
         const controllers = await this.loadAll();
@@ -31,6 +38,7 @@ export class ControllerStore {
         return controllers;
     }
 
+    /** Remove using deviceId. */
     static async remove(deviceId: string): Promise<SavedController[]> {
         await ControllerBiometricVault.remove(deviceId);
         const controllers = (await this.loadAll()).filter((item) => item.deviceId !== deviceId);

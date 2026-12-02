@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControlsConfigurationPage
+ * Page-level presentation and interaction for controls configuration page.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonText, IonTitle, IonToolbar, useIonViewDidEnter } from '@ionic/react';
 import { arrowBack } from 'ionicons/icons';
@@ -18,9 +22,13 @@ import type { VirtualSensorDeclaration } from '../services/controller-api';
 import ControlsConfigurationModal from '../components/controller-dashboard/ControlsConfigurationModal';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Data contract for page state. */
 interface PageState { controller?: SavedController }
+/** Data contract for policy map. */
 type PolicyMap = Record<string, ControlPolicy>;
+/** Data contract for widget map. */
 type WidgetMap = Record<string, SensorWidgetType>;
+/** Render controls configuration page using the supplied properties and local state. */
 const ControlsConfigurationPage: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -53,6 +61,7 @@ const ControlsConfigurationPage: React.FC = () => {
     });
     // A page-local transaction. The persistent stores are not changed by controls.
     const baseline = useRef('');
+    /** Draft fingerprint. */
     const draftFingerprint = () => JSON.stringify({ policies, labels, sensorWidgets, methods, selectedProtocols, remoteDrafts, sensorDrafts });
     const isDirty = ready && draftFingerprint() !== baseline.current;
 
@@ -106,6 +115,7 @@ const ControlsConfigurationPage: React.FC = () => {
         return () => { active = false; };
     }, [controllerId, entryRevision]);
 
+    /** Discard. */
     const discard = () => {
         // Restore the page-local draft before leaving: Ionic may keep this page
         // mounted, so navigation alone does not discard React state.
@@ -137,8 +147,11 @@ const ControlsConfigurationPage: React.FC = () => {
         setReady(false);
         close();
     };
+    /** Close. */
     const close = () => navigate('/controller-dashboard', { state: { controller } });
+    /** Request close. */
     const requestClose = () => { if (isDirty) setShowLeaveAlert(true); else close(); };
+    /** Save. */
     const save = () => {
         if (!controller || !ready) return;
         try {

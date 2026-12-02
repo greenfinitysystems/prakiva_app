@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — WifiConfiguration
+ * Page-level presentation and interaction for wifi configuration.
+ */
 import { useEffect, useState } from 'react';
 import {
   IonBackButton, IonButton, IonButtons, IonCard, IonCardContent, IonCheckbox,
@@ -12,9 +16,12 @@ import { getWifiStatus, setWifiConfig, type WifiStatus } from '../services/contr
 import { ControllerSessionStore } from '../services/controller-session-store';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Data contract for mode. */
 type Mode = 'KEEP' | 'AP' | 'STA';
+/** Data contract for page state. */
 interface PageState { controller?: SavedController }
 
+/** Status label using status. */
 const statusLabel = (status: string): string => ({
   connected: 'Connected to home Wi-Fi',
   connecting: 'Connecting to Wi-Fi',
@@ -25,6 +32,7 @@ const statusLabel = (status: string): string => ({
   sta: 'Home Wi-Fi mode',
 } as Record<string, string>)[status] ?? status.replaceAll('_', ' ');
 
+/** Render wifi configuration using the supplied properties and local state. */
 const WifiConfiguration: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -39,6 +47,7 @@ const WifiConfiguration: React.FC = () => {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  /** Refresh status using target. */
   const refreshStatus = async (target = controller) => {
     if (!target) return;
     setError('');
@@ -71,6 +80,7 @@ const WifiConfiguration: React.FC = () => {
     if (controller) void refreshStatus(controller);
   }, [controller?.deviceId]);
 
+  /** Save. */
   const save = async () => {
     if (!controller) return;
     if (mode === 'KEEP') {

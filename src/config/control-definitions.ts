@@ -1,8 +1,16 @@
+/**
+ * PRAKIVA — control-definitions
+ * Configuration definitions and helpers for control definitions.
+ */
 /** Channel-oriented Prakiva control contract. Hardware capabilities and user policies remain separate. */
 import type { CapabilityValueType, ControlPolicy } from './controller-capabilities';
+/** Data contract for trigger type. */
 export type TriggerType = 'time_schedule' | 'sensor_threshold' | 'manual';
+/** Data contract for editor type. */
 export type EditorType = ControlPolicy;
+/** Data contract for output type. */
 export type OutputType = CapabilityValueType;
+/** Data contract for control type. */
 export type ControlType = 'actuation';
 
 /** A reusable policy definition. It contains no physical output type; compatibility is checked against a channel. */
@@ -15,12 +23,14 @@ export interface ControlDefinition {
     capabilities: string[];
     constraints?: Record<string, unknown>;
 }
+/** Data contract for control instance. */
 export interface ControlInstance {
     instanceId: string;
     label: string;
     capabilityId: string;
     enabled: boolean;
 }
+/** Data contract for channel instance. */
 export interface ChannelInstance {
     channelId: string;
     policy: ControlPolicy;
@@ -33,6 +43,7 @@ export interface ControlConfiguration<TData = unknown> {
     channels: ChannelInstance[];
     configuration?: TData;
 }
+/** Data contract for curve control data. */
 export interface CurveControlData {
     curves: Array<{ id: string; label: string; color: string; points: Array<{ x: number; y: number }> }>;
 }

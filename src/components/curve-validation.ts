@@ -1,7 +1,13 @@
+/**
+ * PRAKIVA — curve-validation
+ * Reusable UI or supporting logic for curve validation.
+ */
 import type { CurveAxis, CurveDefinition, CurveMode } from './CurveEditor';
 
+/** Nearly equal using a, b. */
 const nearlyEqual = (a: number, b: number) => Math.abs(a - b) < 1e-7;
 
+/** Validate curves using curves, xAxis, yAxis, mode, binaryValues. */
 export function validateCurves(curves: CurveDefinition[], xAxis: CurveAxis, yAxis: CurveAxis, mode: CurveMode, binaryValues: [number, number] = [0, 1]): string[] {
     const errors: string[] = [];
     for (const curve of curves) {

@@ -1,5 +1,10 @@
+/**
+ * PRAKIVA — ApplicationAbout
+ * Page-level presentation and interaction for application about.
+ */
 import { IonBackButton, IonButtons, IonCard, IonCardContent, IonContent, IonHeader, IonItem, IonLabel, IonList, IonPage, IonTitle, IonToolbar } from '@ionic/react';
 
+/** Render application about using the supplied properties and local state. */
 const ApplicationAbout: React.FC = () => (
     <IonPage>
         <IonHeader><IonToolbar><IonButtons slot="start"><IonBackButton defaultHref="/home" /></IonButtons><IonTitle>About Application</IonTitle></IonToolbar></IonHeader>

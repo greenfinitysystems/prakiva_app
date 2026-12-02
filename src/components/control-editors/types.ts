@@ -1,5 +1,10 @@
+/**
+ * PRAKIVA — types
+ * Reusable UI or supporting logic for types.
+ */
 import type { ControllerCapability, ControlPolicy } from '../../config/controller-capabilities';
 
+/** Data contract for inline channel editor props. */
 export interface InlineChannelEditorProps {
     capabilityId: string;
     channelId: string;

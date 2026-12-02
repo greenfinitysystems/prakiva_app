@@ -1,11 +1,17 @@
+/**
+ * PRAKIVA — ControllerInfo
+ * Page-level presentation and interaction for controller info.
+ */
 import { useEffect, useState } from 'react';
 import { IonButton, IonButtons, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonPage, IonTitle, IonToolbar } from '@ionic/react';
 import { homeOutline, arrowBackOutline } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { ControllerSynchronizationStore, type ControllerSynchronizationSnapshot } from '../services/controller-synchronization-store';
+/** Data contract for info state. */
 interface InfoState { controller?: SavedController }
 
+/** Render controller info using the supplied properties and local state. */
 const ControllerInfo: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();

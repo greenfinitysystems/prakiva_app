@@ -1,10 +1,18 @@
+/**
+ * PRAKIVA — controller-alert-archive
+ * Application support module for controller alert archive.
+ */
 import type { SavedController } from '../models/saved-controller';
 import { ControllerSessionStore } from './controller-session-store';
 import { controllerRequest } from './controller-api';
 
+/** Data contract for alert record. */
 export type AlertRecord = { id: number; timestamp: number; code: string; source: string; message: string };
+/** Alert archive key using deviceId. */
 export const alertArchiveKey = (deviceId: string) => `prakiva.alert-archive.${deviceId}`;
+/** Valid alert using v. */
 const validAlert = (v: unknown): v is AlertRecord => !!v && typeof v === 'object' && Number.isSafeInteger((v as AlertRecord).id) && typeof (v as AlertRecord).code === 'string' && typeof (v as AlertRecord).message === 'string' && typeof (v as AlertRecord).source === 'string' && typeof (v as AlertRecord).timestamp === 'number';
+/** Read alert archive using deviceId. */
 export function readAlertArchive(deviceId: string): AlertRecord[] {
  const raw = localStorage.getItem(alertArchiveKey(deviceId));
  if (raw === null) return [];
@@ -12,11 +20,13 @@ export function readAlertArchive(deviceId: string): AlertRecord[] {
  if (!Array.isArray(parsed) || !parsed.every(validAlert)) throw new Error('Stored alert history is invalid. No alerts acknowledged.');
  return parsed;
 }
+/** Write alert archive using deviceId, records. */
 export function writeAlertArchive(deviceId: string, records: AlertRecord[]): void {
  localStorage.setItem(alertArchiveKey(deviceId), JSON.stringify(records));
 }
 // Save before acknowledging. A single-flight guard prevents overlapping dashboard and diagnostics polls.
 const inflight = new Map<string, Promise<number>>();
+/** Collect controller alerts using controller. */
 export function collectControllerAlerts(controller: SavedController): Promise<number> {
  const existing = inflight.get(controller.deviceId);
  if (existing) return existing;

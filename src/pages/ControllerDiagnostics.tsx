@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerDiagnostics
+ * Page-level presentation and interaction for controller diagnostics.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonPage, IonSegment, IonSegmentButton, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import { trashOutline, refreshOutline, arrowBack, informationCircleOutline, warningOutline, alertCircleOutline } from 'ionicons/icons';
@@ -7,9 +11,13 @@ import { ControllerSessionStore } from '../services/controller-session-store';
 import { controllerRequest } from '../services/controller-api';
 import { collectControllerAlerts, readAlertArchive, writeAlertArchive, type AlertRecord } from '../services/controller-alert-archive';
 
+/** Data contract for boot entry. */
 type BootEntry = { elapsed_ms: number; level: string; stage: string; message: string };
+/** Data contract for boot log. */
 type BootLog = { schema_version: number; start_ms: number; boot_timestamp?: number; reset_reason: string; reset_reason_code: number; outcome: string; completed: boolean; truncated: boolean; elapsed_ms?: number; entries: BootEntry[] };
+/** Is object using value. */
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+/** Parse boot log using value. */
 function parseBootLog(value: unknown): BootLog {
  if (!isObject(value) || !Array.isArray(value.entries) || typeof value.reset_reason !== 'string' || typeof value.outcome !== 'string' || typeof value.completed !== 'boolean' || typeof value.truncated !== 'boolean') throw new Error('Controller returned an invalid boot log.');
  const entries: BootEntry[] = value.entries.map(entry => {
@@ -18,6 +26,7 @@ function parseBootLog(value: unknown): BootLog {
  });
  return { schema_version:Number(value.schema_version ?? 1), start_ms:Number(value.start_ms ?? 0), boot_timestamp:typeof value.boot_timestamp === 'number' ? value.boot_timestamp : undefined, reset_reason:value.reset_reason, reset_reason_code:Number(value.reset_reason_code ?? 0), outcome:value.outcome, completed:value.completed, truncated:value.truncated, elapsed_ms:typeof value.elapsed_ms === 'number'?value.elapsed_ms:undefined, entries };
 }
+/** Render controller diagnostics using the supplied properties and local state. */
 const ControllerDiagnostics: React.FC = () => {
  const navigate=useNavigate();
  const controller=(useLocation().state as {controller?:SavedController}|null)?.controller;
@@ -54,6 +63,7 @@ const ControllerDiagnostics: React.FC = () => {
   finally{setBusy(false);}
  },[controller,reload]);
  useEffect(()=>{reload();void refresh();void refreshBoot();},[reload,refresh,refreshBoot]);
+ /** Remove using id. */
  const remove=(id:number|null)=>{
   if(!controller)return;
   try{const current=readAlertArchive(controller.deviceId);const next=id===null?[]:current.filter(a=>a.id!==id);writeAlertArchive(controller.deviceId,next);setAlerts(next);setError('');}

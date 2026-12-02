@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — digital
+ * Styles for digital; keep selectors and cascade order intact when extending this skin.
+ */
 /* Digital: modern HMI skin. Shared structure and interactions remain unchanged. */
 html[data-prakiva-skin="digital"] {
   color-scheme: dark;

@@ -1,7 +1,12 @@
+/**
+ * PRAKIVA — FixedValueKnob
+ * Reusable UI or supporting logic for fixed value knob.
+ */
 import { useRef } from 'react';
 import type { PointerEvent, KeyboardEvent } from 'react';
 import '../../theme/skins/default/styles/components/FixedValueKnob.css';
 
+/** Data contract for props. */
 interface Props {
     label: string;
     value: number;
@@ -10,7 +15,9 @@ interface Props {
     onChange: (value: number) => void;
 }
 
+/** Clamp using v, lo, hi. */
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** Format using value. */
 const format = (value: number) => Number(value.toFixed(2)).toString();
 
 /** Uses the existing History Scope rotary face/pointer classes and skin rules. */
@@ -20,6 +27,7 @@ export default function FixedValueKnob({ label, value, min, max, onChange }: Pro
     const normalized = clamp((value - min) / span, 0, 1);
     const angle = -135 + 270 * normalized;
     const step = span <= 10 ? 0.1 : 1;
+    /** On key using event. */
     const onKey = (event: KeyboardEvent<HTMLButtonElement>) => {
         const delta = event.key === 'ArrowUp' || event.key === 'ArrowRight' ? step :
             event.key === 'ArrowDown' || event.key === 'ArrowLeft' ? -step : 0;
@@ -27,10 +35,12 @@ export default function FixedValueKnob({ label, value, min, max, onChange }: Pro
         event.preventDefault();
         onChange(clamp(Number((value + delta).toFixed(2)), min, max));
     };
+    /** On down using event. */
     const onDown = (event: PointerEvent<HTMLButtonElement>) => {
         drag.current = { y: event.clientY, value };
         event.currentTarget.setPointerCapture(event.pointerId);
     };
+    /** On move using event. */
     const onMove = (event: PointerEvent<HTMLButtonElement>) => {
         if (!drag.current) return;
         const next = drag.current.value + (drag.current.y - event.clientY) * span / 180;

@@ -1,3 +1,8 @@
+/** Data contract for history range. */
+/**
+ * PRAKIVA — SensorHistoryRanges
+ * Reusable UI or supporting logic for sensor history ranges.
+ */
 export type HistoryRange = '1h' | '6h' | '24h' | 'all';
 export const HISTORY_RANGES: { value: HistoryRange; label: string; seconds?: number }[] = [
     { value: '1h', label: '1 hour', seconds: 3600 },

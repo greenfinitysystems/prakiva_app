@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControlEditorPage
+ * Styles for control editor page; keep selectors and cascade order intact when extending this skin.
+ */
 .control-workspace-footer {
   --background: var(--ion-background-color, #fff);
   border-top: 1px solid var(--ion-color-step-150, #d7d8da);

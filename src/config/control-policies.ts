@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — control-policies
+ * Configuration definitions and helpers for control policies.
+ */
 import type { ControlPolicy } from './controller-capabilities';
 
 /** Application-owned defaults and labels; hardware capabilities come from the controller. */

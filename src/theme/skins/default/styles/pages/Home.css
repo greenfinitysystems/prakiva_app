@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — Home
+ * Styles for home; keep selectors and cascade order intact when extending this skin.
+ */
 .prakiva-home {
     --background: var(--ion-background-color);
 }

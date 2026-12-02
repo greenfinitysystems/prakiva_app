@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — controller-synchronization
+ * Read capabilities and configuration after login and persist a complete snapshot.
+ */
 import type { SavedController } from '../models/saved-controller';
 import { getControllerCapabilities, getControllerConfiguration } from './controller-api';
 import { ControllerSynchronizationStore, type ControllerSynchronizationSnapshot } from './controller-synchronization-store';

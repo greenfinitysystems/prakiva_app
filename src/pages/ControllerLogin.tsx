@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerLogin
+ * Page-level presentation and interaction for controller login.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IonBackButton, IonButton, IonButtons, IonCard, IonCardContent, IonCheckbox, IonContent,
@@ -14,7 +18,9 @@ import { ControlConfigurationStore, isControlConfigurationDocument } from '../se
 import { ControllerBiometricVault } from '../services/controller-biometric-vault';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Data contract for login state. */
 interface LoginState { controller?: SavedController; returnTo?: string }
+/** Render controller login using the supplied properties and local state. */
 const ControllerLogin: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -47,6 +53,7 @@ const ControllerLogin: React.FC = () => {
   useEffect(() => {
     let active = true;
     setCheckingSession(true);
+    /** Check existing. */
     const checkExisting = async () => {
       if (!controller) return;
       try {
@@ -90,6 +97,7 @@ const ControllerLogin: React.FC = () => {
     return <IonPage><IonHeader><IonToolbar><IonButtons slot="start"><IonBackButton defaultHref="/home" /></IonButtons><IonTitle>Controller login</IonTitle></IonToolbar></IonHeader><IonContent className="ion-padding"><p>Controller details were not supplied. Return to Home and select the controller again.</p><IonButton expand="block" onClick={() => navigate('/home', { replace: true })}>Go to Home</IonButton></IonContent></IonPage>;
   }
 
+  /** Disable biometric. */
   const disableBiometric = async () => {
     if (operation.current || busy || checkingSession) return;
     operation.current = true;
@@ -103,6 +111,7 @@ const ControllerLogin: React.FC = () => {
     finally { operation.current = false; setBusy(false); }
   };
 
+  /** Login using biometric. */
   const login = async (biometric = false) => {
     if (operation.current || busy || checkingSession) return;
     setMessage('');
@@ -151,6 +160,7 @@ const ControllerLogin: React.FC = () => {
     } finally { operation.current = false; setBusy(false); }
   };
 
+  /** Retry synchronization. */
   const retrySynchronization = async () => {
     if (!pendingSessionToken || operation.current || checkingSession) return;
     operation.current = true;

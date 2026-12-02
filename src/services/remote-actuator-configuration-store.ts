@@ -1,5 +1,10 @@
+/**
+ * PRAKIVA — remote-actuator-configuration-store
+ * Application support module for remote actuator configuration store.
+ */
 import type { RemoteSensorRequest } from './virtual-sensor-configuration-store';
 
+/** Data contract for remote actuator draft. */
 export interface RemoteActuatorDraft {
     selected_actuation_method: string;
     parameters: { endpoint_uri: string };
@@ -7,10 +12,13 @@ export interface RemoteActuatorDraft {
     request: RemoteSensorRequest;
 }
 
+/** Key for using deviceId. */
 const keyFor = (deviceId: string) => `prakiva.remote-actuator-configuration.v1.${deviceId}`;
+/** Is record using value. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Parse entry using raw. */
 function parseEntry(raw: unknown): RemoteActuatorDraft | null {
     if (!isRecord(raw)) return null;
     const parameters = isRecord(raw.parameters) ? raw.parameters : {};
@@ -28,6 +36,7 @@ function parseEntry(raw: unknown): RemoteActuatorDraft | null {
         },
     };
 }
+/** Read using deviceId. */
 function read(deviceId: string): Record<string, RemoteActuatorDraft> {
     try {
         const raw = localStorage.getItem(keyFor(deviceId));
@@ -39,14 +48,19 @@ function read(deviceId: string): Record<string, RemoteActuatorDraft> {
         }));
     } catch { return {}; }
 }
+/** Encapsulates remote actuator configuration store operations. */
 export class RemoteActuatorConfigurationStore {
+    /** Get all using deviceId. */
     static getAll(deviceId: string) { return read(deviceId); }
+    /** Get entry using deviceId, componentId. */
     static getEntry(deviceId: string, componentId: string) { return read(deviceId)[componentId] ?? null; }
+    /** Set entry using deviceId, componentId, entry. */
     static setEntry(deviceId: string, componentId: string, entry: RemoteActuatorDraft) {
         const all = read(deviceId);
         all[componentId] = entry;
         localStorage.setItem(keyFor(deviceId), JSON.stringify(all));
     }
+    /** Replace from controller using deviceId, raw. */
     static replaceFromController(deviceId: string, raw: unknown) {
         const next: Record<string, RemoteActuatorDraft> = {};
         if (isRecord(raw)) for (const [id, value] of Object.entries(raw)) {

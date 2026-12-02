@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — VirtualSensorParameterEditor
+ * Reusable UI or supporting logic for virtual sensor parameter editor.
+ */
 import { useEffect, useState } from 'react';
 import {
     IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonInput,
@@ -6,6 +10,7 @@ import {
 import type { VirtualSensorDeclaration } from '../services/controller-api';
 import type { VirtualSensorParameterValues } from '../services/virtual-sensor-configuration-store';
 
+/** Data contract for virtual sensor parameter editor props. */
 interface VirtualSensorParameterEditorProps {
     isOpen: boolean;
     declaration: VirtualSensorDeclaration;
@@ -14,9 +19,11 @@ interface VirtualSensorParameterEditorProps {
     onSave: (values: VirtualSensorParameterValues) => void;
 }
 
+/** Defaults for using declaration. */
 const defaultsFor = (declaration: VirtualSensorDeclaration): VirtualSensorParameterValues =>
     Object.fromEntries(Object.entries(declaration.parameters).map(([id, definition]) => [id, definition.default]));
 
+/** Render virtual sensor parameter editor using the supplied properties and local state. */
 const VirtualSensorParameterEditor: React.FC<VirtualSensorParameterEditorProps> = ({
     isOpen, declaration, initialValues, onDismiss, onSave,
 }) => {
@@ -30,6 +37,7 @@ const VirtualSensorParameterEditor: React.FC<VirtualSensorParameterEditorProps> 
         }
     }, [isOpen, declaration, initialValues]);
 
+    /** Update value using parameterId, raw. */
     const updateValue = (parameterId: string, raw: string) => {
         const definition = declaration.parameters[parameterId];
         setValues(previous => ({
@@ -39,6 +47,7 @@ const VirtualSensorParameterEditor: React.FC<VirtualSensorParameterEditorProps> 
         setError('');
     };
 
+    /** Save. */
     const save = () => {
         const validated: VirtualSensorParameterValues = {};
         for (const [parameterId, definition] of Object.entries(declaration.parameters)) {
@@ -67,6 +76,7 @@ const VirtualSensorParameterEditor: React.FC<VirtualSensorParameterEditorProps> 
         onSave(validated);
     };
 
+    /** Reset defaults. */
     const resetDefaults = () => {
         setValues(defaultsFor(declaration));
         setError('');

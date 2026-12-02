@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — saved-controller
+ * Shared data contracts for saved controller.
+ */
 /** Persisted identity and last-known connection details for a Prakiva controller. */
 export interface SavedController {
     /** Permanent 32-character lowercase hexadecimal ID reported by firmware. */
@@ -14,6 +18,7 @@ export interface SavedController {
     hardwareFamily: string;
 }
 
+/** Is saved controller using value. */
 export function isSavedController(value: unknown): value is SavedController {
     if (typeof value !== 'object' || value === null) return false;
     const item = value as Record<string, unknown>;

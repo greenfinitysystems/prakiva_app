@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerNetworkAlerts
+ * Page-level presentation and interaction for controller network alerts.
+ */
 import { arrowBack } from 'ionicons/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonPage, IonSelect, IonSelectOption, IonSpinner, IonText, IonTitle, IonToggle, IonToolbar, IonIcon } from '@ionic/react';
@@ -6,7 +10,9 @@ import type { SavedController } from '../models/saved-controller';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import { controllerRequest } from '../services/controller-api';
 
+/** Data contract for monitor status. */
 type MonitorStatus = { enabled: boolean; target_mode: 'gateway' | 'custom'; monitor_address: string; interval_cycles: number; interval_seconds: number; controller_cycle_seconds: number; failure_threshold: number; consecutive_failures: number; alert_active: boolean; effective_target: string; monitoring_active: boolean };
+/** Render controller network alerts using the supplied properties and local state. */
 const ControllerNetworkAlerts: React.FC = () => {
     const navigate = useNavigate();
     const controller = (useLocation().state as { controller?: SavedController } | null)?.controller;
@@ -25,6 +31,7 @@ const ControllerNetworkAlerts: React.FC = () => {
         setMonitor(result.data as unknown as MonitorStatus);
     }, [request]);
     useEffect(() => { if (!controller) return; void loadMonitor().catch(e => setError(e instanceof Error ? e.message : 'Monitor read failed.')); }, [controller, loadMonitor]);
+    /** Save monitor. */
     const saveMonitor = async () => {
         if (!monitor || busy) return;
         if (monitor.target_mode === 'custom' && !/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(monitor.monitor_address)) { setError('Enter a valid IPv4 monitor address.'); return; }

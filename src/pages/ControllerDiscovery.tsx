@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerDiscovery
+ * Page-level presentation and interaction for controller discovery.
+ */
 import { useCallback, useRef, useState } from 'react';
 import {
     IonAlert, IonBackButton, IonButton, IonButtons, IonCard, IonCardContent,
@@ -12,7 +16,9 @@ import { getDeviceInfo, savedControllerFromDevice } from '../services/controller
 import { discoverControllers, type DiscoveredController } from '../services/controller-discovery';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Data contract for route state. */
 interface RouteState { targetDeviceId?: string }
+/** Render controller discovery using the supplied properties and local state. */
 const ControllerDiscovery: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -44,6 +50,7 @@ const ControllerDiscovery: React.FC = () => {
     // the user returns to Discovery, not only on the component's first mount.
     useIonViewWillEnter(() => { void scan(); }, [scan]);
 
+    /** Select device using device. */
     const selectDevice = async (device: DiscoveredController) => {
         if (connectingId) return;
         setConnectingId(device.deviceId); setMessage('Verifying controller identity…');
@@ -66,6 +73,7 @@ const ControllerDiscovery: React.FC = () => {
         finally { setConnectingId(null); }
     };
 
+    /** Save named controller using name. */
     const saveNamedController = async (name: string) => {
         const pending = namePrompt;
         setNamePrompt(null);

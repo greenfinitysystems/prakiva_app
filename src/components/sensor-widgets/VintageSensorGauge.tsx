@@ -1,7 +1,12 @@
+/**
+ * PRAKIVA — VintageSensorGauge
+ * Reusable UI or supporting logic for vintage sensor gauge.
+ */
 import type { SensorDisplayProps } from './SensorDisplayProps';
 import { useDampedPointer } from './useDampedPointer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
+/** Format value using value, precision. */
 const formatValue = (value: number, precision: number) =>
     value.toFixed(Math.max(0, Math.min(6, precision)));
 
@@ -22,16 +27,19 @@ const START_ANGLE = 135;
 const SWEEP_ANGLE = 270;
 const RANGE_EXPANSION_CONFIRMATIONS = 4;
 
+/** Data contract for gauge range. */
 interface GaugeRange {
     min: number;
     max: number;
 }
 
+/** Data contract for outside range state. */
 interface OutsideRangeState {
     direction: 'low' | 'high' | null;
     count: number;
 }
 
+/** Point on circle using radius, angleDegrees. */
 const pointOnCircle = (radius: number, angleDegrees: number) => {
     const angle = angleDegrees * Math.PI / 180;
     return {
@@ -40,6 +48,7 @@ const pointOnCircle = (radius: number, angleDegrees: number) => {
     };
 };
 
+/** Nice step using roughStep. */
 const niceStep = (roughStep: number): number => {
     if (!Number.isFinite(roughStep) || roughStep <= 0) return 1;
     const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
@@ -48,6 +57,7 @@ const niceStep = (roughStep: number): number => {
     return nice * magnitude;
 };
 
+/** Make initial range using value, min, max. */
 const makeInitialRange = (value: number, min?: number, max?: number): GaugeRange => {
     if (typeof min === 'number' && typeof max === 'number' && Number.isFinite(min) && Number.isFinite(max) && max > min) {
         return { min, max };
@@ -63,6 +73,7 @@ const makeInitialRange = (value: number, min?: number, max?: number): GaugeRange
     };
 };
 
+/** Expand range to include using range, value. */
 const expandRangeToInclude = (range: GaugeRange, value: number): GaugeRange => {
     const currentSpan = Math.max(range.max - range.min, Math.abs(value) * 0.1, 1);
     const padding = currentSpan * 0.12;
@@ -75,12 +86,14 @@ const expandRangeToInclude = (range: GaugeRange, value: number): GaugeRange => {
     };
 };
 
+/** Format tick using value. */
 const formatTick = (value: number): string => {
     const absolute = Math.abs(value);
     const precision = absolute >= 100 ? 0 : absolute >= 10 ? 0 : absolute >= 1 ? 1 : 2;
     return Number(value.toFixed(precision)).toString();
 };
 
+/** Render vintage sensor gauge using the supplied properties and local state. */
 export const VintageSensorGauge: React.FC<SensorDisplayProps> = ({
     title,
     value,

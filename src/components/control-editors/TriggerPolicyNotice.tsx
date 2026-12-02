@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — TriggerPolicyNotice
+ * Reusable UI or supporting logic for trigger policy notice.
+ */
 import { IonItem, IonLabel, IonNote } from '@ionic/react';
 import type { InlineChannelEditorProps } from './types';
 

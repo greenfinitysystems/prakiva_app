@@ -1,6 +1,11 @@
+/**
+ * PRAKIVA — DashboardDialogs
+ * Reusable UI or supporting logic for dashboard dialogs.
+ */
 import type { FC } from 'react';
 import { IonAlert } from '@ionic/react';
 
+/** Data contract for dashboard dialogs props. */
 interface DashboardDialogsProps {
     controllerName: string;
     applyConfirmOpen: boolean;

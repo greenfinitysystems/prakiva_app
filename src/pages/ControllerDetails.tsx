@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerDetails
+ * Page-level presentation and interaction for controller details.
+ */
 import { useEffect, useState } from 'react';
 import {
     IonBackButton, IonButton, IonButtons, IonCard, IonCardContent,
@@ -10,17 +14,20 @@ import type { SavedController } from '../models/saved-controller';
 import { getSetupStatus } from '../services/controller-api';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Data contract for details state. */
 interface DetailsState {
     controller?: SavedController;
     deviceInfo?: Record<string, unknown>;
 }
 
+/** Data contract for setup status. */
 interface SetupStatus {
     device_id?: string;
     setup_state?: string;
     setup_required?: boolean;
 }
 
+/** Render controller details using the supplied properties and local state. */
 const ControllerDetails: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -38,6 +45,7 @@ const ControllerDetails: React.FC = () => {
     useEffect(() => {
         let active = true;
 
+        /** Check setup status. */
         const checkSetupStatus = async () => {
             if (!deviceId || !address || httpPort == null) {
                 setSetupLoading(false);
@@ -81,6 +89,7 @@ const ControllerDetails: React.FC = () => {
         };
     }, [deviceId, address, httpPort]);
 
+    /** Open next step. */
     const openNextStep = () => {
         if (!controller || !setupStatus) return;
 

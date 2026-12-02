@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — sensor-widgets
+ * Styles for sensor widgets; keep selectors and cascade order intact when extending this skin.
+ */
 /* Shared sensor widget foundations */
 .sensor-widget-card { margin: 0; border: 1px solid var(--ion-color-step-150, #dce2dd); border-radius: 14px; box-shadow: 0 2px 8px rgba(25, 40, 30, .06); background: var(--ion-card-background, #fff); }
 .sensor-widget-card ion-card-content { padding: 14px; }

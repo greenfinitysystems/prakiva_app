@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ComponentIcon
+ * Reusable UI or supporting logic for component icon.
+ */
 import { IonIcon } from '@ionic/react';
 import {
     bulbOutline, syncOutline, thermometerOutline, waterOutline, flaskOutline,
@@ -25,7 +29,9 @@ const icons: Record<string, string> = {
     sun: sunnyOutline,
 };
 
+/** Data contract for props. */
 interface Props { suggested?: string; kind: 'actuator' | 'sensor'; }
+/** Render component icon using the supplied properties and local state. */
 export const ComponentIcon: React.FC<Props> = ({ suggested, kind }) => {
     const key = (suggested ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const icon = icons[key] ?? icons[key.replace(/-outline$/, '')] ?? (kind === 'sensor' ? pulseOutline : settingsOutline);

@@ -1,9 +1,14 @@
+/**
+ * PRAKIVA — SystemTimingPanel
+ * Reusable UI or supporting logic for system timing panel.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { IonButton, IonCard, IonCardContent, IonInput, IonItem, IonLabel, IonText, IonSpinner } from '@ionic/react';
 import type { SavedController } from '../../models/saved-controller';
 import { ControllerSessionStore } from '../../services/controller-session-store';
 import { controllerRequest } from '../../services/controller-api';
 
+/** Data contract for timing. */
 type Timing = {
     controller_cycle_seconds: number; minimum_seconds: number; maximum_seconds: number;
     remote_sensor_interval_seconds?: number; remote_actuator_interval_seconds?: number;
@@ -45,6 +50,7 @@ const SystemTimingPanel: React.FC<{ controller: SavedController }> = ({ controll
     const valid = timing && Number.isInteger(cycle) && cycle >= timing.minimum_seconds && cycle <= timing.maximum_seconds &&
         Number.isInteger(sensorInterval) && sensorInterval >= minHttp && sensorInterval <= maxHttp &&
         Number.isInteger(actuatorInterval) && actuatorInterval >= minHttp && actuatorInterval <= maxHttp;
+    /** Save. */
     const save = async () => {
         if (!valid || busy) return;
         setBusy(true); setError(''); setNotice('');

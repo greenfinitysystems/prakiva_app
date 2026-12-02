@@ -1,9 +1,14 @@
+/**
+ * PRAKIVA — RemoteVirtualSensorEditor
+ * Reusable UI or supporting logic for remote virtual sensor editor.
+ */
 import { validateHttpEndpoint } from '../services/http-endpoint-validation';
 import { useEffect, useState } from 'react';
 import { IonButton, IonButtons, IonCheckbox, IonContent, IonFooter, IonHeader, IonInput, IonItem, IonLabel, IonList, IonModal, IonTextarea, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import type { VirtualSensorDeclaration } from '../services/controller-api';
 import type { RemoteSensorRequest, VirtualSensorDraft } from '../services/virtual-sensor-configuration-store';
 
+/** Data contract for props. */
 interface Props {
     isOpen: boolean;
     declaration: VirtualSensorDeclaration;
@@ -12,7 +17,9 @@ interface Props {
     onDismiss: () => void;
     onSave: (patch: Partial<VirtualSensorDraft>) => void;
 }
+/** Empty request. */
 const emptyRequest = (): RemoteSensorRequest => ({ include_controller_time: true, sensor_mappings: [], additional_json: {} });
+/** Render remote virtual sensor editor using the supplied properties and local state. */
 const RemoteVirtualSensorEditor: React.FC<Props> = ({ isOpen, declaration, initial, sensors, onDismiss, onSave }) => {
     const [uri, setUri] = useState('');
     const [request, setRequest] = useState<RemoteSensorRequest>(emptyRequest);
@@ -26,6 +33,7 @@ const RemoteVirtualSensorEditor: React.FC<Props> = ({ isOpen, declaration, initi
         setJson(JSON.stringify(next.additional_json ?? {}, null, 2));
         setError('');
     }, [isOpen, initial]);
+    /** Update mapping using component_id, change. */
     const updateMapping = (component_id: string, change: { include?: boolean; field?: string }) => {
         setRequest(previous => {
             const mappings = [...previous.sensor_mappings];
@@ -37,6 +45,7 @@ const RemoteVirtualSensorEditor: React.FC<Props> = ({ isOpen, declaration, initi
             return { ...previous, sensor_mappings: mappings };
         });
     };
+    /** Save. */
     const save = () => {
         try {
             const additional: unknown = JSON.parse(json);

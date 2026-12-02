@@ -1,6 +1,11 @@
+/**
+ * PRAKIVA — ControllerClock
+ * Reusable UI or supporting logic for controller clock.
+ */
 import { useEffect, useState } from 'react';
 import { getTimeStatus, type TimeStatus } from '../../services/controller-api';
 
+/** Data contract for props. */
 interface Props {
     address: string;
     httpPort: number;
@@ -18,6 +23,7 @@ const ControllerClock: React.FC<Props> = ({ address, httpPort, sessionToken }) =
         setStale(false);
         if (!sessionToken) return;
         let active = true;
+        /** Refresh. */
         const refresh = async () => {
             try {
                 const status = await getTimeStatus(address, httpPort, sessionToken);

@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerSessionGuard
+ * Observe invalidation events for the selected controller and redirect through normal authentication.
+ */
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
@@ -10,6 +14,7 @@ const protectedPaths = new Set([
     '/time-configuration', '/system-timing', '/controls-configuration',
 ]);
 
+/** Render controller session guard using the supplied properties and local state. */
 export default function ControllerSessionGuard() {
     const location = useLocation();
     const navigate = useNavigate();
@@ -21,14 +26,16 @@ export default function ControllerSessionGuard() {
         if (!controller || !protectedRoute) return;
         let active = true;
         const unsubscribe = subscribeSessionInvalidation(event => {
+            // Ignore invalidation notifications for other controller endpoints.
             if (event.address !== controller.address || event.httpPort !== controller.httpPort) return;
+            // Clear only the matching session so a newer login is not discarded.
             void ControllerSessionStore.clearIfMatching(controller.deviceId, event.sessionToken).then(async cleared => {
                 if (!cleared || !active) return;
                 const current = await ControllerSessionStore.load(controller.deviceId);
-                if (active && !current) navigate('/controller-login', { replace: true, state: { controller } });
+                if (active && !current) navigate('/controller-login', { replace: true, state: { controller, ...(location.pathname === '/controller-firmware-update' ? { returnTo: location.pathname } : {}) } });
             }).catch(error => console.error('[Prakiva] Session invalidation failed:', error));
         });
         return () => { active = false; unsubscribe(); };
-    }, [controller, protectedRoute, navigate]);
+    }, [controller, protectedRoute, navigate, location.pathname]);
     return null;
 }

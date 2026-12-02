@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — capability-operations
+ * Application support module for capability operations.
+ */
 import {
     controllerRequest,
     ControllerApiError,
@@ -7,11 +11,13 @@ import type { CapabilityValueType } from '../config/controller-capabilities';
 /** Numeric transport types accepted by the firmware capability API. */
 export type CapabilityTransportValueType = 'int32' | 'uint32' | 'float32' | 'float64';
 
+/** Data contract for capability numeric value. */
 export interface CapabilityNumericValue {
     numericValue: string;
     valueType: CapabilityTransportValueType;
 }
 
+/** Data contract for capability read result. */
 export interface CapabilityReadResult {
     capabilityId: string;
     channelId: string;
@@ -28,6 +34,7 @@ export interface CapabilityReadResult {
     readStatus?: string;
 }
 
+/** Data contract for capability write result. */
 export interface CapabilityWriteResult {
     capabilityId: string;
     channelId: string;
@@ -38,12 +45,15 @@ export interface CapabilityWriteResult {
     currentValue?: CapabilityNumericValue;
 }
 
+/** Data contract for unknown record. */
 type UnknownRecord = Record<string, unknown>;
 
+/** Is record using value. */
 function isRecord(value: unknown): value is UnknownRecord {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Read numeric value using value, fieldName. */
 function readNumericValue(value: unknown, fieldName: string): CapabilityNumericValue {
     if (!isRecord(value) ||
         typeof value.numeric_value !== 'string' ||
@@ -58,6 +68,7 @@ function readNumericValue(value: unknown, fieldName: string): CapabilityNumericV
     };
 }
 
+/** Validate address and identity using capabilityId, channelId, sessionToken. */
 function validateAddressAndIdentity(
     capabilityId: string,
     channelId: string,
@@ -147,11 +158,13 @@ export async function getCapability(
 
 
 
+/** Data contract for sensor history point. */
 export interface SensorHistoryPoint {
     timestamp: number;
     value: number | null;
 }
 
+/** Data contract for sensor history result. */
 export interface SensorHistoryResult {
     capabilityId: string;
     channelId: string;

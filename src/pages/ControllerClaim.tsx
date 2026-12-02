@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerClaim
+ * Page-level presentation and interaction for controller claim.
+ */
 import { IonBackButton, IonButton, IonButtons, IonCard, IonCardContent, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonPage, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -5,8 +9,10 @@ import type { SavedController } from '../models/saved-controller';
 import '../theme/skins/default/styles/pages/Home.css';
 import { claimController } from '../services/controller-api';
 
+/** Data contract for claim location state. */
 interface ClaimLocationState { controller?: SavedController }
 
+/** Render controller claim using the supplied properties and local state. */
 const ControllerClaim: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -20,6 +26,7 @@ const ControllerClaim: React.FC = () => {
     const [submitting, setSubmitting] = useState(false);
     const [claimed, setClaimed] = useState(false);
 
+    /** Validate. */
     const validate = async () => {
         setMessage('');
 

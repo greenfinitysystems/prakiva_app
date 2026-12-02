@@ -1,5 +1,10 @@
+/**
+ * PRAKIVA — trigger-validation
+ * Configuration definitions and helpers for trigger validation.
+ */
 import type { ControlConfigurationDocument } from '../services/control-configuration-store';
 
+/** Data contract for trigger range validation. */
 export interface TriggerRangeValidation {
     valid: boolean;
     message?: string;

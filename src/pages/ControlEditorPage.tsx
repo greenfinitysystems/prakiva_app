@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControlEditorPage
+ * Page-level presentation and interaction for control editor page.
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { arrowBack } from 'ionicons/icons';
@@ -19,10 +23,12 @@ import { configuredThresholdSensors, validateThresholdConfigurations } from '../
 import type { VirtualSensorDeclaration } from '../services/controller-api';
 import { VirtualSensorConfigurationStore } from '../services/virtual-sensor-configuration-store';
 import '../theme/skins/default/styles/pages/ControlEditorPage.css';
+/** Data contract for route state. */
 interface RouteState { virtualDeclarations?: VirtualSensorDeclaration[]; controller?: SavedController; capabilities?: ControllerCapability[]; capability?: ControllerCapability; policy?: ControlPolicy; channel?: CapabilityChannel }
 const palette = ['#d1d5db', '#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7', '#06b6d4', '#f97316'];
 const BINARY_AXIS: CurveAxis = { label: 'Output state', min: 0, max: 1, ticks: [0, 1], formatTick: value => value >= 0.5 ? 'ON' : 'OFF' };
 const X_AXIS: CurveAxis = { label: 'Time of day', min: 0, max: 24, unit: 'hours', ticks: [0, 3, 6, 9, 12, 15, 18, 21, 24], formatTick: v => `${String(v === 24 ? 0 : v).padStart(2, '0')}:00` };
+/** Render control editor page using the supplied properties and local state. */
 const ControlEditorPage: React.FC = () => {
     const { capabilityId } = useParams<{ capabilityId: string }>(); const location = useLocation(); const navigate = useNavigate(); const [search] = useSearchParams();
     const route = location.state as RouteState | null;
@@ -37,6 +43,7 @@ const ControlEditorPage: React.FC = () => {
         let active = true;
         let baseScheduleUnix = 0;
         let basePhoneMillis = 0;
+        /** Refresh. */
         const refresh = async () => {
             if (!controllerDeviceId || !controllerAddress || controllerHttpPort == null) { setAquariumTime(null); return; }
             try {
@@ -59,12 +66,14 @@ const ControlEditorPage: React.FC = () => {
         }, 5_000);
         return () => { active = false; window.clearInterval(refreshTimer); window.clearInterval(tickTimer); };
     }, [controllerDeviceId, controllerAddress, controllerHttpPort]);
+    /** Invoke manual operation using capabilityId, channelId. */
     const invokeManualOperation = async (capabilityId: string, channelId: string) => {
         if (!controller) throw new Error('Controller connection is unavailable.');
         const session = await ControllerSessionStore.load(controller.deviceId);
         if (!session) throw new Error('Controller session is unavailable. Please log in again.');
         await invokeVirtualActuator(controller.address, controller.httpPort, session.sessionToken, capabilityId, channelId);
     };
+    /** Read execution state using capabilityId, channelId. */
     const readExecutionState = async (capabilityId: string, channelId: string): Promise<'IDLE' | 'RUNNING'> => {
         if (!controller) throw new Error('Controller connection is unavailable.');
         const session = await ControllerSessionStore.load(controller.deviceId);
@@ -120,6 +129,7 @@ const ControlEditorPage: React.FC = () => {
     const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
 
     useEffect(() => {
+        /** On before unload using event. */
         const onBeforeUnload = (event: BeforeUnloadEvent) => {
             if (!hasEditorChanges()) return;
             event.preventDefault();
@@ -133,9 +143,11 @@ const ControlEditorPage: React.FC = () => {
     // visible may register global back-navigation handlers.
     useEffect(() => {
         if (!location.pathname.startsWith('/control-editor/')) return;
+        /** On hardware back using event. */
         const onHardwareBack = (event: Event) => {
             const backEvent = event as CustomEvent<{ register: (priority: number, handler: () => void) => void }>;
             backEvent.detail?.register(101, () => {
+                /** Leave. */
                 const leave = () => navigate(-1);
                 if (hasEditorChanges()) {
                     setPendingLeave(() => leave);
@@ -149,6 +161,7 @@ const ControlEditorPage: React.FC = () => {
 
     useEffect(() => {
         if (!location.pathname.startsWith('/control-editor/')) return;
+        /** On browser back using event. */
         const onBrowserBack = (event: PopStateEvent) => {
             if (!hasEditorChanges()) return;
             event.stopImmediatePropagation();
@@ -199,6 +212,7 @@ const ControlEditorPage: React.FC = () => {
     });
     const activeBinaryChannel = binaryCurveChannels.find(c => c.id === selectedBinaryChannel) ?? binaryCurveChannels[0];
     const activeBinaryCurve = binaryCurves.find(c => c.id === activeBinaryChannel?.id);
+    /** Update binary curve using changed. */
     const updateBinaryCurve = (changed: CurveDefinition[]) => {
         if (!activeBinaryChannel) return;
         const nextCurve = changed.find(curve => curve.id === activeBinaryChannel.id);
@@ -215,10 +229,13 @@ const ControlEditorPage: React.FC = () => {
     const triggerChannels = capability.channels.filter(c => c.valueType === 'trigger' &&
         policies[channelPolicyKey(capability.id, c.id)] === 'trigger');
     const analogGroups = Object.values(analogChannels.reduce<Record<string, typeof analogChannels>>((groups, channel) => { const key = `${channel.unit ?? ''}|${channel.min ?? 0}|${channel.max ?? 100}`; (groups[key] ??= []).push(channel); return groups; }, {}));
+    /** Axis for using group. */
     const axisFor = (group: typeof analogChannels): CurveAxis => { const min = group[0]?.min ?? 0, max = group[0]?.max ?? 100; return { label: group[0]?.unit ? `Output (${group[0].unit})` : 'Output', min, max, unit: group[0]?.unit, ticks: [min, min + (max - min) * .25, min + (max - min) * .5, min + (max - min) * .75, max] }; };
+    /** Save curves using next. */
     const saveCurves = (next: CurveDefinition[]) => { setCurves(next); ControlConfigurationStore.saveCurves(capability.id, next); };
     const activeAnalogChannel = analogChannels.find(c => c.id === selectedAnalogChannel) ?? analogChannels[0];
     const activeAnalogCurve = activeAnalogChannel ? curves.find(c => c.id === activeAnalogChannel.id) : undefined;
+    /** Set fixed mode using channelId, enabled. */
     const setFixedMode = (channelId: string, enabled: boolean) => {
         const next = { ...fixedModes, [channelId]: enabled };
         setFixedModes(next);
@@ -235,6 +252,7 @@ const ControlEditorPage: React.FC = () => {
             }
         }
     };
+    /** Update fixed value using channelId, value. */
     const updateFixedValue = (channelId: string, value: number) => {
         const channel = analogChannels.find(item => item.id === channelId);
         if (!channel) return;
@@ -245,6 +263,7 @@ const ControlEditorPage: React.FC = () => {
         }]);
         setSelectedProfile(''); setProfileName('');
     };
+    /** Load profile using value. */
     const loadProfile = (value: string) => {
         const profile = customProfiles.find(item => item.profileId === value);
         if (!profile) return;
@@ -287,6 +306,7 @@ const ControlEditorPage: React.FC = () => {
         setSelectedProfile(value); setProfileName(profile.name);
         setProfileNotice(`Loaded ${profile.name}. Save when leaving this editor to retain the loaded profile.`);
     };
+    /** Save profile. */
     const saveProfile = () => {
         const invalidTrigger = Object.entries(inlineConfigs).find(([, config]) => !validateTriggerRangeConfiguration(config).valid);
         if (invalidTrigger) { setProfileNotice(validateTriggerRangeConfiguration(invalidTrigger[1]).message ?? 'Correct the trigger range before saving a profile.'); return; }
@@ -306,6 +326,7 @@ const ControlEditorPage: React.FC = () => {
         try { ControlProfileStore.saveCustomProfiles(controlId, capability.id, next); setCustomProfiles(next); setSelectedProfile(snapshot.profileId); setProfileName(name); setProfileNotice(`Added profile “${name}” to the working configuration. Save when leaving this editor to persist it.`); }
         catch { setProfileNotice('Could not save the profile locally.'); }
     };
+    /** Delete profile. */
     const deleteProfile = () => {
         const selected = customProfiles.find(profile => profile.profileId === selectedProfile);
         if (!selected) return;
@@ -313,13 +334,17 @@ const ControlEditorPage: React.FC = () => {
         try { ControlProfileStore.saveCustomProfiles(controlId, capability.id, next); setCustomProfiles(next); setSelectedProfile(''); setProfileNotice(`Removed profile “${selected.name}” from the working configuration. Save when leaving this editor to persist the change.`); }
         catch { setProfileNotice('Could not delete the profile.'); }
     };
+    /** Update active curve using changed. */
     const updateActiveCurve = (changed: CurveDefinition[]) => {
         if (!activeAnalogChannel) return;
         saveCurves(curves.map(c => c.id === activeAnalogChannel.id ? (changed.find(x => x.id === c.id) ?? c) : c));
         setSelectedProfile(''); setProfileName('');
     };
+    /** Save color using channelId, color. */
     const saveColor = (channelId: string, color: string) => { const key = channelPolicyKey(capability.id, channelId); const next = { ...colors, [key]: color }; setColors(next); ControlConfigurationStore.setChannelColor(capability.id, channelId, color); setCurves(current => current.map(c => c.id === channelId ? { ...c, color } : c)); };
+    /** Request back. */
     const requestBack = () => {
+        /** Leave. */
         const leave = () => navigate(-1);
         if (hasEditorChanges()) {
             setPendingLeave(() => leave);
@@ -328,6 +353,7 @@ const ControlEditorPage: React.FC = () => {
         }
         leave();
     };
+    /** Leave after save. */
     const leaveAfterSave = () => {
         try {
             const invalidTrigger = Object.entries(inlineConfigs).find(([, config]) => !validateTriggerRangeConfiguration(config).valid);
@@ -349,6 +375,7 @@ const ControlEditorPage: React.FC = () => {
             return false;
         }
     };
+    /** Leave after discard. */
     const leaveAfterDiscard = () => {
         try {
             if (capability && editorBaseline) {

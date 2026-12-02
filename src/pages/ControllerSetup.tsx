@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerSetup
+ * Page-level presentation and interaction for controller setup.
+ */
 import { useEffect, useState } from 'react';
 import {
     IonBackButton, IonButton, IonButtons, IonCard, IonCardContent,
@@ -10,9 +14,12 @@ import type { SavedController } from '../models/saved-controller';
 import { getSetupStatus } from '../services/controller-api';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Data contract for setup location state. */
 interface SetupLocationState { controller?: SavedController }
+/** Data contract for setup status. */
 interface SetupStatus { device_id?: string; setup_state?: string; setup_required?: boolean }
 
+/** Render controller setup using the supplied properties and local state. */
 const ControllerSetup: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -24,6 +31,7 @@ const ControllerSetup: React.FC = () => {
 
     useEffect(() => {
         let active = true;
+        /** Check status. */
         const checkStatus = async () => {
             if (!controller) { setLoading(false); setError('Controller details are missing. Return to your controller list and connect again.'); return; }
             setLoading(true);
@@ -41,6 +49,7 @@ const ControllerSetup: React.FC = () => {
         return () => { active = false; };
     }, [controller]);
 
+    /** Begin claim. */
     const beginClaim = () => {
         if (!controller) return;
         navigate('/controller-claim', { state: { controller } });

@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — SensorHistoryControls
+ * Reusable UI or supporting logic for sensor history controls.
+ */
 import React from 'react';
 
 /** Shared sensor control geometry. Skin CSS determines material and appearance. */
@@ -15,6 +19,7 @@ const ROTARY_ANGLES: Record<HistoryRange, number> = {
     '24h': 22,
     'all': 65,
 };
+/** Render sensor history controls using the supplied properties and local state. */
 export const SensorHistoryControls: React.FC<SensorHistoryControlsProps> = ({ range, onRangeChange, onCalibrate, onParameters }) => (
             <div className="instrument-history-footer">
                 <div className="instrument-pushbutton-bank">

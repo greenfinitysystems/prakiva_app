@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — SystemTimingPage
+ * Page-level presentation and interaction for system timing page.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage, IonSpinner, IonText, IonTitle, IonToolbar, useIonViewDidEnter } from '@ionic/react';
 import { arrowBack } from 'ionicons/icons';
@@ -6,6 +10,7 @@ import type { SavedController } from '../models/saved-controller';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import { controllerRequest } from '../services/controller-api';
 
+/** Data contract for timing. */
 type Timing = {
     controller_cycle_seconds: number;
     minimum_seconds: number;
@@ -15,9 +20,12 @@ type Timing = {
     remote_interval_minimum_seconds?: number;
     remote_interval_maximum_seconds?: number;
 };
+/** Data contract for draft. */
 type Draft = { cycle: number; sensor: number; actuator: number };
+/** From timing using t. */
 const fromTiming = (t: Timing): Draft => ({ cycle: t.controller_cycle_seconds, sensor: t.remote_sensor_interval_seconds ?? 5, actuator: t.remote_actuator_interval_seconds ?? 5 });
 
+/** Render system timing page using the supplied properties and local state. */
 const SystemTimingPage: React.FC = () => {
     const navigate = useNavigate();
     const controller = (useLocation().state as { controller?: SavedController } | null)?.controller;
@@ -58,7 +66,9 @@ const SystemTimingPage: React.FC = () => {
     const valid = timing !== null && validCycle &&
         Number.isInteger(draft.sensor) && draft.sensor >= minHttp && draft.sensor <= maxHttp &&
         Number.isInteger(draft.actuator) && draft.actuator >= minHttp && draft.actuator <= maxHttp;
+    /** Leave. */
     const leave = () => { setLeaveOpen(false); navigate('/controller-dashboard', { state: { controller } }); };
+    /** Apply using leaveAfter. */
     const apply = async (leaveAfter: boolean) => {
         if (!valid || busy) return;
         setBusy(true); setError(''); setNotice('');

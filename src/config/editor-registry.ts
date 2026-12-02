@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — editor-registry
+ * Configuration definitions and helpers for editor registry.
+ */
 import type { ComponentType } from 'react';
 import type { ControlPolicy } from './controller-capabilities';
 import type { InlineChannelEditorProps } from '../components/control-editors/types';

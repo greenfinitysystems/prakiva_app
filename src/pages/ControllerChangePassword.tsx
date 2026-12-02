@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerChangePassword
+ * Page-level presentation and interaction for controller change password.
+ */
 import { useRef, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import { arrowBack, eyeOutline, eyeOffOutline } from 'ionicons/icons';
@@ -7,6 +11,7 @@ import { changeOwnerPassword, ControllerApiError } from '../services/controller-
 import { ControllerSessionStore } from '../services/controller-session-store';
 import { ControllerBiometricVault } from '../services/controller-biometric-vault';
 
+/** Render controller change password using the supplied properties and local state. */
 export default function ControllerChangePassword() {
     const controller = (useLocation().state as { controller?: SavedController } | null)?.controller;
     const navigate = useNavigate();
@@ -19,9 +24,13 @@ export default function ControllerChangePassword() {
     const [finished, setFinished] = useState(false);
     const [success, setSuccess] = useState(false);
     const running = useRef(false);
+    /** Clear fields. */
     const clearFields = () => { setCurrent(''); setNext(''); setConfirmation(''); setVisible(false); };
+    /** Login. */
     const login = () => navigate('/controller-login', { replace: true, state: { controller } });
+    /** Back. */
     const back = () => { clearFields(); navigate('/controller-dashboard', { replace: true, state: { controller } }); };
+    /** Submit. */
     const submit = async () => {
         if (!controller || running.current || finished) return;
         setMessage('');

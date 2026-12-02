@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerMenu
+ * Reusable UI or supporting logic for controller menu.
+ */
 import type { FC } from 'react';
 import {
     IonIcon,
@@ -18,6 +22,7 @@ import {
     alertCircleOutline,
 } from 'ionicons/icons';
 
+/** Data contract for controller menu props. */
 interface ControllerMenuProps {
     isOpen: boolean;
     onDidDismiss: () => void;

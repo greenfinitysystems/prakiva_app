@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerReset
+ * Page-level presentation and interaction for controller reset.
+ */
 import { ControllerBiometricVault } from '../services/controller-biometric-vault';
 import { useState } from 'react';
 import {
@@ -12,8 +16,10 @@ import { getSetupStatus, resetController } from '../services/controller-api';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Data contract for reset location state. */
 interface ResetLocationState { controller?: SavedController }
 
+/** Render controller reset using the supplied properties and local state. */
 const ControllerReset: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -24,6 +30,7 @@ const ControllerReset: React.FC = () => {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
 
+    /** Perform reset. */
     const performReset = async () => {
         if (!controller) return;
         setWorking(true);

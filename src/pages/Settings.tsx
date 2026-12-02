@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — Settings
+ * Page-level presentation and interaction for settings.
+ */
 import { useEffect, useState } from 'react';
 import {
     IonBackButton, IonButtons, IonCard, IonCardContent, IonContent,
@@ -8,6 +12,7 @@ import { applyAppTheme, loadAppTheme, saveAppTheme } from '../services/theme-pre
 import { SKINS, isSkinId, type SkinId } from '../theme/skin-registry';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Render settings using the supplied properties and local state. */
 const Settings: React.FC = () => {
     const [theme, setTheme] = useState<SkinId>('default');
     const [error, setError] = useState('');
@@ -24,6 +29,7 @@ const Settings: React.FC = () => {
         return () => { active = false; };
     }, []);
 
+    /** Choose theme using value. */
     const chooseTheme = async (value: SkinId) => {
         setTheme(value);
         setError('');

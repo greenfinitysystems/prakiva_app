@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — controller-api
+ * Shared controller HTTP protocol boundary; normalize responses and propagate session invalidation.
+ */
 import { isRejectedSession, reportSessionInvalidation } from './controller-session-events';
 import { CapacitorHttp } from '@capacitor/core';
 import type { SavedController } from '../models/saved-controller';
@@ -7,6 +11,7 @@ export const CONTROLLER_API_PATH = '/api/v1';
 export const CONTROLLER_PROTOCOL_VERSION = '0.1';
 export const CONTROLLER_API_TIMEOUT_MS = 20000;
 
+/** Data contract for device info. */
 export interface DeviceInfo {
     device_id: string;
     protocol_version?: string;
@@ -18,6 +23,7 @@ export interface DeviceInfo {
     [key: string]: unknown;
 }
 
+/** Data contract for controller api response. */
 export interface ControllerApiResponse<T extends Record<string, unknown> = Record<string, unknown>> {
     request_id?: string;
     protocol_version?: string;
@@ -25,6 +31,7 @@ export interface ControllerApiResponse<T extends Record<string, unknown> = Recor
     data: T;
 }
 
+/** Encapsulates controller api error operations. */
 export class ControllerApiError extends Error {
     readonly code?: string;
     readonly httpStatus?: number;
@@ -45,6 +52,7 @@ export type VirtualSensorParameter = {
 } & ({ type?: 'number'; default: number; minimum?: number; maximum?: number; step?: number } |
      { type: 'string'; default: string });
 
+/** Data contract for virtual sensor declaration. */
 export interface VirtualSensorDeclaration {
     component_id: string;
     driver: string;
@@ -54,6 +62,7 @@ export interface VirtualSensorDeclaration {
     supported_protocols?: string[];
 }
 
+/** Is virtual sensor declaration using value. */
 function isVirtualSensorDeclaration(value: unknown): value is VirtualSensorDeclaration {
     if (!isRecord(value)) return false;
     if (typeof value.component_id !== 'string' || !value.component_id ||
@@ -113,6 +122,7 @@ export interface ControllerConfigurationReadResult {
     [key: string]: unknown;
 }
 
+/** Data contract for set controller configuration result. */
 export interface SetControllerConfigurationResult {
     saved: true;
     configuration_timestamp: number;
@@ -226,10 +236,12 @@ export async function setControllerConfiguration(
     return response.data;
 }
 
+/** Is record using value. */
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Decode response using value. */
 function decodeResponse(value: unknown): unknown {
     if (typeof value !== 'string') return value;
     try {
@@ -239,6 +251,7 @@ function decodeResponse(value: unknown): unknown {
     }
 }
 
+/** Describe protocol error using payload. */
 function describeProtocolError(payload: Record<string, unknown>): ControllerApiError {
     const error = isRecord(payload.error) ? payload.error : undefined;
     const code = typeof error?.code === 'string' ? error.code : undefined;
@@ -250,6 +263,7 @@ function describeProtocolError(payload: Record<string, unknown>): ControllerApiE
     return new ControllerApiError(code ? `${message} (${code})` : message, { code });
 }
 
+/** Controller request using address, httpPort, operation, extraData. */
 export async function controllerRequest<T extends Record<string, unknown> = Record<string, unknown>>(
     address: string,
     httpPort: number,
@@ -349,6 +363,7 @@ export async function controllerRequest<T extends Record<string, unknown> = Reco
 
 let requestSequence = 0;
 
+/** Get device info using address, httpPort. */
 export async function getDeviceInfo(address: string, httpPort: number): Promise<DeviceInfo> {
     const response = await controllerRequest<DeviceInfo>(address, httpPort, 'get_device_info');
     if (typeof response.data.device_id !== 'string') {
@@ -357,6 +372,7 @@ export async function getDeviceInfo(address: string, httpPort: number): Promise<
     return response.data;
 }
 
+/** Get setup status using address, httpPort. */
 export async function getSetupStatus(
     address: string,
     httpPort: number,
@@ -365,6 +381,7 @@ export async function getSetupStatus(
     return response.data;
 }
 
+/** Claim controller using address, httpPort, userId, password, resetPin. */
 export async function claimController(
     address: string,
     httpPort: number,
@@ -398,6 +415,7 @@ export async function claimController(
     return response.data;
 }
 
+/** Authenticate owner using address, httpPort, userId, password. */
 export async function authenticateOwner(
     address: string,
     httpPort: number,
@@ -421,6 +439,7 @@ export async function authenticateOwner(
     return response.data;
 }
 
+/** Reset controller using address, httpPort, pin. */
 export async function resetController(
     address: string,
     httpPort: number,
@@ -453,6 +472,7 @@ export async function resetController(
     return data;
 }
 
+/** Saved controller from device using device, data, name. */
 export function savedControllerFromDevice(
     device: { deviceId: string; address: string; httpPort: number; protocolVersion: string },
     data: DeviceInfo,
@@ -473,6 +493,7 @@ export function savedControllerFromDevice(
     };
 }
 
+/** Data contract for owner session. */
 export interface OwnerSession {
     device_id: string;
     authenticated: true;
@@ -480,6 +501,7 @@ export interface OwnerSession {
     session_token: string;
 }
 
+/** Validate owner session using address, httpPort, sessionToken. */
 export async function validateOwnerSession(
     address: string,
     httpPort: number,
@@ -492,6 +514,7 @@ export async function validateOwnerSession(
     return response.data.session_valid === true;
 }
 
+/** Hello world using address, httpPort, sessionToken. */
 export async function helloWorld(
     address: string,
     httpPort: number,
@@ -506,6 +529,7 @@ export async function helloWorld(
     return response.data.message;
 }
 
+/** Logout owner using address, httpPort, sessionToken. */
 export async function logoutOwner(
     address: string,
     httpPort: number,
@@ -517,12 +541,14 @@ export async function logoutOwner(
     return response.data.logged_out === true;
 }
 
+/** Data contract for wifi status. */
 export interface WifiStatus {
     wifi_type: 'AP' | 'STA' | string;
     wifi_status: string;
     [key: string]: unknown;
 }
 
+/** Data contract for wifi config result. */
 export interface WifiConfigResult {
     wifi_type: 'AP' | 'STA' | string;
     wifi_status: string;
@@ -530,6 +556,7 @@ export interface WifiConfigResult {
     [key: string]: unknown;
 }
 
+/** Get wifi status using address, httpPort, sessionToken. */
 export async function getWifiStatus(
     address: string,
     httpPort: number,
@@ -545,6 +572,7 @@ export async function getWifiStatus(
     return response.data;
 }
 
+/** Set wifi config using address, httpPort, sessionToken, wifiType, ssid, password. */
 export async function setWifiConfig(
     address: string,
     httpPort: number,
@@ -569,6 +597,7 @@ export async function setWifiConfig(
     return response.data;
 }
 
+/** Data contract for time status. */
 export interface TimeStatus {
     clock_valid: boolean;
     unix_time: number;
@@ -581,6 +610,7 @@ export interface TimeStatus {
     [key: string]: unknown;
 }
 
+/** Validate time status using data. */
 function validateTimeStatus(data: Record<string, unknown>): TimeStatus {
     if (typeof data.clock_valid !== 'boolean' ||
         typeof data.rtc_available !== 'boolean' ||
@@ -595,6 +625,7 @@ function validateTimeStatus(data: Record<string, unknown>): TimeStatus {
     return data as TimeStatus;
 }
 
+/** Get time status using address, httpPort, sessionToken. */
 export async function getTimeStatus(
     address: string,
     httpPort: number,
@@ -606,6 +637,7 @@ export async function getTimeStatus(
     return validateTimeStatus(response.data);
 }
 
+/** Sync time from phone using address, httpPort, sessionToken, unixTime. */
 export async function syncTimeFromPhone(
     address: string,
     httpPort: number,
@@ -622,6 +654,7 @@ export async function syncTimeFromPhone(
     return validateTimeStatus(response.data);
 }
 
+/** Sync time from ntp using address, httpPort, sessionToken. */
 export async function syncTimeFromNtp(
     address: string,
     httpPort: number,
@@ -633,6 +666,7 @@ export async function syncTimeFromNtp(
     return validateTimeStatus(response.data);
 }
 
+/** Set schedule offset using address, httpPort, sessionToken, offsetMinutes. */
 export async function setScheduleOffset(
     address: string,
     httpPort: number,

@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerMaintenance
+ * Group controller identity and maintenance operations in one screen.
+ */
 import { ControllerBiometricVault } from '../services/controller-biometric-vault';
 import { useState } from 'react';
 import { IonAccordion, IonAccordionGroup, IonCard, IonCardContent, IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonLoading, IonSpinner, IonPage, IonText, IonTitle, IonToolbar, useIonViewWillEnter } from '@ionic/react';
@@ -19,6 +23,7 @@ import { markConfigurationSynchronized } from '../services/configuration-apply';
 
 import { getControllerOtaStatus, type ControllerOtaStatus } from '../services/controller-ota-api';
 
+/** Render controller maintenance using the supplied properties and local state. */
 const ControllerMaintenance: React.FC = () => {
     const navigate = useNavigate();
     const controller = (useLocation().state as { controller?: SavedController } | null)?.controller;
@@ -43,6 +48,7 @@ const ControllerMaintenance: React.FC = () => {
             } catch (error) { setInfoError(error instanceof Error ? error.message : 'Unable to refresh controller information.'); }
         })();
     }, [controller]);
+    /** Copy address using value. */
     const copyAddress = async (value: string) => {
         try { await navigator.clipboard.writeText(value); setMessage('Copied to clipboard.'); }
         catch { setMessage('Clipboard unavailable. Address: ' + value); }
@@ -60,6 +66,7 @@ const ControllerMaintenance: React.FC = () => {
     const [resetBusy, setResetBusy] = useState(false);
     const [resetError, setResetError] = useState('');
 
+    /** Reset local configuration. */
     const resetLocalConfiguration = async () => {
         if (!controller || resetBusy) return;
         setResetConfirmOpen(false);
@@ -91,13 +98,16 @@ const ControllerMaintenance: React.FC = () => {
         }
     };
 
+    /** Back. */
     const back = () => navigate('/controller-dashboard', { state: { controller } });
+    /** Session. */
     const session = async () => {
         if (!controller) throw new Error('Controller context missing.');
         const saved = await ControllerSessionStore.load(controller.deviceId);
         if (!saved) throw new Error('Controller session unavailable. Please log in again.');
         return saved.sessionToken;
     };
+        /** Reboot controller. */
         const rebootController = async () => {
         if (!controller || rebootBusy) return;
         setRebootConfirmOpen(false);
@@ -129,6 +139,7 @@ const ControllerMaintenance: React.FC = () => {
         }
     };
 
+    /** Factory reset controller using confirmation. */
     const factoryResetController = async (confirmation: string) => {
         if (!controller || factoryBusy || confirmation !== 'ERASE EVERYTHING') return;
         setFactoryConfirmOpen(false);
@@ -167,6 +178,7 @@ const ControllerMaintenance: React.FC = () => {
         }
     };
 
+    /** Backup. */
     const backup = async () => {
     if (!controller) return;
         setBusy(true);
@@ -178,6 +190,7 @@ const ControllerMaintenance: React.FC = () => {
         } catch (e) { setMessage(`Backup unsuccessful: ${e instanceof Error ? e.message : String(e)}`); }
         finally { setBusy(false); }
     };
+    /** Choose restore. */
     const chooseRestore = async () => {
         setCandidate(null);
         setBusy(true);
@@ -188,6 +201,7 @@ const ControllerMaintenance: React.FC = () => {
         } catch (e) { setMessage(`Cannot open backup: ${e instanceof Error ? e.message : String(e)}`); }
         finally { setBusy(false); }
     };
+    /** Restore. */
     const restore = async () => {
         if (!controller || !candidate) return;
         setBusy(true);

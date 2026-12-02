@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — system-backup
+ * Handle backup and restore data for the application/controller configuration.
+ */
 import { RemoteActuatorConfigurationStore } from './remote-actuator-configuration-store';
 /** PRAKIVA V1 portable system backup. No drafts, credentials, or session tokens. */
 import type { SavedController } from '../models/saved-controller';
@@ -12,11 +16,15 @@ const MAX_FILE = 2 * 1024 * 1024;
 const MAX_JSON = 4 * 1024 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
+/** Record using v. */
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** Hex using a. */
 const hex = (a: Uint8Array) => Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+/** Sha using data. */
 async function sha(data: Uint8Array): Promise<Uint8Array> {
     return new Uint8Array(await crypto.subtle.digest('SHA-256', data as BufferSource));
 }
+/** Transform using data, mode. */
 async function transform(data: Uint8Array, mode: 'gzip' | 'gunzip'): Promise<Uint8Array> {
     const stream = mode === 'gzip' ? new CompressionStream('gzip') : new DecompressionStream('gzip');
     const writer = stream.writable.getWriter();
@@ -25,6 +33,7 @@ async function transform(data: Uint8Array, mode: 'gzip' | 'gunzip'): Promise<Uin
     await writer.close();
     return new Uint8Array(await result);
 }
+/** Data contract for backup document. */
 export interface BackupDocument {
     format: 'prakiva-system-backup';
     format_version: 1;
@@ -38,6 +47,7 @@ export interface BackupDocument {
     configuration_timestamp: number;
     configuration: Record<string, unknown>;
 }
+/** Encode backup using document. */
 export async function encodeBackup(document: BackupDocument): Promise<Blob> {
     const compressed = await transform(encoder.encode(JSON.stringify(document)), 'gzip');
     const digest = await sha(compressed);
@@ -47,6 +57,7 @@ export async function encodeBackup(document: BackupDocument): Promise<Blob> {
     bytes.set(compressed, MAGIC.length + digest.length);
     return new Blob([Uint8Array.from(bytes)], { type: 'application/octet-stream' });
 }
+/** Decode backup using file. */
 export async function decodeBackup(file: Blob): Promise<BackupDocument> {
     if (file.size > MAX_FILE || file.size < MAGIC.length + 32 + 1) throw new Error('Backup size is invalid.');
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -68,9 +79,11 @@ export async function decodeBackup(file: Blob): Promise<BackupDocument> {
     }
     return value as unknown as BackupDocument;
 }
+/** Revision using controller. */
 function revision(controller: Record<string, unknown>): string | undefined {
     return typeof controller.hardware_revision === 'string' ? controller.hardware_revision : undefined;
 }
+/** Capture system backup using controller, token. */
 export async function captureSystemBackup(controller: SavedController, token: string): Promise<BackupDocument> {
     const [capabilities, current] = await Promise.all([
         getControllerCapabilities(controller.address, controller.httpPort, token),
@@ -92,7 +105,9 @@ export async function captureSystemBackup(controller: SavedController, token: st
         configuration: current.configuration,
     };
 }
+/** Data contract for restore outcome. */
 export type RestoreOutcome = 'restored';
+/** Restore system backup using controller, token, backup. */
 export async function restoreSystemBackup(controller: SavedController, token: string, backup: BackupDocument): Promise<RestoreOutcome> {
     const [capabilities, before] = await Promise.all([
         getControllerCapabilities(controller.address, controller.httpPort, token),
@@ -117,6 +132,7 @@ export async function restoreSystemBackup(controller: SavedController, token: st
     }
     // Read-back compares configuration payloads, not controller-generated save timestamps.
     const canonical = (value: unknown): string => JSON.stringify(value, (_key, item: unknown) => record(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
+    /** Equal using a, b. */
     const equal = (a: unknown, b: unknown) => canonical(a) === canonical(b);
     let attempted = false;
     try {
@@ -157,6 +173,7 @@ export async function restoreSystemBackup(controller: SavedController, token: st
     }
     return 'restored';
 }
+/** Encapsulates restored previous configuration error operations. */
 export class RestoredPreviousConfigurationError extends Error {
     constructor(reason: string) { super(`Restore unsuccessful. Previous configuration restored. Reason: ${reason}`); }
 }

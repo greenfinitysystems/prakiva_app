@@ -1,13 +1,23 @@
+/**
+ * PRAKIVA — TriggerPolicyEditor
+ * Reusable UI or supporting logic for trigger policy editor.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IonButton, IonSpinner, IonInput, IonItem, IonLabel, IonNote, IonSelect, IonSelectOption, IonText, IonToggle } from '@ionic/react';
 import type { InlineChannelEditorProps } from './types';
 import { validateTriggerRangeConfiguration } from '../../config/trigger-validation';
 
+/** Data contract for trigger source. */
 type TriggerSource = 'schedule' | 'sensor' | 'system';
+/** Data contract for saved trigger config. */
 type SavedTriggerConfig = Omit<Partial<TriggerConfig>, 'source'> & { source?: TriggerSource | 'manual' };
+/** Data contract for recurrence. */
 type Recurrence = 'hourly' | 'daily' | 'weekly' | 'monthly';
+/** Data contract for sensor condition. */
 type SensorCondition = 'above' | 'below' | 'enters_range' | 'exits_range';
+/** Data contract for numeric input. */
 type NumericInput = number | '';
+/** Data contract for trigger config. */
 type TriggerConfig = {
     enabled: boolean;
     source: TriggerSource;
@@ -27,12 +37,14 @@ const WEEKDAYS = [
     ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday'],
 ] as const;
 
+/** Finite number or blank using value. */
 const finiteNumberOrBlank = (value: unknown): NumericInput => {
     if (value === '' || value === null || value === undefined) return '';
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : '';
 };
 
+/** Render trigger policy editor using the supplied properties and local state. */
 const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, onChange, capabilities, capabilityId, channelId, onInvoke, onReadExecutionState }) => {
     const [invoking, setInvoking] = useState(false);
     const [executionState, setExecutionState] = useState<'IDLE' | 'RUNNING' | 'UNKNOWN'>('UNKNOWN');
@@ -63,6 +75,7 @@ const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, o
         const timer = window.setInterval(() => { void refreshState(); }, 2000);
         return () => { mounted.current = false; window.clearInterval(timer); };
     }, [refreshState, capabilityId, channelId]);
+    /** Run now. */
     const runNow = async () => {
         if (!onInvoke || invoking || executionState !== 'IDLE') return;
         setInvoking(true);
@@ -96,13 +109,16 @@ const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, o
         },
     };
 
+    /** Update using patch. */
     const update = (patch: Partial<TriggerConfig>) => onChange({
         ...config,
         ...patch,
         schedule: { ...config.schedule, ...(patch.schedule ?? {}) },
         sensor: { ...config.sensor, ...(patch.sensor ?? {}) },
     });
+    /** Update schedule using patch. */
     const updateSchedule = (patch: Partial<TriggerConfig['schedule']>) => update({ schedule: { ...config.schedule, ...patch } });
+    /** Update sensor using patch. */
     const updateSensor = (patch: Partial<TriggerConfig['sensor']>) => update({ sensor: { ...config.sensor, ...patch } });
     const sensors = capabilities
         .filter(capability => capability.kind === 'sensor')
@@ -111,6 +127,7 @@ const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, o
             .map(channel => ({ id: `${capability.id}.${channel.id}`, label: `${capability.name} · ${channel.label}${channel.unit ? ` (${channel.unit})` : ''}` })));
     const rangeCondition = config.sensor.condition === 'enters_range' || config.sensor.condition === 'exits_range';
     const rangeValidation = validateTriggerRangeConfiguration(config);
+    /** Update bound using field, raw. */
     const updateBound = (field: 'lower' | 'upper', raw: string | number | null | undefined) => {
         const parsed: NumericInput = raw === '' || raw === null || raw === undefined ? '' : Number(raw);
         updateSensor({ [field]: parsed === '' ? '' : (Number.isFinite(parsed) ? parsed : '') });

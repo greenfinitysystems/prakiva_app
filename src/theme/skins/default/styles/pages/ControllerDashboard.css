@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerDashboard
+ * Styles for controller dashboard; keep selectors and cascade order intact when extending this skin.
+ */
 .capability-dashboard { --capability-tile-radius: 16px; }
 .capability-section-title {
     margin: 22px 4px 8px;

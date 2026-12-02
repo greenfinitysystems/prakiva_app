@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — SensorHistoryChart
+ * Reusable UI or supporting logic for sensor history chart.
+ */
 import React, { useMemo, useState } from 'react';
 import { SensorHistoryControls } from './SensorHistoryControls';
 import { HISTORY_RANGES, type HistoryRange } from './SensorHistoryRanges';
@@ -6,6 +10,7 @@ import { IonCard, IonCardContent, IonSpinner, IonText } from '@ionic/react';
 import type { SensorHistoryPoint } from '../../services/capability-operations';
 import '../../theme/skins/default/styles/components/sensor-widgets/sensor-widgets.css';
 
+/** Data contract for sensor history chart props. */
 export interface SensorHistoryChartProps {
     title: string;
     unit?: string;
@@ -22,8 +27,10 @@ export interface SensorHistoryChartProps {
 const WIDTH = 760;
 const HEIGHT = 290;
 const PLOT = { left: 62, right: 744, top: 18, bottom: 238 };
+/** Number label using value. */
 const numberLabel = (value: number) => Number(value.toFixed(2)).toString();
 
+/** Make scale using values, declaredMin, declaredMax. */
 function makeScale(values: number[], declaredMin?: number, declaredMax?: number) {
     if (typeof declaredMin === 'number' && typeof declaredMax === 'number' &&
         Number.isFinite(declaredMin) && Number.isFinite(declaredMax) && declaredMax > declaredMin) {
@@ -36,10 +43,12 @@ function makeScale(values: number[], declaredMin?: number, declaredMax?: number)
     return { min: dataMin - padding, max: dataMax + padding };
 }
 
+/** Format time using timestamp. */
 const formatTime = (timestamp: number) => new Date(timestamp * 1000).toLocaleTimeString([], {
     hour: '2-digit', minute: '2-digit', hour12: false,
 });
 
+/** Render sensor history chart using the supplied properties and local state. */
 const SensorHistoryChart: React.FC<SensorHistoryChartProps> = ({
     title, unit = '', points, loading = false, error, min, max, onCalibrate, onParameters,
 }) => {
@@ -54,7 +63,9 @@ const SensorHistoryChart: React.FC<SensorHistoryChartProps> = ({
     const chart = useMemo(() => {
         const values = visiblePoints.flatMap(point => point.value === null ? [] : [point.value]);
         const scale = makeScale(values, min, max);
+        /** Y using value. */
         const y = (value: number) => PLOT.bottom - ((value - scale.min) / (scale.max - scale.min)) * (PLOT.bottom - PLOT.top);
+        /** X using index. */
         const x = (index: number) => visiblePoints.length === 1
             ? (PLOT.left + PLOT.right) / 2
             : PLOT.left + (index / (visiblePoints.length - 1)) * (PLOT.right - PLOT.left);

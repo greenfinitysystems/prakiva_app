@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — SensorWidgetRenderer
+ * Reusable UI or supporting logic for sensor widget renderer.
+ */
 import React from 'react';
 import { IonCard, IonCardContent, IonText } from '@ionic/react';
 import type { SensorWidgetType } from '../../config/controller-capabilities';
@@ -6,6 +10,7 @@ import { SensorLinearGauge } from './SensorLinearGauge';
 import { VintageSensorGauge } from './VintageSensorGauge';
 import { PanelFasteners } from './PanelFasteners';
 
+/** Data contract for sensor widget renderer props. */
 export interface SensorWidgetRendererProps extends SensorDisplayProps {
     widget: SensorWidgetType;
 }

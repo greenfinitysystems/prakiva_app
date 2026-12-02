@@ -1,15 +1,23 @@
+/**
+ * PRAKIVA — configuration-apply
+ * Coordinate submission of local configuration to the controller.
+ */
 /** Local bookkeeping for configuration changes sent to a controller. */
 export const CONFIGURATION_SYNC_STATE_KEY = 'prakiva.configuration.sync-state.v2';
 
+/** Data contract for configuration sync phase. */
 export type ConfigurationSyncPhase = 'idle' | 'checking' | 'applying' | 'failed' | 'conflict';
+/** Data contract for configuration sync status. */
 export type ConfigurationSyncStatus = 'up-to-date' | 'apply-pending' | 'not-configured' | 'applying' | 'checking' | 'failed' | 'conflict';
 
+/** Data contract for controller configuration metadata. */
 export interface ControllerConfigurationMetadata {
     configuration_exists: boolean;
     configuration_updated_at: string | null;
     clock_valid: boolean;
 }
 
+/** Data contract for controller sync record. */
 export interface ControllerSyncRecord {
     controllerId: string;
     applyPending: boolean;
@@ -20,6 +28,7 @@ export interface ControllerSyncRecord {
     lastError?: string;
 }
 
+/** Read records. */
 function readRecords(): Record<string, ControllerSyncRecord> {
     try {
         const raw = localStorage.getItem(CONFIGURATION_SYNC_STATE_KEY);
@@ -30,6 +39,7 @@ function readRecords(): Record<string, ControllerSyncRecord> {
     } catch { return {}; }
 }
 
+/** Write record using record. */
 function writeRecord(record: ControllerSyncRecord): void {
     const records = readRecords();
     records[record.controllerId] = record;
@@ -39,6 +49,7 @@ function writeRecord(record: ControllerSyncRecord): void {
     }
 }
 
+/** Get controller sync record using controllerId. */
 export function getControllerSyncRecord(controllerId: string): ControllerSyncRecord {
     const stored = readRecords()[controllerId];
     if (!stored) return {
@@ -56,6 +67,7 @@ export function getControllerSyncRecord(controllerId: string): ControllerSyncRec
     return stored;
 }
 
+/** Mark local configuration pending using controllerId. */
 export function markLocalConfigurationPending(controllerId: string): ControllerSyncRecord {
     const previous = getControllerSyncRecord(controllerId);
     const next = { ...previous, applyPending: true, phase: 'idle' as const, lastError: undefined };
@@ -63,6 +75,7 @@ export function markLocalConfigurationPending(controllerId: string): ControllerS
     return next;
 }
 
+/** Get configuration sync status using record, metadata. */
 export function getConfigurationSyncStatus(
     record: ControllerSyncRecord,
     metadata?: ControllerConfigurationMetadata | null,
@@ -77,6 +90,7 @@ export function getConfigurationSyncStatus(
     return 'not-configured';
 }
 
+/** Mark configuration applying using controllerId. */
 export function markConfigurationApplying(controllerId: string): ControllerSyncRecord {
     const previous = getControllerSyncRecord(controllerId);
     const next = { ...previous, phase: 'applying' as const, lastError: undefined };
@@ -84,6 +98,7 @@ export function markConfigurationApplying(controllerId: string): ControllerSyncR
     return next;
 }
 
+/** Mark configuration synchronized using controllerId, controllerTimestamp. */
 export function markConfigurationSynchronized(controllerId: string, controllerTimestamp: string | null): ControllerSyncRecord {
     const previous = getControllerSyncRecord(controllerId);
     const next: ControllerSyncRecord = {
@@ -95,6 +110,7 @@ export function markConfigurationSynchronized(controllerId: string, controllerTi
     return next;
 }
 
+/** Mark configuration applied using controllerId, controllerTimestamp. */
 export function markConfigurationApplied(controllerId: string, controllerTimestamp: string): ControllerSyncRecord {
     const next: ControllerSyncRecord = {
         ...getControllerSyncRecord(controllerId), applyPending: false, phase: 'idle',
@@ -105,6 +121,7 @@ export function markConfigurationApplied(controllerId: string, controllerTimesta
     return next;
 }
 
+/** Mark configuration apply failed using controllerId, error. */
 export function markConfigurationApplyFailed(controllerId: string, error: string): ControllerSyncRecord {
     const next = { ...getControllerSyncRecord(controllerId), phase: 'failed' as const, lastError: error };
     writeRecord(next);

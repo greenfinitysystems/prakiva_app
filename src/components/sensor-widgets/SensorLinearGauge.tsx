@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — SensorLinearGauge
+ * Reusable UI or supporting logic for sensor linear gauge.
+ */
 import React from 'react';
 import { IonCard, IonCardContent } from '@ionic/react';
 import type { SensorDisplayProps } from './SensorDisplayProps';
@@ -17,8 +21,11 @@ export const SensorLinearGauge: React.FC<SensorDisplayProps> = ({
     const lower = declaredRange ? min : center - halfSpan;
     const upper = declaredRange ? max : center + halfSpan;
     const span = upper - lower;
+    /** Position using reading. */
     const position = (reading: number) => 38 + Math.max(0, Math.min(1, (reading - lower) / span)) * 284;
+    /** Tick value using i. */
     const tickValue = (i: number) => lower + (i / 10) * span;
+    /** Fmt using n. */
     const fmt = (n: number) => Number(n.toFixed(Math.max(0, Math.min(2, precision)))).toString();
     const reading = validValue && status === 'valid' ? value : undefined;
     const rawReading = typeof rawValue === 'number' && Number.isFinite(rawValue) && status === 'valid'

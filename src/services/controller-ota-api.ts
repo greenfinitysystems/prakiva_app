@@ -1,5 +1,10 @@
+/**
+ * PRAKIVA — controller-ota-api
+ * Application support module for controller ota api.
+ */
 import { controllerRequest, ControllerApiError } from './controller-api';
 
+/** Data contract for controller ota status. */
 export interface ControllerOtaStatus extends Record<string, unknown> {
     firmware_version: string;
     firmware_build: string;
@@ -16,6 +21,7 @@ export interface ControllerOtaStatus extends Record<string, unknown> {
     running_image_state: number;
 }
 
+/** Get controller ota status using address, port, token. */
 export async function getControllerOtaStatus(address: string, port: number, token: string): Promise<ControllerOtaStatus> {
     const { data } = await controllerRequest<ControllerOtaStatus>(address, port, 'get_ota_status', { session_token: token });
     const strings = ['firmware_version', 'firmware_build', 'hardware_family', 'product_id', 'hardware_revision', 'transfer_state', 'health_state'];

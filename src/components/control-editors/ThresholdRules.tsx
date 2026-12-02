@@ -1,7 +1,12 @@
+/**
+ * PRAKIVA — ThresholdRules
+ * Reusable UI or supporting logic for threshold rules.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { IonInput, IonItem, IonLabel, IonSelect, IonSelectOption, IonText } from '@ionic/react';
 import type { InlineChannelEditorProps } from './types';
 
+/** Render threshold rules using the supplied properties and local state. */
 const ThresholdRules: React.FC<InlineChannelEditorProps> = ({ value = {}, onChange, capabilities }) => {
     const [sensorId, setSensorId] = useState(String(value.sensorId ?? ''));
     const [low, setLow] = useState(Number(value.lowThreshold ?? 28));

@@ -1,11 +1,18 @@
+/**
+ * PRAKIVA — controller-capabilities
+ * Configuration definitions and helpers for controller capabilities.
+ */
 /** Capability contract published by the controller firmware. */
 export type CapabilityKind = 'actuator' | 'sensor';
+/** Data contract for capability value type. */
 export type CapabilityValueType = 'binary' | 'analog' | 'trigger';
+/** Data contract for control policy. */
 export type ControlPolicy = 'manual_binary' | 'binary_curve' | 'analog_curve' | 'threshold_rules' | 'periodic_pulse' | 'trigger' | 'slave';
 
 /** User-selected presentation for a sensor channel in the dashboard. */
 export type SensorWidgetType = 'none' | 'text' | 'gauge' | 'linear';
 
+/** Data contract for capability channel. */
 export interface CapabilityChannel {
     id: string;
     label: string;
@@ -17,6 +24,7 @@ export interface CapabilityChannel {
     supportedActuationMethods?: string[];
 }
 
+/** Data contract for controller capability. */
 export interface ControllerCapability {
     id: string;
     name: string;
@@ -25,8 +33,10 @@ export interface ControllerCapability {
     icon: string;
 }
 
+/** Channel policy key using capabilityId, channelId. */
 export const channelPolicyKey = (capabilityId: string, channelId: string) => `${capabilityId}:${channelId}`;
 
+/** Is controller capability using value. */
 export function isControllerCapability(value: unknown): value is ControllerCapability {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     const item = value as Record<string, unknown>;

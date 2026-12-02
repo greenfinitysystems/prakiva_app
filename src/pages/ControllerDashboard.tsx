@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — ControllerDashboard
+ * Page-level presentation and interaction for controller dashboard.
+ */
 import { ActuationMethodStore } from '../services/actuation-method-store';
 import type { VirtualSensorDeclaration } from '../services/controller-api';
 import { useEffect, useMemo, useState } from 'react';
@@ -34,10 +38,15 @@ import { useDashboardNavigationGuard } from '../hooks/controller-dashboard/useDa
 import '../theme/skins/default/styles/pages/Home.css';
 import '../theme/skins/default/styles/pages/ControllerDashboard.css';
 
+/** Data contract for dashboard state. */
 interface DashboardState { controller?: SavedController }
+/** Data contract for policy map. */
 type PolicyMap = Record<string, ControlPolicy>;
+/** Data contract for label map. */
 type LabelMap = Record<string, string>;
+/** Sensor channel key using capabilityId, channelId. */
 const sensorChannelKey = (capabilityId: string, channelId: string) => `${capabilityId}:${channelId}`;
+/** Render controller dashboard using the supplied properties and local state. */
 const ControllerDashboard: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -75,6 +84,7 @@ const ControllerDashboard: React.FC = () => {
     useEffect(() => {
         if (!controller || !sessionToken || checking) return;
         let running = true;
+        /** Poll. */
         const poll = () => { if (running) void collectControllerAlerts(controller).catch(() => {}); };
         poll();
         const timer = window.setInterval(poll, 60_000);
@@ -83,6 +93,7 @@ const ControllerDashboard: React.FC = () => {
 
     useEffect(() => {
         if (!capabilities.length) return;
+        /** Refresh draft. */
         const refreshDraft = () => {
             setHasUnsavedChanges(ControlConfigurationStore.hasUnsavedChanges());
             if (controller) setApplyRecord(getControllerSyncRecord(controller.deviceId));
@@ -101,6 +112,7 @@ const ControllerDashboard: React.FC = () => {
     }, [controller, capabilities]);
 
     useEffect(() => {
+        /** On sync state changed using event. */
         const onSyncStateChanged = (event: Event) => {
             const detail = (event as CustomEvent<{ controllerId?: string }>).detail;
             if (controller && detail?.controllerId === controller.deviceId) {
@@ -148,6 +160,7 @@ const ControllerDashboard: React.FC = () => {
         ? checkmarkCircleOutline
         : applyStatus === 'failed' ? alertCircleOutline : syncOutline;
 
+    /** Replace local from controller using document. */
     const replaceLocalFromController = (document: Parameters<typeof ControlConfigurationStore.replaceWithControllerDocument>[0]) => {
         ControlConfigurationStore.replaceWithControllerDocument(document);
         setHasUnsavedChanges(false);
@@ -155,6 +168,7 @@ const ControllerDashboard: React.FC = () => {
         setLabels(ControlConfigurationStore.getCapabilityLabels());
     };
 
+    /** Begin apply. */
     const beginApply = async () => {
         setApplyConfirmOpen(false);
         if (!controller) return;
@@ -202,6 +216,7 @@ const ControllerDashboard: React.FC = () => {
         }
     };
 
+    /** Choose controller configuration. */
     const chooseControllerConfiguration = async () => {
         if (!controller) return;
         setSyncConflictOpen(false);
@@ -235,6 +250,7 @@ const ControllerDashboard: React.FC = () => {
         setApplyResultOpen(true);
     };
 
+    /** Choose phone configuration. */
     const choosePhoneConfiguration = () => {
         if (!controller) return;
         setApplyRecord(markLocalConfigurationPending(controller.deviceId));
@@ -242,6 +258,7 @@ const ControllerDashboard: React.FC = () => {
         setApplyConfirmOpen(true);
     };
 
+    /** Open apply action. */
     const openApplyAction = () => {
         setMenuOpen(false);
         if (hasUnsavedChanges) {
@@ -255,6 +272,7 @@ const ControllerDashboard: React.FC = () => {
     useEffect(() => {
         if (location.pathname !== '/controller-dashboard') return;
         let active = true;
+        /** Load. */
         const load = async () => {
             if (!controller) { navigate('/home', { replace: true }); return; }
             setChecking(true); setError('');
@@ -347,6 +365,7 @@ const ControllerDashboard: React.FC = () => {
         })
     ), [capabilities, sensorWidgets, virtualDeclarations, controller]);
 
+    /** Logout. */
     const logout = async () => {
         if (!controller) return;
         setMenuOpen(false); setLoggingOut(true); setError('');
@@ -362,10 +381,12 @@ const ControllerDashboard: React.FC = () => {
         }
     };
 
+    /** Open policy using capability. */
     const openPolicy = (capability: ControllerCapability) => {
         navigate(`/control-editor/${encodeURIComponent(capability.id)}`, { state: { controller, capability: { ...capability, name: displayName(capability) }, capabilities, virtualDeclarations } });
     };
 
+    /** Display name using capability. */
     const displayName = (capability: ControllerCapability) => labels[capability.id]?.trim() || capability.name;
 
     if (!controller) return <IonPage><IonContent className="ion-padding"><p>Controller context is missing.</p><IonButton onClick={() => navigate('/home', { replace: true })}>Go to Home</IonButton></IonContent></IonPage>;

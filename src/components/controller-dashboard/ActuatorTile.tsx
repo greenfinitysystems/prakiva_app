@@ -1,6 +1,11 @@
+/**
+ * PRAKIVA — ActuatorTile
+ * Reusable UI or supporting logic for actuator tile.
+ */
 import { ComponentIcon } from './ComponentIcon';
 import { IonCard, IonCardContent, IonCol, IonText } from '@ionic/react';
 
+/** Data contract for actuator tile props. */
 interface ActuatorTileProps {
     displayName: string;
     suggestedIcon?: string;

@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — SensorDisplayProps
+ * Reusable UI or supporting logic for sensor display props.
+ */
 /** Shared sensor display contract for circular and linear gauges. */
 export interface SensorDisplayProps {
     title: string;

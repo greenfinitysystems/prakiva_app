@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — threshold-validation
+ * Configuration definitions and helpers for threshold validation.
+ */
 
 import type { ControllerCapability } from './controller-capabilities';
 import type { VirtualSensorDeclaration } from '../services/controller-api';

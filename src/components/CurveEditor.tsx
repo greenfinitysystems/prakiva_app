@@ -1,9 +1,15 @@
+/**
+ * PRAKIVA — CurveEditor
+ * Reusable UI or supporting logic for curve editor.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import '../theme/skins/default/styles/components/CurveEditor.css';
 
+/** Data contract for curve mode. */
 export type CurveMode = 'analog' | 'binary';
 
+/** Data contract for curve point. */
 export interface CurvePoint {
     /** X coordinate in the configured domain. */
     x: number;
@@ -11,6 +17,7 @@ export interface CurvePoint {
     y: number;
 }
 
+/** Data contract for curve definition. */
 export interface CurveDefinition {
     id: string;
     label: string;
@@ -18,6 +25,7 @@ export interface CurveDefinition {
     points: CurvePoint[];
 }
 
+/** Data contract for curve axis. */
 export interface CurveAxis {
     label: string;
     min: number;
@@ -29,6 +37,7 @@ export interface CurveAxis {
     formatTick?: (value: number) => string;
 }
 
+/** Data contract for curve editor props. */
 export interface CurveEditorProps {
     xAxis: CurveAxis;
     yAxis: CurveAxis;
@@ -57,17 +66,22 @@ const BOTTOM = 58;
 const PLOT_WIDTH = SVG_WIDTH - LEFT - RIGHT;
 const PLOT_HEIGHT = SVG_HEIGHT - TOP - BOTTOM;
 
+/** Clamp using value, min, max. */
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+/** Nearly equal using a, b. */
 const nearlyEqual = (a: number, b: number) => Math.abs(a - b) < 1e-7;
 
+/** X to svg using x, min, max. */
 function xToSvg(x: number, min: number, max: number): number {
     return LEFT + ((x - min) / (max - min)) * PLOT_WIDTH;
 }
 
+/** Y to svg using y, min, max. */
 function yToSvg(y: number, min: number, max: number): number {
     return TOP + ((max - y) / (max - min)) * PLOT_HEIGHT;
 }
 
+/** Svg to domain using clientX, clientY, rect, xAxis, yAxis. */
 function svgToDomain(clientX: number, clientY: number, rect: DOMRect, xAxis: CurveAxis, yAxis: CurveAxis) {
     const px = ((clientX - rect.left) / rect.width) * SVG_WIDTH;
     const py = ((clientY - rect.top) / rect.height) * SVG_HEIGHT;
@@ -151,6 +165,7 @@ function periodicMonotonePath(points: CurvePoint[], xAxis: CurveAxis, yAxis: Cur
     return centralPeriodicPath(core, extended, xAxis, yAxis);
 }
 
+/** Central periodic path using core, extended, xAxis, yAxis. */
 function centralPeriodicPath(core: CurvePoint[], extended: CurvePoint[], xAxis: CurveAxis, yAxis: CurveAxis): string {
     const xs = extended.map(p => p.x);
     const ys = extended.map(p => p.y);
@@ -220,17 +235,20 @@ function centralPeriodicPath(core: CurvePoint[], extended: CurvePoint[], xAxis: 
     return path || monotonePath(core, xAxis, yAxis);
 }
 
+/** Hermite using y0, y1, m0, m1, h, t. */
 function hermite(y0: number, y1: number, m0: number, m1: number, h: number, t: number): number {
     const t2 = t * t;
     const t3 = t2 * t;
     return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * h * m1;
 }
 
+/** Hermite derivative using y0, y1, m0, m1, h, t. */
 function hermiteDerivative(y0: number, y1: number, m0: number, m1: number, h: number, t: number): number {
     const t2 = t * t;
     return ((6 * t2 - 6 * t) * y0 + (3 * t2 - 4 * t + 1) * h * m0 + (-6 * t2 + 6 * t) * y1 + (3 * t2 - 2 * t) * h * m1) / h;
 }
 
+/** Binary path using points, xAxis, yAxis, binaryValues. */
 function binaryPath(points: CurvePoint[], xAxis: CurveAxis, yAxis: CurveAxis, binaryValues: [number, number]): string {
     if (points.length < 2) return '';
     const sorted = [...points].sort((a, b) => a.x - b.x);
@@ -252,6 +270,7 @@ function binaryPath(points: CurvePoint[], xAxis: CurveAxis, yAxis: CurveAxis, bi
     return path;
 }
 
+/** Format time of day using value. */
 function formatTimeOfDay(value: number): string {
     const totalMinutes = Math.round(value * 60);
     const hours = Math.floor(totalMinutes / 60) % 24;
@@ -259,6 +278,7 @@ function formatTimeOfDay(value: number): string {
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
+/** Format tick using axis, value. */
 function formatTick(axis: CurveAxis, value: number): string {
     if (axis.formatTick) return axis.formatTick(value);
     if (axis.unit === 'hours') {
@@ -270,6 +290,7 @@ function formatTick(axis: CurveAxis, value: number): string {
     return `${value}${axis.unit ? ` ${axis.unit}` : ''}`;
 }
 
+/** Render curve editor using the supplied properties and local state. */
 const CurveEditor: React.FC<CurveEditorProps> = ({
     xAxis,
     yAxis,
@@ -332,6 +353,7 @@ const CurveEditor: React.FC<CurveEditorProps> = ({
 
     }, [readOnly, selected, selectedPoint, xAxis.min, xAxis.max, mode]);
 
+    /** Move point using curveId, pointIndex, clientX, clientY. */
     const movePoint = (curveId: string, pointIndex: number, clientX: number, clientY: number) => {
         if (!svgRef.current || readOnly) return;
         const rect = svgRef.current.getBoundingClientRect();
@@ -364,6 +386,7 @@ const CurveEditor: React.FC<CurveEditorProps> = ({
         onChange(curves.map(c => c.id === curveId ? { ...c, points } : c));
     };
 
+    /** Add point using curveId. */
     const addPoint = (curveId: string) => {
         if (readOnly || !selectedPoint || selectedPoint.curveId !== curveId) return;
 
@@ -392,6 +415,7 @@ const CurveEditor: React.FC<CurveEditorProps> = ({
         setSelectedPoint({ curveId, pointIndex: newIndex });
     };
 
+    /** Delete selected point. */
     const deleteSelectedPoint = () => {
         if (readOnly || !selectedPoint) return;
 
@@ -419,11 +443,13 @@ const CurveEditor: React.FC<CurveEditorProps> = ({
         (selected?.points.length ?? 0) > 3
     );
 
+    /** Handle pointer move using event. */
     const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
         if (!drag) return;
         movePoint(drag.curveId, drag.pointIndex, event.clientX, event.clientY);
     };
 
+    /** Handle pointer up. */
     const handlePointerUp = () => setDrag(null);
 
     const xTicks = xAxis.ticks ?? Array.from({ length: 9 }, (_, i) => xAxis.min + ((xAxis.max - xAxis.min) * i) / 8);

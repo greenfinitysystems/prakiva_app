@@ -1,6 +1,11 @@
+/**
+ * PRAKIVA — SensorTile
+ * Reusable UI or supporting logic for sensor tile.
+ */
 import { ComponentIcon } from './ComponentIcon';
 import { IonCard, IonCardContent, IonCol, IonText } from '@ionic/react';
 
+/** Data contract for sensor tile props. */
 interface SensorTileProps {
     displayName: string;
     suggestedIcon?: string;

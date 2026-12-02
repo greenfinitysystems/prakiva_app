@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — controller-discovery
+ * Discover controllers through the network discovery protocol.
+ */
 import { Capacitor } from '@capacitor/core';
 import { UdpSocket } from 'capacitor-udp-socket';
 
@@ -5,6 +9,7 @@ export const DISCOVERY_PORT = 4210;
 export const DISCOVERY_REQUEST = 'PRAKIVA_DISCOVER_V1';
 export const DISCOVERY_RESPONSE_TYPE = 'prakiva_discovery_response';
 
+/** Data contract for discovered controller. */
 export interface DiscoveredController {
     deviceId: string;
     protocolVersion: string;
@@ -12,6 +17,7 @@ export interface DiscoveredController {
     address: string;
 }
 
+/** To base64 using text. */
 function toBase64(text: string): string {
     const bytes = new TextEncoder().encode(text);
     let binary = '';
@@ -19,12 +25,14 @@ function toBase64(text: string): string {
     return btoa(binary);
 }
 
+/** From base64 using value. */
 function fromBase64(value: string): string {
     const binary = atob(value);
     const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
     return new TextDecoder().decode(bytes);
 }
 
+/** Parse discovery response using raw, address. */
 export function parseDiscoveryResponse(raw: string, address: string): DiscoveredController | null {
     try {
         const value: unknown = JSON.parse(raw);

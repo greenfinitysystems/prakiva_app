@@ -1,9 +1,15 @@
+/**
+ * PRAKIVA — ControlsConfigurationModal
+ * Reusable UI or supporting logic for controls configuration modal.
+ */
 import { useState } from 'react';
 import { IonButton, IonCard, IonCardContent, IonContent, IonInput, IonItem, IonLabel, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonText } from '@ionic/react';
 import { POLICY_LABELS } from '../../config/control-policies';
 import { type ControlPolicy, type ControllerCapability, type SensorWidgetType, channelPolicyKey } from '../../config/controller-capabilities';
 
+/** Data contract for policy map. */
 type PolicyMap = Record<string, ControlPolicy>;
+/** Data contract for props. */
 interface Props {
     capabilities: ControllerCapability[];
     remoteProtocols: Record<string, string[]>;
@@ -21,6 +27,7 @@ interface Props {
     onConfigureSensor: (capabilityId: string) => void;
     virtualSensorParameters: Record<string, boolean>;
 }
+/** Render controls configuration modal using the supplied properties and local state. */
 const ControlsConfigurationModal: React.FC<Props> = ({ capabilities, remoteProtocols, selectedProtocols, onChangeRemoteProtocol, labels, policies, sensorWidgets, onSaveLabel, onChangePolicy, onChangeSensorWidget, methods, onChangeMethod, onConfigureActuator, onConfigureSensor, virtualSensorParameters }) => {
     const [tab, setTab] = useState<'actuator' | 'sensor'>('actuator');
     const [expanded, setExpanded] = useState<string | null>(null);

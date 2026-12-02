@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — TimeConfiguration
+ * Page-level presentation and interaction for time configuration.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import {
     IonBackButton, IonButton, IonButtons, IonCard, IonCardContent, IonContent,
@@ -15,19 +19,23 @@ import {
 import { ControllerSessionStore } from '../services/controller-session-store';
 import '../theme/skins/default/styles/pages/Home.css';
 
+/** Data contract for page state. */
 interface PageState { controller?: SavedController }
 
+/** Format date using unixSeconds. */
 function formatDate(unixSeconds: number): string {
     if (!unixSeconds || !Number.isFinite(unixSeconds)) return 'Not available';
     return new Date(unixSeconds * 1000).toLocaleString();
 }
 
+/** Source label using source. */
 function sourceLabel(source: string): string {
     if (source === 'phone') return 'Phone';
     if (source === 'ntp') return 'Internet time';
     return 'Not synchronized';
 }
 
+/** Render time configuration using the supplied properties and local state. */
 const TimeConfiguration: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -68,6 +76,7 @@ const TimeConfiguration: React.FC = () => {
 
     useEffect(() => { void loadStatus(); }, [loadStatus]);
 
+    /** Perform using action. */
     const perform = async (action: 'phone' | 'ntp' | 'offset') => {
         if (!controller) return;
         const offset = Number(offsetInput);

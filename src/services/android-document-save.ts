@@ -1,11 +1,17 @@
+/**
+ * PRAKIVA — android-document-save
+ * Application support module for android document save.
+ */
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
+/** Data contract for native document saver. */
 interface NativeDocumentSaver {
     openDocument(options: { mimeType: string }): Promise<{ selected: boolean; base64?: string }>;
     saveDocument(options: { filename: string; mimeType: string; base64: string }): Promise<{ saved: boolean; uri?: string }>;
 }
 const DocumentSaver = registerPlugin<NativeDocumentSaver>('PrakivaDocumentSaver');
 
+/** To base64 using bytes. */
 function toBase64(bytes: Uint8Array): string {
     let result = '';
     const step = 0x4000;

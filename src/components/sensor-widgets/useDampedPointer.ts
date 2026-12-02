@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — useDampedPointer
+ * Reusable UI or supporting logic for use damped pointer.
+ */
 import { useEffect, useRef, useState } from 'react';
 
 /** A small, damped mechanical response shared by dial and linear pointers.
@@ -25,6 +29,7 @@ export function useDampedPointer(target: number, enabled = true): number {
         // Near-identical readings do not generate visible jitter.
         const stiffness = 125;
         const damping = 15;
+        /** Animate using now. */
         const animate = (now: number) => {
             const elapsed = previousTime.current === null ? 1 / 60 :
                 Math.min((now - previousTime.current) / 1000, 0.032);

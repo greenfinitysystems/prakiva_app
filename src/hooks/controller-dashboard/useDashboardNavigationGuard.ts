@@ -1,9 +1,14 @@
+/**
+ * PRAKIVA — useDashboardNavigationGuard
+ * Coordinate navigation with unsaved dashboard changes.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { SavedController } from '../../models/saved-controller';
 import { ControlConfigurationStore } from '../../services/control-configuration-store';
 import { markLocalConfigurationPending } from '../../services/configuration-apply';
 
+/** Data contract for use dashboard navigation guard options. */
 interface UseDashboardNavigationGuardOptions {
     controller?: SavedController;
     hasCapabilities: boolean;
@@ -14,6 +19,7 @@ interface UseDashboardNavigationGuardOptions {
     onSaveError: (message: string) => void;
 }
 
+/** Data contract for use dashboard navigation guard result. */
 interface UseDashboardNavigationGuardResult {
     requestLeave: (action: () => void) => void;
     leaveAlertOpen: boolean;
@@ -93,6 +99,7 @@ export const useDashboardNavigationGuard = ({
     }, []);
 
     useEffect(() => {
+        /** On before unload using event. */
         const onBeforeUnload = (event: BeforeUnloadEvent) => {
             if (!hasCapabilities || !ControlConfigurationStore.hasUnsavedChanges()) return;
             event.preventDefault();
@@ -104,6 +111,7 @@ export const useDashboardNavigationGuard = ({
 
     useEffect(() => {
         if (pathname !== '/controller-dashboard') return;
+        /** On hardware back using event. */
         const onHardwareBack = (event: Event) => {
             const backEvent = event as CustomEvent<{
                 register: (priority: number, handler: () => void) => void;
@@ -116,6 +124,7 @@ export const useDashboardNavigationGuard = ({
 
     useEffect(() => {
         if (pathname !== '/controller-dashboard') return;
+        /** On browser back using event. */
         const onBrowserBack = (event: PopStateEvent) => {
             if (!ControlConfigurationStore.hasUnsavedChanges()) return;
             event.stopImmediatePropagation();

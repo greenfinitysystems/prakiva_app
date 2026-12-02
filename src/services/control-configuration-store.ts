@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — control-configuration-store
+ * Application support module for control configuration store.
+ */
 import { CONTROL_POLICY_STORAGE_KEY, DEFAULT_CONTROL_POLICIES } from '../config/control-policies';
 import { channelPolicyKey, type ControlPolicy, type ControllerCapability, type SensorWidgetType } from '../config/controller-capabilities';
 
@@ -10,6 +14,7 @@ import { channelPolicyKey, type ControlPolicy, type ControllerCapability, type S
 export const CONTROL_CONFIGURATION_STORAGE_KEY = 'prakiva.configuration.local.v1';
 export const CONTROL_CONFIGURATION_SCHEMA_VERSION = 1 as const;
 
+/** Data contract for stored control configuration. */
 export interface StoredControlConfiguration {
     capabilityId: string;
     channelPolicies: Record<string, ControlPolicy>;
@@ -31,6 +36,7 @@ export interface ControlEditorDraftSnapshot {
     channelColors: Record<string, string>;
 }
 
+/** Data contract for control configuration document. */
 export interface ControlConfigurationDocument {
     format: 'prakiva-control-configuration';
     schemaVersion: typeof CONTROL_CONFIGURATION_SCHEMA_VERSION;
@@ -47,6 +53,7 @@ export interface ControlConfigurationDocument {
     };
 }
 
+/** Data contract for json record. */
 type JsonRecord = Record<string, unknown>;
 
 let workingDocument: ControlConfigurationDocument | null = null;
@@ -58,6 +65,7 @@ export function setControllerCapabilities(capabilities: ControllerCapability[]):
 }
 let savedContent = '';
 const draftListeners = new Set<() => void>();
+/** Clone document using document. */
 const cloneDocument = (document: ControlConfigurationDocument): ControlConfigurationDocument => {
     const cloned = JSON.parse(JSON.stringify(document)) as ControlConfigurationDocument;
     // Drop the legacy local revision field when reading documents created by the previous build.
@@ -68,28 +76,34 @@ const cloneDocument = (document: ControlConfigurationDocument): ControlConfigura
     }
     return cloned;
 };
+/** Content of using document. */
 const contentOf = (document: ControlConfigurationDocument): string => JSON.stringify({
     controls: document.controls,
     presentation: document.presentation,
 });
+/** Notify draft listeners. */
 const notifyDraftListeners = () => draftListeners.forEach(listener => listener());
 
 
+/** Is record using value. */
 const isRecord = (value: unknown): value is JsonRecord =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Parse record using raw. */
 const parseRecord = (raw: string | null): JsonRecord => {
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     return isRecord(parsed) ? parsed : {};
 };
 
+/** Parse array using raw. */
 const parseArray = (raw: string | null): unknown[] => {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
 };
 
+/** Empty control using capabilityId. */
 const emptyControl = (capabilityId: string): StoredControlConfiguration => ({
     capabilityId,
     channelPolicies: {},
@@ -100,6 +114,7 @@ const emptyControl = (capabilityId: string): StoredControlConfiguration => ({
     profilesByControlId: {},
 });
 
+/** Create empty document. */
 const createEmptyDocument = (): ControlConfigurationDocument => ({
     format: 'prakiva-control-configuration',
     schemaVersion: CONTROL_CONFIGURATION_SCHEMA_VERSION,
@@ -113,6 +128,7 @@ const createEmptyDocument = (): ControlConfigurationDocument => ({
     },
 });
 
+/** Is valid document using value. */
 const isValidDocument = (value: unknown): value is ControlConfigurationDocument => {
     if (!isRecord(value)) return false;
     if (value.format !== 'prakiva-control-configuration' || value.schemaVersion !== CONTROL_CONFIGURATION_SCHEMA_VERSION) return false;
@@ -138,20 +154,24 @@ export function isControlConfigurationDocument(value: unknown): value is Control
     return isValidDocument(value);
 }
 
+/** Read legacy document using capabilities. */
 function readLegacyDocument(capabilities: ControllerCapability[]): ControlConfigurationDocument {
     const document = createEmptyDocument();
     const sourceKeys: string[] = [];
     const warnings: string[] = [];
 
+    /** Read using key. */
     const read = (key: string): string | null => {
         const value = localStorage.getItem(key);
         if (value !== null) sourceKeys.push(key);
         return value;
     };
+    /** Read object using key. */
     const readObject = (key: string): JsonRecord => {
         try { return parseRecord(read(key)); }
         catch { warnings.push(`Ignored malformed legacy data in ${key}.`); return {}; }
     };
+    /** Read list using key. */
     const readList = (key: string): unknown[] => {
         try { return parseArray(read(key)); }
         catch { warnings.push(`Ignored malformed legacy data in ${key}.`); return []; }
@@ -216,12 +236,14 @@ function readLegacyDocument(capabilities: ControllerCapability[]): ControlConfig
     return document;
 }
 
+/** Persist using document. */
 function persist(document: ControlConfigurationDocument): void {
     // Mutations update only the in-memory working copy. Explicit Save commits it.
     workingDocument = document;
     notifyDraftListeners();
 }
 
+/** Encapsulates control configuration store operations. */
 export class ControlConfigurationStore {
     /** Load the canonical document, importing legacy keys once and non-destructively. */
     static load(): ControlConfigurationDocument {
@@ -250,11 +272,13 @@ export class ControlConfigurationStore {
         return workingDocument;
     }
 
+    /** Subscribe using listener. */
     static subscribe(listener: () => void): () => void {
         draftListeners.add(listener);
         return () => draftListeners.delete(listener);
     }
 
+    /** Has unsaved changes. */
     static hasUnsavedChanges(): boolean {
         return contentOf(this.load()) !== savedContent;
     }
@@ -280,6 +304,7 @@ export class ControlConfigurationStore {
         return committed;
     }
 
+    /** Save. */
     static save(): ControlConfigurationDocument {
         const document = this.load();
         if (!this.hasUnsavedChanges()) return document;
@@ -292,6 +317,7 @@ export class ControlConfigurationStore {
         return committed;
     }
 
+    /** Discard. */
     static discard(): ControlConfigurationDocument {
         const raw = localStorage.getItem(CONTROL_CONFIGURATION_STORAGE_KEY);
         if (!raw) throw new Error('No saved configuration is available to restore.');
@@ -303,11 +329,13 @@ export class ControlConfigurationStore {
         return workingDocument;
     }
 
+    /** Get control using capabilityId. */
     static getControl(capabilityId: string): StoredControlConfiguration {
         const document = this.load();
         return document.controls[capabilityId] ?? emptyControl(capabilityId);
     }
 
+    /** Get channel policies. */
     static getChannelPolicies(): Record<string, ControlPolicy> {
         const document = this.load();
         const result: Record<string, ControlPolicy> = {};
@@ -319,14 +347,17 @@ export class ControlConfigurationStore {
         return result;
     }
 
+    /** Get capability labels. */
     static getCapabilityLabels(): Record<string, string> {
         return { ...this.load().presentation.capabilityLabels };
     }
 
+    /** Get channel colors. */
     static getChannelColors(): Record<string, string> {
         return { ...this.load().presentation.channelColors };
     }
 
+    /** Update control using capabilityId, patch. */
     static updateControl(capabilityId: string, patch: Partial<Omit<StoredControlConfiguration, 'capabilityId'>>): ControlConfigurationDocument {
         const document = this.load();
         const current = document.controls[capabilityId] ?? emptyControl(capabilityId);
@@ -373,6 +404,7 @@ export class ControlConfigurationStore {
         return document;
     }
 
+    /** Set channel policy using capabilityId, channelId, policy. */
     static setChannelPolicy(capabilityId: string, channelId: string, policy?: ControlPolicy): ControlConfigurationDocument {
         const current = this.getControl(capabilityId);
         const channelPolicies = { ...current.channelPolicies };
@@ -381,6 +413,7 @@ export class ControlConfigurationStore {
         return this.updateControl(capabilityId, { channelPolicies });
     }
 
+    /** Set sensor widget using capabilityId, channelId, widget. */
     static setSensorWidget(capabilityId: string, channelId: string, widget: SensorWidgetType): ControlConfigurationDocument {
         const current = this.getControl(capabilityId);
         const sensorWidgets = { ...(current.sensorWidgets ?? {}) };
@@ -389,6 +422,7 @@ export class ControlConfigurationStore {
         return this.updateControl(capabilityId, { sensorWidgets });
     }
 
+    /** Set capability label using capabilityId, label. */
     static setCapabilityLabel(capabilityId: string, label: string): ControlConfigurationDocument {
         const document = this.load();
         document.presentation.capabilityLabels = { ...document.presentation.capabilityLabels, [capabilityId]: label };
@@ -396,6 +430,7 @@ export class ControlConfigurationStore {
         return document;
     }
 
+    /** Set channel color using capabilityId, channelId, color. */
     static setChannelColor(capabilityId: string, channelId: string, color: string): ControlConfigurationDocument {
         const document = this.load();
         const key = channelPolicyKey(capabilityId, channelId);
@@ -404,22 +439,27 @@ export class ControlConfigurationStore {
         return document;
     }
 
+    /** Save curves using capabilityId, curves. */
     static saveCurves(capabilityId: string, curves: unknown[]): ControlConfigurationDocument {
         return this.updateControl(capabilityId, { curves });
     }
 
+    /** Save inline configurations using capabilityId, configurations. */
     static saveInlineConfigurations(capabilityId: string, configurations: Record<string, Record<string, unknown>>): ControlConfigurationDocument {
         return this.updateControl(capabilityId, { inlineConfigurations: configurations });
     }
 
+    /** Has profile collection using capabilityId, controlId. */
     static hasProfileCollection(capabilityId: string, controlId: string): boolean {
         return Object.prototype.hasOwnProperty.call(this.getControl(capabilityId).profilesByControlId ?? {}, controlId);
     }
 
+    /** Get profiles using capabilityId, controlId. */
     static getProfiles(capabilityId: string, controlId: string): unknown[] {
         return [...(this.getControl(capabilityId).profilesByControlId?.[controlId] ?? [])];
     }
 
+    /** Save profiles using capabilityId, controlId, profiles. */
     static saveProfiles(capabilityId: string, controlId: string, profiles: unknown[]): ControlConfigurationDocument {
         const current = this.getControl(capabilityId);
         const profilesByControlId = { ...(current.profilesByControlId ?? {}), [controlId]: JSON.parse(JSON.stringify(profiles)) as unknown[] };
@@ -466,6 +506,7 @@ export class ControlConfigurationStore {
         notifyDraftListeners();
     }
 
+    /** Save workspace using capabilityId, workspace. */
     static saveWorkspace(capabilityId: string, workspace: Record<string, unknown>): ControlConfigurationDocument {
         return this.updateControl(capabilityId, { workspace, savedAt: typeof workspace.savedAt === 'string' ? workspace.savedAt : new Date().toISOString() });
     }

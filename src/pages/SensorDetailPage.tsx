@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — SensorDetailPage
+ * Page-level presentation and interaction for sensor detail page.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import { arrowBack, settingsOutline } from 'ionicons/icons';
@@ -13,6 +17,7 @@ import SensorHistoryChart from '../components/sensor-widgets/SensorHistoryChart'
 import SensorCalibrationEditor from '../components/SensorCalibrationEditor';
 import { getSensorCalibration } from '../services/sensor-calibration';
 
+/** Data contract for sensor route state. */
 interface SensorRouteState {
     controller?: SavedController;
     capability?: ControllerCapability;
@@ -20,6 +25,7 @@ interface SensorRouteState {
     capabilities?: ControllerCapability[];
 }
 
+/** Data contract for sensor reading state. */
 interface SensorReadingState {
     result?: CapabilityReadResult;
     receivedAt?: number;
@@ -32,6 +38,7 @@ const HISTORY_REFRESH_INTERVAL_MS = 30000;
 const HISTORY_POINT_LIMIT = 288;
 const INITIAL_HISTORY_DELAY_MS = 250;
 
+/** Render sensor detail page using the supplied properties and local state. */
 const SensorDetailPage: React.FC = () => {
     const { capabilityId = '', channelId = '' } = useParams<{ capabilityId: string; channelId: string }>();
     const location = useLocation();
@@ -73,6 +80,7 @@ const SensorDetailPage: React.FC = () => {
     useEffect(() => {
         if (!location.pathname.startsWith('/sensor-detail/')) return;
         let active = true;
+        /** Load session. */
         const loadSession = async () => {
             if (!controller) {
                 setPageError('Controller context is missing. Return to the dashboard and select the sensor again.');
@@ -104,6 +112,7 @@ const SensorDetailPage: React.FC = () => {
         let historyStartTimer: number | undefined;
         let historyTimer: number | undefined;
         let historyScheduled = false;
+        /** Poll. */
         const poll = async () => {
             if (!active || inFlight) return;
             inFlight = true;
@@ -161,6 +170,7 @@ const SensorDetailPage: React.FC = () => {
             }
         };
 
+        /** Load history. */
         const loadHistory = async () => {
             if (!active || historyInFlight) return;
             historyInFlight = true;
@@ -287,6 +297,7 @@ const SensorDetailPage: React.FC = () => {
     </IonPage>;
 };
 
+/** Data contract for sensor display status. */
 type SensorDisplayStatus = 'loading' | 'valid' | 'invalid' | 'unavailable' | 'stale' | 'error';
 
 export default SensorDetailPage;

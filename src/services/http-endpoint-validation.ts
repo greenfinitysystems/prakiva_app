@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — http-endpoint-validation
+ * Application support module for http endpoint validation.
+ */
 /** Shared HTTP endpoint validation for remote sensors and actuators. */
 export function validateHttpEndpoint(value: string): string {
     const endpoint = value.trim();

@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — controller-configuration-adapter
+ * Translate between controller configuration and app-side representations.
+ */
 import type { SavedController } from '../models/saved-controller';
 import type { ControlConfigurationDocument } from './control-configuration-store';
 import { getControllerCapabilities, getControllerConfiguration, setControllerConfiguration } from './controller-api';
@@ -7,6 +11,7 @@ import { VirtualSensorConfigurationStore } from './virtual-sensor-configuration-
 import { validateTriggerConfigurations } from '../config/trigger-validation';
 import { configuredThresholdSensors, validateThresholdConfigurations } from '../config/threshold-validation';
 
+/** Is record using value. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 

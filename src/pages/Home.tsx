@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — Home
+ * Page-level presentation and interaction for home.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import {
     IonAlert, IonButton, IonCard, IonCardContent, IonContent, IonHeader,
@@ -17,14 +21,17 @@ import '../theme/skins/default/styles/pages/Home.css';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
+/** Data contract for auth state. */
 type AuthState = 'checking' | 'ready' | 'action';
 
+/** With timeout using promise, ms. */
 const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> =>
     Promise.race([
         promise,
         new Promise<T>((_, reject) => window.setTimeout(() => reject(new Error('Controller request timed out')), ms)),
     ]);
 
+/** Render home using the supplied properties and local state. */
 const Home: React.FC = () => {
     const navigate = useNavigate();
     const [controllers, setControllers] = useState<SavedController[]>([]);
@@ -88,6 +95,7 @@ const Home: React.FC = () => {
     useEffect(() => { void loadControllers(); }, [loadControllers]);
     useIonViewWillEnter(() => { void loadControllers(); }, [loadControllers]);
 
+    /** Connect using controller. */
     const connect = async (controller: SavedController) => {
         setBusyId(controller.deviceId);
         try {
@@ -113,6 +121,7 @@ const Home: React.FC = () => {
         } finally { setBusyId(null); }
     };
 
+    /** Remove. */
     const remove = async () => {
         if (!removeTarget) return;
         try { await ControllerStore.remove(removeTarget.deviceId); await loadControllers(); }
@@ -120,6 +129,7 @@ const Home: React.FC = () => {
         finally { setRemoveTarget(null); }
     };
 
+    /** Exit application. */
     const exitApplication = async () => {
         if (!isAndroid) return;
 

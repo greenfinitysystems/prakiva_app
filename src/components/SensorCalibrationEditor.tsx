@@ -1,8 +1,13 @@
+/**
+ * PRAKIVA — SensorCalibrationEditor
+ * Reusable UI or supporting logic for sensor calibration editor.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonSpinner, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import type { CalibrationPoint, SensorCalibration } from '../services/sensor-calibration';
 import { clearSensorCalibration, getSensorCalibration, setSensorCalibration } from '../services/sensor-calibration';
 
+/** Data contract for props. */
 interface Props {
     isOpen: boolean;
     onDismiss: () => void;
@@ -15,9 +20,12 @@ interface Props {
     unit?: string;
 }
 const POLL_MS = 2000;
+/** Fmt using value. */
 const fmt = (value: number | undefined) => value === undefined ? 'Unavailable' : Number(value.toFixed(4)).toString();
+/** Message using error. */
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
+/** Render sensor calibration editor using the supplied properties and local state. */
 export default function SensorCalibrationEditor(props: Props) {
     const { isOpen, onDismiss, address, port, token, capabilityId, channelId, title, unit = '' } = props;
     const [calibration, setCalibration] = useState<SensorCalibration | null>(null);
@@ -34,6 +42,7 @@ export default function SensorCalibrationEditor(props: Props) {
         if (!isOpen || !token) return;
         let active = true;
         let inFlight = false;
+        /** Refresh. */
         const refresh = async () => {
             if (inFlight) return;
             inFlight = true;
@@ -59,6 +68,7 @@ export default function SensorCalibrationEditor(props: Props) {
         return () => { active = false; window.clearInterval(timer); };
     }, [isOpen, token, address, port, capabilityId, channelId]);
 
+    /** Capture. */
     const capture = () => {
         if (!calibration || calibration.rawValue === undefined) {
             setError('No valid raw sensor reading is available for capture.'); return;
@@ -81,6 +91,7 @@ export default function SensorCalibrationEditor(props: Props) {
         setError('');
         setNotice('Point captured locally. Tap Save Calibration to send the complete list to the controller.');
     };
+    /** Save. */
     const save = async () => {
         busyRef.current = true; setBusy(true); setError(''); setNotice('');
         try {
@@ -90,6 +101,7 @@ export default function SensorCalibrationEditor(props: Props) {
         } catch (e) { setError(message(e)); }
         finally { busyRef.current = false; setBusy(false); }
     };
+    /** Clear. */
     const clear = async () => {
         if (!window.confirm('Clear all calibration points for this sensor on the controller?')) return;
         busyRef.current = true; setBusy(true); setError(''); setNotice('');
@@ -100,6 +112,7 @@ export default function SensorCalibrationEditor(props: Props) {
         } catch (e) { setError(message(e)); }
         finally { busyRef.current = false; setBusy(false); }
     };
+    /** Remove using index. */
     const remove = (index: number) => {
         setDraft(current => current.filter((_, i) => i !== index));
         dirtyRef.current = true; dirtyRef.current = true; setDirty(true); setNotice('Point removed locally. Save to update the controller.');

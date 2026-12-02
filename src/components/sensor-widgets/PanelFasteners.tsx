@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — PanelFasteners
+ * Reusable UI or supporting logic for panel fasteners.
+ */
 import React from 'react';
 
 /** Four fixed mounting points measured from the panel, never from its content. */

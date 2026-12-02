@@ -1,9 +1,14 @@
+/**
+ * PRAKIVA — RemoteActuatorEditor
+ * Reusable UI or supporting logic for remote actuator editor.
+ */
 import { validateHttpEndpoint } from '../services/http-endpoint-validation';
 import { useEffect, useState } from 'react';
 import { IonButton, IonButtons, IonCheckbox, IonContent, IonFooter, IonHeader, IonInput, IonItem, IonLabel, IonList, IonModal, IonSelect, IonSelectOption, IonTextarea, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import type { RemoteActuatorDraft } from '../services/remote-actuator-configuration-store';
 import type { RemoteSensorRequest } from '../services/virtual-sensor-configuration-store';
 
+/** Data contract for props. */
 interface Props {
     isOpen: boolean;
     initial: RemoteActuatorDraft;
@@ -12,7 +17,9 @@ interface Props {
     onDismiss: () => void;
     onSave: (draft: RemoteActuatorDraft) => void;
 }
+/** Empty request. */
 const emptyRequest = (): RemoteSensorRequest => ({ include_controller_time: true, sensor_mappings: [], additional_json: {} });
+/** Render remote actuator editor using the supplied properties and local state. */
 const RemoteActuatorEditor: React.FC<Props> = ({ isOpen, initial, sensors, supportedMethods, onDismiss, onSave }) => {
     const [uri, setUri] = useState('');
     const [protocol, setProtocol] = useState('http-post');
@@ -30,6 +37,7 @@ const RemoteActuatorEditor: React.FC<Props> = ({ isOpen, initial, sensors, suppo
         setJson(JSON.stringify(next.additional_json ?? {}, null, 2));
         setError('');
     }, [isOpen, initial]);
+    /** Update mapping using component_id, change. */
     const updateMapping = (component_id: string, change: { include?: boolean; field?: string }) => {
         setRequest(previous => {
             const mappings = [...previous.sensor_mappings];
@@ -41,6 +49,7 @@ const RemoteActuatorEditor: React.FC<Props> = ({ isOpen, initial, sensors, suppo
             return { ...previous, sensor_mappings: mappings };
         });
     };
+    /** Save. */
     const save = () => {
         try {
             const additional: unknown = JSON.parse(json);

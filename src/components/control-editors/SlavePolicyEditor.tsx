@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — SlavePolicyEditor
+ * Reusable UI or supporting logic for slave policy editor.
+ */
 import { IonButton, IonIcon, IonInput, IonItem, IonLabel, IonNote } from '@ionic/react';
 import { useState } from 'react';
 import { eyeOutline, eyeOffOutline } from 'ionicons/icons';

@@ -1,3 +1,7 @@
+/**
+ * PRAKIVA — instrument
+ * Styles for instrument; keep selectors and cascade order intact when extending this skin.
+ */
 /* PRAKIVA Instrument skin — scoped, reversible, no controller logic. */
 html[data-prakiva-skin="instrument"] {
   color-scheme: light;
