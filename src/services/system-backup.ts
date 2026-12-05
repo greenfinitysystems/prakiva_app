@@ -1,3 +1,4 @@
+import { ResourceDraftStore } from './resource-draft-store';
 /**
  * PRAKIVA — system-backup
  * Handle backup and restore data for the application/controller configuration.
@@ -160,6 +161,7 @@ export async function restoreSystemBackup(controller: SavedController, token: st
     // Report the partial outcome explicitly so the operator can reconnect and resynchronize.
     try {
         ControlConfigurationStore.replaceWithControllerDocument(backup.configuration.app_configuration);
+        ResourceDraftStore.clear(controller.deviceId);
         VirtualSensorConfigurationStore.replaceFromController(controller.deviceId, backup.configuration.virtual_sensors);
         RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, backup.configuration.remote_actuators);
         const snapshot = await ControllerSynchronizationStore.load(controller.deviceId);

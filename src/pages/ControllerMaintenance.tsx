@@ -1,3 +1,4 @@
+import { ResourceDraftStore } from '../services/resource-draft-store';
 /**
  * PRAKIVA — ControllerMaintenance
  * Group controller identity and maintenance operations in one screen.
@@ -83,7 +84,8 @@ const ControllerMaintenance: React.FC = () => {
                 throw new Error('The controller has no valid saved application configuration. Local settings were preserved.');
             }
             ControlConfigurationStore.replaceWithControllerDocument(appDocument);
-            VirtualSensorConfigurationStore.replaceFromController(controller.deviceId, config?.virtual_sensors);
+            ResourceDraftStore.clear(controller.deviceId);
+        VirtualSensorConfigurationStore.replaceFromController(controller.deviceId, config?.virtual_sensors);
             ActuationMethodStore.replaceFromController(controller.deviceId, config?.actuator_channels);
             RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, config?.remote_actuators);
             const timestamp = fresh.configuration.configuration_timestamp;

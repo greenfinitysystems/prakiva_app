@@ -1,3 +1,4 @@
+import { ResourceDraftStore } from '../services/resource-draft-store';
 /**
  * PRAKIVA — ControllerDashboard
  * Page-level presentation and interaction for controller dashboard.
@@ -29,6 +30,7 @@ import {
 } from '../services/configuration-apply';
 import { type ControlPolicy, type ControllerCapability, type SensorWidgetType, channelPolicyKey } from '../config/controller-capabilities';
 import ActuatorTile from '../components/controller-dashboard/ActuatorTile';
+import ResourceSection from '../components/controller-dashboard/ResourceSection';
 import SensorTile from '../components/controller-dashboard/SensorTile';
 import ControllerClock from '../components/controller-dashboard/ControllerClock';
 import ControllerMenu from '../components/controller-dashboard/ControllerMenu';
@@ -56,6 +58,9 @@ const ControllerDashboard: React.FC = () => {
         () => (location.state as DashboardState | null)?.controller,
         [location.state],
     );
+    const [resourceCaps, setResourceCaps] = useState<{max_instances:number; supported_protocols:string[]} | null>(null);
+    const [resourceRevision, setResourceRevision] = useState(0);
+    const [resourcesSupported, setResourcesSupported] = useState(false);
     const [passwordChangeSupported, setPasswordChangeSupported] = useState(false);
     const [checking, setChecking] = useState(true);
     const [error, setError] = useState('');
@@ -190,6 +195,7 @@ const ControllerDashboard: React.FC = () => {
         try {
             const result = await applyAppConfigurationToController(controller, sessionToken, document);
             const configurationUpdatedAt = new Date(result.configurationTimestamp * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+            setResourceRevision(v=>v+1);
             setApplyRecord(markConfigurationApplied(controller.deviceId, configurationUpdatedAt));
             setControllerMetadata({ configuration_exists: true, configuration_updated_at: configurationUpdatedAt, clock_valid: true });
             const previousSnapshot = await ControllerSynchronizationStore.load(controller.deviceId);
@@ -226,6 +232,8 @@ const ControllerDashboard: React.FC = () => {
             if (!snapshot || !snapshot.configuration.configuration_exists || !isControlConfigurationDocument(remoteDocument)) {
                 throw new Error('The controller does not have a readable saved settings document.');
             }
+            ResourceDraftStore.clear(controller.deviceId);
+            setResourceRevision(v=>v+1);
             replaceLocalFromController(remoteDocument);
             VirtualSensorConfigurationStore.replaceFromController(
                 controller.deviceId,
@@ -275,7 +283,7 @@ const ControllerDashboard: React.FC = () => {
         /** Load. */
         const load = async () => {
             if (!controller) { navigate('/home', { replace: true }); return; }
-            setChecking(true); setError('');
+            setChecking(true); setError(''); setResourcesSupported(false);
             try {
                 const session = await ControllerSessionStore.load(controller.deviceId);
                 if (!session) { navigate('/controller-login', { replace: true, state: { controller } }); return; }
@@ -294,6 +302,9 @@ const ControllerDashboard: React.FC = () => {
                     setControllerCapabilities(snapshot.capabilities.capabilities);
                     setCapabilities(snapshot.capabilities.capabilities);
                     setPasswordChangeSupported(snapshot.capabilities.operations?.change_owner_password === true);
+                    setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);
+                    const rc = snapshot.capabilities.user_resource_capabilities as {max_instances:number; supported_protocols:string[]} | undefined;
+                    setResourceCaps(rc && Number.isInteger(rc.max_instances) && Array.isArray(rc.supported_protocols) ? rc : null);
                     setVirtualDeclarations(snapshot.capabilities.virtual_sensors ?? []);
                     const exists = snapshot.configuration.configuration_exists;
                     const unixTimestamp = snapshot.configuration.configuration_timestamp;
@@ -483,6 +494,7 @@ const ControllerDashboard: React.FC = () => {
                     }))}
                 </IonRow>
             </IonGrid>
+            {resourcesSupported && !checking && sessionToken && <ResourceSection key={`${controller.deviceId}:${sessionToken}`} address={controller.address} port={controller.httpPort} token={sessionToken} deviceId={controller.deviceId} limits={resourceCaps} sensors={capabilities.filter(c=>c.kind==='sensor').map(c=>({component_id:virtualDeclarations.find(d=>d.capability_id===c.id)?.component_id ?? `${c.id}_sensor_driver`,label:c.name}))} revisionKey={resourceRevision} disabled={applyBusy} onPending={()=>setApplyRecord(markLocalConfigurationPending(controller.deviceId))} />}
             {checking && <div className="dashboard-status dashboard-status-footer"><IonText color="medium">Checking controller session…</IonText></div>}
         </IonContent>
 

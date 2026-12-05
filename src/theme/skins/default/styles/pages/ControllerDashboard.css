@@ -98,3 +98,11 @@
 
 /* Transient session feedback stays at the foot of the dashboard without shifting tiles. */
 .dashboard-status-footer { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 10; pointer-events: none; white-space: nowrap; background: var(--ion-background-color); border-radius: 8px; }
+
+.resource-json { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.82rem; }
+
+/* Resource labels occupy one column instead of competing as flex siblings. */
+.capability-dashboard .resource-tile .resource-tile-labels { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; max-width: 100%; gap: 4px; font-size: .75rem; overflow-wrap: anywhere; }
+.capability-dashboard .resource-tile .capability-name { width: 100%; letter-spacing: .015em; }
+.capability-dashboard .resource-tile .capability-component-icon { display: block; flex: 0 0 auto; }
+html[data-prakiva-skin="digital"] .capability-dashboard .resource-tile .capability-tile-content { gap: 8px; padding: 12px 9px; }

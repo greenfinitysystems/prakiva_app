@@ -1,3 +1,4 @@
+import { ResourceDraftStore } from './resource-draft-store';
 /**
  * PRAKIVA — controller-configuration-adapter
  * Translate between controller configuration and app-side representations.
@@ -134,8 +135,11 @@ export async function applyAppConfigurationToController(
         configuration.remote_actuators = mergedRemoteActuators;
     }
 
+    const resourceDraft = ResourceDraftStore.get(controller.deviceId);
+    if (resourceDraft !== null) configuration.user_resources = resourceDraft;
     const saved = await setControllerConfiguration(
         controller.address, controller.httpPort, sessionToken, configuration,
     );
+    ResourceDraftStore.clear(controller.deviceId);
     return { configurationTimestamp: saved.configuration_timestamp, configuration };
 }
