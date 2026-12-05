@@ -7,17 +7,14 @@ import type { ControllerCapability } from './controller-capabilities';
 import type { VirtualSensorDeclaration } from '../services/controller-api';
 import type { VirtualSensorConfiguration } from '../services/virtual-sensor-configuration-store';
 import type { ControlConfigurationDocument } from '../services/control-configuration-store';
+import type { ResourceDeclarations } from '../services/resource-draft-store';
+import { sensorBindingValid } from '../services/resource-bindings';
 
 /** Configuration eligibility, independent of live measurement validity. */
-export function configuredThresholdSensors(document: ControlConfigurationDocument, capabilities: ControllerCapability[], declarations: VirtualSensorDeclaration[], virtualSensors: VirtualSensorConfiguration): ControllerCapability[] {
+export function configuredThresholdSensors(document: ControlConfigurationDocument, capabilities: ControllerCapability[], declarations: VirtualSensorDeclaration[], virtualSensors: VirtualSensorConfiguration, resources: ResourceDeclarations): ControllerCapability[] {
     return capabilities.filter(c => c.kind === 'sensor').flatMap(c => {
         const declaration = declarations.find(d => d.capability_id === c.id);
-        if (declaration?.supported_protocols?.length) {
-            const entry = virtualSensors[declaration.component_id];
-            const protocol = entry?.selected_protocol;
-            if (!protocol || !declaration.supported_protocols.includes(protocol)) return [];
-            if (protocol !== 'local' && (!(protocol === 'http-get' || protocol === 'http-post') || !/^https?:\/\//i.test(String(entry?.parameters.endpoint_uri ?? '').trim()))) return [];
-        }
+        if (declaration?.resource_binding === 'in' && !sensorBindingValid(virtualSensors[declaration.component_id], resources)) return [];
         const channels = c.channels.filter(ch => {
             const widget = document.controls[c.id]?.sensorWidgets?.[ch.id];
             return widget !== undefined && widget !== 'none';

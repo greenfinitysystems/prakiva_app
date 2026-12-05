@@ -3,18 +3,14 @@
  * Page-level presentation and interaction for wifi configuration.
  */
 import { useEffect, useState } from 'react';
-import {
-  IonBackButton, IonButton, IonButtons, IonCard, IonCardContent, IonCheckbox,
-  IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList,
-  IonNote, IonPage, IonRadio, IonRadioGroup, IonSpinner, IonText, IonTitle,
-  IonToolbar, useIonViewWillEnter,
-} from '@ionic/react';
-import { checkmarkCircleOutline, informationCircleOutline, refreshOutline, wifiOutline } from 'ionicons/icons';
+import { IonBackButton, IonButton, IonButtons, IonCheckbox, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage, IonRadio, IonRadioGroup, IonSpinner, IonTitle, IonToolbar, useIonViewWillEnter } from '@ionic/react';
+import { informationCircleOutline, refreshOutline, wifiOutline, shieldCheckmarkOutline, settingsOutline, radioOutline } from 'ionicons/icons';
+import { SettingsHero, SettingsSection, SettingsNotice, SettingsSummary, SettingsRows } from '../components/settings/SettingsLayout';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { getWifiStatus, setWifiConfig, type WifiStatus } from '../services/controller-api';
 import { ControllerSessionStore } from '../services/controller-session-store';
-import '../theme/skins/default/styles/pages/Home.css';
+
 
 /** Data contract for mode. */
 type Mode = 'KEEP' | 'AP' | 'STA';
@@ -119,117 +115,55 @@ const WifiConfiguration: React.FC = () => {
     }
   };
 
-  return (
-    <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonButtons slot="start"><IonBackButton defaultHref="/home" /></IonButtons>
-          <IonTitle>Wi-Fi configuration</IonTitle>
-          {controller && <IonButtons slot="end"><IonButton fill="clear" aria-label="Refresh Wi-Fi status" onClick={() => void refreshStatus()} disabled={busy}><IonIcon icon={refreshOutline} /></IonButton></IonButtons>}
-        </IonToolbar>
-      </IonHeader>
-      <IonContent className="prakiva-home ion-padding">
-        {!controller ? (
-          <IonCard className="prakiva-card"><IonCardContent>
-            <h2>No controller selected</h2>
-            <p className="prakiva-muted">Open Wi-Fi configuration from the gear menu on a controller dashboard. This ensures the settings apply to the intended controller.</p>
-            <IonButton expand="block" onClick={() => navigate('/home')}>Go to Home</IonButton>
-          </IonCardContent></IonCard>
-        ) : (
-          <>
-            <IonCard className="prakiva-card">
-              <IonCardContent>
-                <h1>Wi-Fi & recovery</h1>
-                <p className="prakiva-muted">Network status and Wi-Fi settings for this controller.</p>
-                <IonItem lines="none">
-                  <IonIcon slot="start" icon={wifiOutline} color="primary" />
-                  <IonLabel className="ion-text-wrap">
-                    <h2>{controller.name}</h2>
-                    <p>{controller.deviceId}</p>
-                    <p>{controller.address}:{controller.httpPort}</p>
-                  </IonLabel>
-                </IonItem>
-                {status && (
-                  <IonItem lines="none">
-                    <IonIcon slot="start" icon={checkmarkCircleOutline} color={status.wifi_status === 'connected' ? 'success' : 'medium'} />
-                    <IonLabel className="ion-text-wrap">
-                      <h3>{status.wifi_status === 'connected' && typeof status.ssid === 'string' && status.ssid ? `Connected to ${status.ssid}` : statusLabel(status.wifi_status)}</h3>
-                      <p>Configured mode: {status.wifi_type}</p>
-                    </IonLabel>
-                  </IonItem>
-                )}
-                {busy && !status && <IonSpinner name="crescent" />}
-                <IonButton fill="outline" size="small" onClick={() => void refreshStatus()} disabled={busy}>
-                  {busy ? <IonSpinner name="crescent" /> : <IonIcon slot="start" icon={refreshOutline} />}
-                  Refresh status
-                </IonButton>
-                <IonNote className="ion-text-wrap">These settings apply only to {controller.name}. Your phone must be connected to a network that can reach this controller.</IonNote>
-              </IonCardContent>
-            </IonCard>
-
-            <IonCard className="prakiva-card">
-              <IonCardContent>
-                <h2>Choose a configuration</h2>
-                <IonRadioGroup value={mode} onIonChange={e => { setMode(e.detail.value as Mode); setError(''); setNotice(''); }}>
-                  <IonItem>
-                    <IonRadio value="KEEP" justify="start" />
-                    <IonLabel className="ion-text-wrap"><h3>Keep current Wi-Fi</h3><p>Do not change the saved Wi-Fi configuration.</p></IonLabel>
-                  </IonItem>
-                  <IonItem>
-                    <IonRadio value="AP" justify="start" />
-                    <IonLabel className="ion-text-wrap"><h3>Customize Prakiva Wi-Fi</h3><p>Keep the controller in access-point mode with your chosen SSID and password.</p></IonLabel>
-                  </IonItem>
-                  <IonItem>
-                    <IonRadio value="STA" justify="start" />
-                    <IonLabel className="ion-text-wrap"><h3>Join home Wi-Fi</h3><p>Connect the controller to your router.</p></IonLabel>
-                  </IonItem>
-                </IonRadioGroup>
-
-                {mode === 'KEEP' && <IonItem lines="none">
-                  <IonIcon slot="start" icon={informationCircleOutline} color="primary" />
-                  <IonLabel className="ion-text-wrap"><p>No network changes will be sent to the controller.</p></IonLabel>
-                </IonItem>}
-
-                {mode !== 'KEEP' && <>
-                  <IonItem>
-                    <IonLabel position="stacked">Wi-Fi name (SSID)</IonLabel>
-                    <IonInput value={ssid} maxlength={32} autocomplete="off" autocapitalize="off" onIonInput={e => setSsid(e.detail.value ?? '')} placeholder={mode === 'AP' ? 'Prakiva WiFi' : 'Your home Wi-Fi'} />
-                  </IonItem>
-                  <IonItem>
-                    <IonLabel position="stacked">{mode === 'AP' ? 'Prakiva Wi-Fi password' : 'Home Wi-Fi password'}</IonLabel>
-                    <IonInput type={showPassword ? 'text' : 'password'} value={password} maxlength={63} autocomplete="new-password" onIonInput={e => setPassword(e.detail.value ?? '')} placeholder="Enter password (leave blank for open Wi-Fi)" />
-                  </IonItem>
-                  <IonItem lines="none">
-                    <IonCheckbox checked={showPassword} onIonChange={e => setShowPassword(e.detail.checked)} />
-                    <IonLabel className="ion-padding-start">Show password</IonLabel>
-                  </IonItem>
-                  {mode === 'STA' && <IonNote className="ion-text-wrap">The controller will test these credentials first. They are saved only if the controller connects successfully. An open home network may use an empty password.</IonNote>}
-                  {mode === 'AP' && <IonNote className="ion-text-wrap">Leave the password empty only if you deliberately want an open Prakiva access point. A non-empty password must contain at least 8 characters.</IonNote>}
-                </>}
-
-                {error && <IonText color="danger"><p>{error}</p></IonText>}
-                {notice && <IonText color="success"><p>{notice}</p></IonText>}
-                <IonButton expand="block" onClick={() => void save()} disabled={busy || mode === 'KEEP'}>
-                  {busy ? <><IonSpinner name="crescent" /> Applying…</> : mode === 'STA' ? 'Verify and connect' : mode === 'AP' ? 'Save Prakiva Wi-Fi' : 'No changes'}
-                </IonButton>
-              </IonCardContent>
-            </IonCard>
-
-            <IonCard className="prakiva-card">
-              <IonCardContent>
-                <h2>Automatic failover and recovery</h2>
-                <IonList lines="none">
-                  <IonItem><IonLabel className="ion-text-wrap"><h3>At startup</h3><p>If home Wi-Fi cannot be reached after five attempts, Prakiva starts its recovery access point.</p></IonLabel></IonItem>
-                  <IonItem><IonLabel className="ion-text-wrap"><h3>During normal operation</h3><p>A temporary Wi-Fi outage does not stop local automation. The controller keeps retrying the configured home network in the background.</p></IonLabel></IonItem>
-                  <IonItem><IonLabel className="ion-text-wrap"><h3>Recovery does not erase settings</h3><p>The controller retains the last verified Wi-Fi credentials and aquarium configuration. Factory reset is a separate operation.</p></IonLabel></IonItem>
-                </IonList>
-              </IonCardContent>
-            </IonCard>
-          </>
-        )}
-      </IonContent>
-    </IonPage>
-  );
+  return <IonPage className="settings-page">
+    <IonHeader><IonToolbar>
+      <IonButtons slot="start"><IonBackButton defaultHref="/home"/></IonButtons><IonTitle>Wi-Fi configuration</IonTitle>
+      {controller && <IonButtons slot="end"><IonButton fill="clear" aria-label="Refresh Wi-Fi status" onClick={() => void refreshStatus()} disabled={busy}><IonIcon icon={refreshOutline}/></IonButton></IonButtons>}
+    </IonToolbar></IonHeader>
+    <IonContent className="settings-content"><div className="settings-shell">
+      {!controller ? <><SettingsHero controller="Controller settings" title="Wi-Fi" description="Select a controller to manage its network." icon={wifiOutline}/><SettingsNotice>No controller selected. Open Wi-Fi from a controller dashboard.</SettingsNotice><IonButton onClick={() => navigate('/home')}>Go to Home</IonButton></> : <>
+        <SettingsHero controller={controller.name} title="Wi-Fi & recovery" description="Connect to your home network or customize the controller’s access point." icon={wifiOutline}/>
+        {busy && !status && <SettingsNotice loading>Reading network status…</SettingsNotice>}
+        {error && <SettingsNotice tone="error">{error}</SettingsNotice>}
+        {notice && <SettingsNotice tone="success">{notice}</SettingsNotice>}
+        <SettingsSummary items={[
+          { label: 'Network status', value: status ? (status.wifi_status === 'connected' && typeof status.ssid === 'string' && status.ssid ? `Connected to ${status.ssid}` : statusLabel(status.wifi_status)) : 'Not available', icon: wifiOutline },
+          { label: 'Configured mode', value: status?.wifi_type === 'STA' ? 'Home Wi-Fi · STA' : status?.wifi_type === 'AP' ? 'Access point · AP' : 'Not available', icon: radioOutline },
+        ]}/>
+        <div className="settings-stack">
+          <SettingsSection title="Wi-Fi configuration" description="Choose how this controller connects" icon={settingsOutline}>
+            <IonRadioGroup className="settings-options" value={mode} onIonChange={e => { setMode(e.detail.value as Mode); setError(''); setNotice(''); }}>
+              <IonItem lines="none" className={`settings-option${mode === 'KEEP' ? ' is-selected' : ''}`}><IonRadio slot="start" aria-label="Keep current Wi-Fi" disabled={busy} value="KEEP"/><IonLabel><h3>Keep current Wi-Fi</h3><p>Leave the saved network configuration unchanged.</p></IonLabel></IonItem>
+              <IonItem lines="none" className={`settings-option${mode === 'AP' ? ' is-selected' : ''}`}><IonRadio slot="start" aria-label="Customize Prakiva Wi-Fi" disabled={busy} value="AP"/><IonLabel><h3>Customize Prakiva Wi-Fi</h3><p>Use an access point with your chosen name and password.</p></IonLabel></IonItem>
+              <IonItem lines="none" className={`settings-option${mode === 'STA' ? ' is-selected' : ''}`}><IonRadio slot="start" aria-label="Join home Wi-Fi" disabled={busy} value="STA"/><IonLabel><h3>Join home Wi-Fi</h3><p>Connect the controller to your router.</p></IonLabel></IonItem>
+            </IonRadioGroup>
+            {mode === 'KEEP' ? <p className="settings-help">No network changes will be sent to the controller.</p> : <>
+              <div className="settings-form" style={{ marginTop: 18 }}>
+                <IonItem lines="none"><IonLabel position="stacked">Wi-Fi name (SSID)</IonLabel><IonInput disabled={busy} value={ssid} maxlength={32} autocomplete="off" autocapitalize="off" onIonInput={e => setSsid(e.detail.value ?? '')} placeholder={mode === 'AP' ? 'Prakiva WiFi' : 'Your home Wi-Fi'}/></IonItem>
+                <IonItem lines="none"><IonLabel position="stacked">{mode === 'AP' ? 'Prakiva Wi-Fi password' : 'Home Wi-Fi password'}</IonLabel><IonInput disabled={busy} type={showPassword ? 'text' : 'password'} value={password} maxlength={63} autocomplete="new-password" onIonInput={e => setPassword(e.detail.value ?? '')} placeholder="Leave blank for an open network"/></IonItem>
+              </div>
+              <div className="settings-inline-toggle"><IonCheckbox aria-label="Show password" checked={showPassword} onIonChange={e => setShowPassword(e.detail.checked)}/><span>Show password</span></div>
+              {mode === 'STA' ? <p className="settings-help">Credentials are tested before they are saved. An open home network can use an empty password.</p> : <p className="settings-help">A non-empty password must have at least 8 characters. Leave it blank only if you want an open access point.</p>}
+            </>}
+            <div className="settings-actions"><IonButton onClick={() => void save()} disabled={busy || mode === 'KEEP'}>{busy ? <><IonSpinner name="crescent"/>Applying…</> : mode === 'STA' ? 'Verify and connect' : mode === 'AP' ? 'Save Prakiva Wi-Fi' : 'No changes'}</IonButton></div>
+          </SettingsSection>
+          <SettingsSection title="Connection details" description="Controller identity and current address" icon={informationCircleOutline} collapsible>
+            <SettingsRows rows={[
+              ['Controller', controller.name], ['Device ID', controller.deviceId], ['Address', `${controller.address}:${controller.httpPort}`],
+            ]}/>
+            <div className="settings-actions"><IonButton fill="outline" disabled={busy} onClick={() => void refreshStatus()}><IonIcon slot="start" icon={refreshOutline}/>Refresh status</IonButton></div>
+          </SettingsSection>
+          <SettingsSection title="Automatic recovery" description="What happens when your network is unavailable" icon={shieldCheckmarkOutline} collapsible>
+            <div className="settings-guidance">
+              <section><h3>At startup</h3><p>After five failed connection attempts, the controller starts its recovery access point.</p></section>
+              <section><h3>During operation</h3><p>Local automation continues. The controller keeps retrying the saved home network.</p></section>
+              <section><h3>Saved settings</h3><p>Verified Wi-Fi credentials and controller configuration are retained. Factory reset is a separate operation.</p></section>
+            </div>
+          </SettingsSection>
+        </div>
+        <p className="settings-footnote"><IonIcon icon={informationCircleOutline} aria-hidden="true"/>Network changes apply directly to this controller. After switching networks, connect your phone to the same network and rediscover the controller if needed.</p>
+      </>}
+    </div></IonContent>
+  </IonPage>;
 };
-
 export default WifiConfiguration;

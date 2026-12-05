@@ -5,8 +5,8 @@ import { ResourceDraftStore } from '../services/resource-draft-store';
  */
 import { ControllerBiometricVault } from '../services/controller-biometric-vault';
 import { useState } from 'react';
-import { IonAccordion, IonAccordionGroup, IonCard, IonCardContent, IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonLoading, IonSpinner, IonPage, IonText, IonTitle, IonToolbar, useIonViewWillEnter } from '@ionic/react';
-import { arrowBack, cloudDownloadOutline, cloudUploadOutline, powerOutline, trashOutline, refreshOutline, homeOutline, copyOutline } from 'ionicons/icons';
+import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonLoading, IonPage, IonTitle, IonToolbar, useIonViewWillEnter } from '@ionic/react';
+import { arrowBack, cloudDownloadOutline, cloudUploadOutline, powerOutline, trashOutline, refreshOutline, homeOutline, copyOutline, constructOutline, informationCircleOutline, hardwareChipOutline, serverOutline } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { ControllerSessionStore } from '../services/controller-session-store';
@@ -18,11 +18,11 @@ import { ControllerSynchronizationStore, type ControllerSynchronizationSnapshot 
 import { synchronizeControllerAfterLogin } from '../services/controller-synchronization';
 import { ControlConfigurationStore, isControlConfigurationDocument } from '../services/control-configuration-store';
 import { VirtualSensorConfigurationStore } from '../services/virtual-sensor-configuration-store';
-import { ActuationMethodStore } from '../services/actuation-method-store';
 import { RemoteActuatorConfigurationStore } from '../services/remote-actuator-configuration-store';
 import { markConfigurationSynchronized } from '../services/configuration-apply';
 
 import { getControllerOtaStatus, type ControllerOtaStatus } from '../services/controller-ota-api';
+import { SettingsHero, SettingsSection, SettingsNotice, SettingsSummary, SettingsRows } from '../components/settings/SettingsLayout';
 
 /** Render controller maintenance using the supplied properties and local state. */
 const ControllerMaintenance: React.FC = () => {
@@ -86,7 +86,6 @@ const ControllerMaintenance: React.FC = () => {
             ControlConfigurationStore.replaceWithControllerDocument(appDocument);
             ResourceDraftStore.clear(controller.deviceId);
         VirtualSensorConfigurationStore.replaceFromController(controller.deviceId, config?.virtual_sensors);
-            ActuationMethodStore.replaceFromController(controller.deviceId, config?.actuator_channels);
             RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, config?.remote_actuators);
             const timestamp = fresh.configuration.configuration_timestamp;
             const iso = typeof timestamp === 'number' && timestamp > 0
@@ -214,51 +213,59 @@ const ControllerMaintenance: React.FC = () => {
         finally { setBusy(false); setCandidate(null); }
     };
     if (!controller) return <IonPage><IonContent className="ion-padding">Controller context missing. <IonButton onClick={() => navigate('/home')}>Home</IonButton></IonContent></IonPage>;
-    return <IonPage>
+    const maintenanceBusy = rebootBusy || factoryBusy || busy || resetBusy;
+    return <IonPage className="settings-page">
         <IonHeader><IonToolbar><IonButtons slot="start"><IonButton fill="clear" aria-label="Back to dashboard" onClick={back}><IonIcon slot="icon-only" icon={arrowBack}/></IonButton></IonButtons><IonTitle>Maintenance</IonTitle><IonButtons slot="end"><IonButton fill="clear" aria-label="Home" onClick={() => navigate('/home')}><IonIcon icon={homeOutline}/></IonButton></IonButtons></IonToolbar></IonHeader>
-        <IonContent className="ion-padding">
-            <IonCard><IonCardContent>
-                <h2>{controller.name}</h2><p>{identity?.product ?? controller.product}</p>
-                {infoError && <IonText color="medium"><p>{infoError} — showing last-known information where available.</p></IonText>}
-                <IonList lines="inset">
-                    <IonItem><IonLabel className="ion-text-wrap"><p>Hardware</p><h2>{ota?.hardware_family ?? identity?.hardware_family ?? controller.hardwareFamily}{ota ? ` · Rev ${ota.hardware_revision}` : ''}</h2></IonLabel></IonItem>
-                    <IonItem><IonLabel className="ion-text-wrap"><p>Firmware</p><h2>{ota?.firmware_version ?? identity?.firmware_version ?? controller.firmwareVersion}{(ota?.firmware_build ?? identity?.firmware_build) ? ` · ${ota?.firmware_build ?? identity?.firmware_build}` : ''}</h2></IonLabel></IonItem>
-                    <IonItem><IonLabel><p>IP address</p><h2>{controller.address}</h2></IonLabel><IonButton slot="end" fill="clear" aria-label="Copy IP address" onClick={() => void copyAddress(controller.address)}><IonIcon icon={copyOutline}/></IonButton></IonItem>
-                    <IonItem><IonLabel><p>MAC address (Wi-Fi STA)</p><h2>{identity?.mac_address ?? 'Not available'}</h2></IonLabel>{identity?.mac_address && <IonButton slot="end" fill="clear" aria-label="Copy MAC address" onClick={() => void copyAddress(identity.mac_address!)}><IonIcon icon={copyOutline}/></IonButton>}</IonItem>
-                </IonList>
-                <IonAccordionGroup><IonAccordion value="technical"><IonItem slot="header"><IonLabel>Technical information</IonLabel></IonItem><IonList slot="content" lines="inset">
-                    {([['Device ID', controller.deviceId], ['API protocol', controller.protocolVersion], ['Release sequence', ota?.release_sequence ?? 'Not available'], ['Settings saved (last synchronized)', snapshot ? (snapshot.configuration.configuration_exists ? 'Yes' : 'Not yet') : 'Not available']] as const).map(([label,value]) => <IonItem key={label}><IonLabel className="ion-text-wrap"><p>{label}</p><h2>{value}</h2></IonLabel></IonItem>)}
-                </IonList></IonAccordion></IonAccordionGroup>
-            </IonCardContent></IonCard>
-            <h2>Firmware</h2><IonList>
-                <IonItem button disabled={rebootBusy || factoryBusy || busy || resetBusy} onClick={() => navigate('/controller-firmware-update', { state: { controller } })}><IonIcon slot="start" icon={refreshOutline}/><IonLabel><h2>Firmware Update</h2><p>View installed firmware and update capability.</p></IonLabel></IonItem>
-            </IonList>
-            <h2>Backup &amp; Restore</h2>
-            <p>Backups contain the controller's successfully applied configuration, not unapplied drafts.</p>
-            <IonList>
-                <IonItem button disabled={busy || resetBusy || rebootBusy || factoryBusy} onClick={() => void backup()}><IonIcon slot="start" icon={cloudDownloadOutline}/><IonLabel><h2>Back Up System</h2><p>Save the applied controller configuration to a file.</p></IonLabel></IonItem>
-                <IonItem button disabled={busy || resetBusy || rebootBusy || factoryBusy} onClick={() => void chooseRestore()}><IonIcon slot="start" icon={cloudUploadOutline}/><IonLabel><h2>Restore System</h2><p>Select a backup file, review its details, then confirm.</p></IonLabel></IonItem>
-            </IonList>
-            <IonText color="medium"><p>To cancel file selection, use Android's Back button or the file picker's Cancel/Close control. No changes are made until you confirm Restore and Verify.</p></IonText>
-            <h2>Local configuration</h2>
-            <IonList>
-                <IonItem button disabled={resetBusy || busy || rebootBusy || factoryBusy} onClick={() => setResetConfirmOpen(true)}><IonIcon slot="start" icon={refreshOutline}/><IonLabel className="ion-text-wrap"><h2>Reset Local Configuration</h2><p>Discard local settings and resynchronize with the controller. The controller is not changed.</p></IonLabel></IonItem>
-            </IonList>
-            {resetBusy && <IonSpinner name="crescent" />}
-            {resetError && <IonText color="danger"><p role="alert">{resetError}</p></IonText>}
+        <IonContent className="settings-content"><div className="settings-shell">
+            <SettingsHero controller={controller.name} title="Maintenance" description="Controller information, backups and device management." icon={constructOutline}/>
+            {infoError && <SettingsNotice tone="warning">{infoError} — showing last-known information where available.</SettingsNotice>}
+            <SettingsSummary items={[
+                { label: 'Firmware', value: ota?.firmware_version ?? identity?.firmware_version ?? controller.firmwareVersion, icon: serverOutline },
+                { label: 'Hardware', value: ota?.hardware_family ?? identity?.hardware_family ?? controller.hardwareFamily, icon: hardwareChipOutline },
+                { label: 'IP address', value: controller.address, icon: informationCircleOutline },
+            ]}/>
+            <div className="settings-stack">
+                <SettingsSection title="Controller information" description={identity?.product ?? controller.product} icon={informationCircleOutline} collapsible>
+                    <SettingsRows rows={[
+                        ['Hardware', <>{ota?.hardware_family ?? identity?.hardware_family ?? controller.hardwareFamily}{ota ? ` · Rev ${ota.hardware_revision}` : ''}</>],
+                        ['Firmware', <>{ota?.firmware_version ?? identity?.firmware_version ?? controller.firmwareVersion}{(ota?.firmware_build ?? identity?.firmware_build) ? ` · ${ota?.firmware_build ?? identity?.firmware_build}` : ''}</>],
+                        ['IP address', <>{controller.address}<IonButton fill="clear" aria-label="Copy IP address" onClick={() => void copyAddress(controller.address)}><IonIcon icon={copyOutline}/></IonButton></>],
+                        ['MAC address (Wi-Fi STA)', <>{identity?.mac_address ?? 'Not available'}{identity?.mac_address && <IonButton fill="clear" aria-label="Copy MAC address" onClick={() => void copyAddress(identity.mac_address!)}><IonIcon icon={copyOutline}/></IonButton>}</>],
+                        ['Device ID', controller.deviceId], ['API protocol', controller.protocolVersion], ['Release sequence', ota?.release_sequence ?? 'Not available'],
+                        ['Settings saved (last synchronized)', snapshot ? (snapshot.configuration.configuration_exists ? 'Yes' : 'Not yet') : 'Not available'],
+                    ]}/>
+                </SettingsSection>
+                <SettingsSection title="Firmware" description="Installed software and update availability" icon={serverOutline}>
+                    <div className="settings-action-list"><IonItem button detail disabled={maintenanceBusy} onClick={() => navigate('/controller-firmware-update', { state: { controller } })}><IonIcon slot="start" icon={refreshOutline}/><IonLabel><h2>Firmware update</h2><p>View installed firmware and update capability.</p></IonLabel></IonItem></div>
+                </SettingsSection>
+                <SettingsSection title="Backup & restore" description="Protect the controller’s applied configuration" icon={cloudDownloadOutline} collapsible initialOpen>
+                    <p className="settings-copy">Backups include successfully applied controller settings. Unapplied local drafts are not included.</p>
+                    <div className="settings-action-list">
+                        <IonItem button detail disabled={maintenanceBusy} onClick={() => void backup()}><IonIcon slot="start" icon={cloudDownloadOutline}/><IonLabel><h2>Back up system</h2><p>Save the applied configuration to a backup file.</p></IonLabel></IonItem>
+                        <IonItem button detail disabled={maintenanceBusy} onClick={() => void chooseRestore()}><IonIcon slot="start" icon={cloudUploadOutline}/><IonLabel><h2>Restore system</h2><p>Select a backup, review its details, then confirm.</p></IonLabel></IonItem>
+                    </div>
+                    <p className="settings-help">Cancel the file picker to leave settings untouched. Restore changes are made only after you confirm Restore and Verify.</p>
+                </SettingsSection>
+                <SettingsSection title="Local configuration" description="Replace this app’s settings with a fresh controller copy" icon={refreshOutline} collapsible>
+                    <div className="settings-action-list"><IonItem button detail disabled={maintenanceBusy} onClick={() => setResetConfirmOpen(true)}><IonIcon slot="start" icon={refreshOutline}/><IonLabel><h2>Reset local configuration</h2><p>Discard local settings and resynchronize. The controller is not changed.</p></IonLabel></IonItem></div>
+                    {resetBusy && <SettingsNotice loading>Synchronizing local settings…</SettingsNotice>}
+                    {resetError && <SettingsNotice tone="error">{resetError}</SettingsNotice>}
+                </SettingsSection>
+                <SettingsSection title="Device management" description="Restart or erase this controller" icon={powerOutline} collapsible danger>
+                    <div className="settings-action-list">
+                        <IonItem button detail disabled={maintenanceBusy} onClick={() => setRebootConfirmOpen(true)}><IonIcon slot="start" icon={powerOutline}/><IonLabel><h2>Reboot controller</h2><p>Restart without erasing the configuration. You will need to sign in again.</p></IonLabel></IonItem>
+                        <IonItem button detail className="settings-danger-action" disabled={maintenanceBusy} onClick={() => { setFactoryError(''); setFactoryConfirmOpen(true); }}><IonIcon slot="start" color="danger" icon={trashOutline}/><IonLabel><h2>Factory reset</h2><p>Erase ownership, Wi-Fi, configuration, calibration and history.</p></IonLabel></IonItem>
+                    </div>
+                    {(rebootBusy || factoryBusy) && <SettingsNotice loading>Controller operation in progress…</SettingsNotice>}
+                    {rebootError && <SettingsNotice tone="error">{rebootError}</SettingsNotice>}
+                    {factoryError && <SettingsNotice tone="error">{factoryError}</SettingsNotice>}
+                </SettingsSection>
+            </div>
+        </div>
             <IonAlert isOpen={resetConfirmOpen} onDidDismiss={() => setResetConfirmOpen(false)}
                 header="Reset local configuration?"
                 message="Discard this controller's local control, sensor and transport settings and replace them with a fresh copy from the controller? This will not change the controller. If the controller cannot be reached, local settings will be retained."
                 buttons={[{ text: 'Cancel', role: 'cancel' }, { text: 'Reset and synchronize', role: 'destructive', handler: () => { void resetLocalConfiguration(); } }]} />
-            <h2>Device management</h2>
-            <IonList>
-
-                <IonItem button disabled={rebootBusy || factoryBusy || busy || resetBusy} onClick={() => setRebootConfirmOpen(true)}><IonIcon slot="start" icon={powerOutline}/><IonLabel><h2>Reboot Controller</h2><p>Restart the controller without erasing its configuration.</p></IonLabel></IonItem>
-                <IonItem button disabled={rebootBusy || factoryBusy || busy || resetBusy} onClick={() => { setFactoryError(''); setFactoryConfirmOpen(true); }}><IonIcon slot="start" color="danger" icon={trashOutline}/><IonLabel color="danger"><h2>Factory Reset</h2><p>Erase controller ownership and configuration.</p></IonLabel></IonItem>
-            </IonList>
-            {(rebootBusy || factoryBusy) && <IonSpinner name="crescent" />}
-            {rebootError && <IonText color="danger"><p role="alert">{rebootError}</p></IonText>}
-            {factoryError && <IonText color="danger"><p role="alert">{factoryError}</p></IonText>}
             <IonAlert isOpen={rebootConfirmOpen} onDidDismiss={() => setRebootConfirmOpen(false)}
                 header="Reboot controller?"
                 message="The controller will restart and its current session will expire. You will return to the controller selection screen and must sign in again after the controller reconnects."

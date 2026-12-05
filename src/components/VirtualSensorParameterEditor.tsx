@@ -21,7 +21,7 @@ interface VirtualSensorParameterEditorProps {
 
 /** Defaults for using declaration. */
 const defaultsFor = (declaration: VirtualSensorDeclaration): VirtualSensorParameterValues =>
-    Object.fromEntries(Object.entries(declaration.parameters).map(([id, definition]) => [id, definition.default]));
+    Object.fromEntries(Object.entries(declaration.parameters ?? {}).map(([id, definition]) => [id, definition.default]));
 
 /** Render virtual sensor parameter editor using the supplied properties and local state. */
 const VirtualSensorParameterEditor: React.FC<VirtualSensorParameterEditorProps> = ({
@@ -39,7 +39,8 @@ const VirtualSensorParameterEditor: React.FC<VirtualSensorParameterEditorProps> 
 
     /** Update value using parameterId, raw. */
     const updateValue = (parameterId: string, raw: string) => {
-        const definition = declaration.parameters[parameterId];
+        const definition = declaration.parameters?.[parameterId];
+        if (!definition) return;
         setValues(previous => ({
             ...previous,
             [parameterId]: definition.type === 'string' ? raw : (raw.trim() === '' ? Number.NaN : Number(raw)),
@@ -50,7 +51,7 @@ const VirtualSensorParameterEditor: React.FC<VirtualSensorParameterEditorProps> 
     /** Save. */
     const save = () => {
         const validated: VirtualSensorParameterValues = {};
-        for (const [parameterId, definition] of Object.entries(declaration.parameters)) {
+        for (const [parameterId, definition] of Object.entries(declaration.parameters ?? {})) {
             const value = values[parameterId];
             if (definition.type === 'string') {
                 if (typeof value !== 'string') {
@@ -95,7 +96,7 @@ const VirtualSensorParameterEditor: React.FC<VirtualSensorParameterEditorProps> 
                     <p>These parameters define how this virtual sensor derives its measurement. Their meaning and valid ranges are supplied by the controller.</p>
                 </IonText>
                 <IonList inset>
-                    {Object.entries(declaration.parameters).map(([parameterId, definition]) => (
+                    {Object.entries(declaration.parameters ?? {}).map(([parameterId, definition]) => (
                         <IonItem key={parameterId}>
                             <IonLabel position="stacked">
                                 {definition.label}

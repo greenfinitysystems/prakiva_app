@@ -58,8 +58,22 @@ export interface VirtualSensorDeclaration {
     driver: string;
     capability_id: string;
     channel_id: string;
-    parameters: Record<string, VirtualSensorParameter>;
-    supported_protocols?: string[];
+    parameters?: Record<string, VirtualSensorParameter>;
+    resource_binding?: 'in';
+}
+
+export interface RemoteActuatorDeclaration {
+    component_id: string;
+    driver: string;
+    capability_id: string;
+    channel_id: string;
+    resource_binding: 'out';
+}
+
+function isRemoteActuatorDeclaration(value: unknown): value is RemoteActuatorDeclaration {
+    return isRecord(value) && value.resource_binding === 'out' &&
+        ['component_id', 'driver', 'capability_id', 'channel_id'].every(key =>
+            typeof value[key] === 'string' && value[key].length > 0);
 }
 
 /** Is virtual sensor declaration using value. */
@@ -69,11 +83,10 @@ function isVirtualSensorDeclaration(value: unknown): value is VirtualSensorDecla
         typeof value.driver !== 'string' || !value.driver ||
         typeof value.capability_id !== 'string' || !value.capability_id ||
         typeof value.channel_id !== 'string' || !value.channel_id ||
-        !isRecord(value.parameters) ||
-        (value.supported_protocols !== undefined &&
-         (!Array.isArray(value.supported_protocols) || !value.supported_protocols.every(p => typeof p === 'string')))) return false;
+        (value.parameters !== undefined && !isRecord(value.parameters)) ||
+        (value.resource_binding !== undefined && value.resource_binding !== 'in')) return false;
 
-    return Object.values(value.parameters).every(parameter => {
+    return Object.values(value.parameters ?? {}).every(parameter => {
         if (!isRecord(parameter) || typeof parameter.label !== 'string') return false;
         if (parameter.description !== undefined && typeof parameter.description !== 'string') return false;
         if (parameter.type === 'string') {
@@ -108,6 +121,7 @@ export interface ControllerCapabilitiesDocument {
     capabilities: ControllerCapability[];
     /** Product Specification parameter schemas for virtual sensor components. */
     virtual_sensors?: VirtualSensorDeclaration[];
+    remote_actuators?: RemoteActuatorDeclaration[];
     [key: string]: unknown;
 }
 
@@ -150,7 +164,9 @@ export async function getControllerCapabilities(
         !isRecord(data.operations) || !Object.values(data.operations).every(item => typeof item === 'boolean') ||
         !Array.isArray(data.capabilities) || !data.capabilities.every(isControllerCapability) ||
         (data.virtual_sensors !== undefined &&
-            (!Array.isArray(data.virtual_sensors) || !data.virtual_sensors.every(isVirtualSensorDeclaration)))) {
+            (!Array.isArray(data.virtual_sensors) || !data.virtual_sensors.every(isVirtualSensorDeclaration))) ||
+        (data.remote_actuators !== undefined &&
+            (!Array.isArray(data.remote_actuators) || !data.remote_actuators.every(isRemoteActuatorDeclaration)))) {
         throw new ControllerApiError('Controller returned an invalid capability document.');
     }
     return data;

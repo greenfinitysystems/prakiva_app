@@ -51,6 +51,15 @@ html[data-prakiva-skin="digital"] ion-item {
   --color: #e7f4ff;
   --border-color: #2c4662;
 }
+/* Ionic card headings have their own color variables; inherit the HMI text palette. */
+html[data-prakiva-skin="digital"] ion-card-title {
+  --color: #e7f4ff;
+  color: #e7f4ff;
+}
+html[data-prakiva-skin="digital"] ion-card-subtitle {
+  --color: #9db3c9;
+  color: #9db3c9;
+}
 html[data-prakiva-skin="digital"] .capability-dashboard {
   --background: radial-gradient(ellipse at 85% 100%, #0d2850 0%, #071426 60%);
 }
@@ -92,16 +101,16 @@ html[data-prakiva-skin="digital"] .capability-tile-content {
 html[data-prakiva-skin="digital"] .capability-name {
   color: #eaf5ff; width: auto; font-size: .83rem; letter-spacing: .015em;
 }
-html[data-prakiva-skin="digital"] .capability-component-icon {
-  display: block; flex: 0 0 auto; font-size: 1.75rem; color: #38d7f3;
+html[data-prakiva-skin="digital"] .capability-dashboard { --component-input-color: #24e1ad; --component-output-color: #38d7f3; }
+html[data-prakiva-skin="digital"] .capability-dashboard .capability-component-icon {
+  display: block; flex: 0 0 auto; font-size: 1.75rem; color: var(--component-output-color);
   filter: drop-shadow(0 0 5px rgba(56,215,243,.35));
 }
-html[data-prakiva-skin="digital"] .sensor-tile .capability-component-icon {
+html[data-prakiva-skin="digital"] .capability-dashboard .component-icon-sensor,
+html[data-prakiva-skin="digital"] .capability-dashboard .component-icon-resource-in {
   color: #24e1ad; filter: drop-shadow(0 0 5px rgba(36,225,173,.35));
 }
 html[data-prakiva-skin="digital"] .capability-tile:active { transform: scale(.975); }
-/* Icons are metadata-driven but deliberately absent from the two established skins. */
-html:not([data-prakiva-skin="digital"]) .capability-component-icon { display: none; }
 /* Shared instrument structure: graphite casing and electronic readout. */
 html[data-prakiva-skin="digital"] .sensor-gauge-card,
 html[data-prakiva-skin="digital"] .sensor-history-card,

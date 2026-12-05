@@ -3,15 +3,15 @@ import { ResourceDraftStore } from '../services/resource-draft-store';
  * PRAKIVA — ControllerDashboard
  * Page-level presentation and interaction for controller dashboard.
  */
-import { ActuationMethodStore } from '../services/actuation-method-store';
-import type { VirtualSensorDeclaration } from '../services/controller-api';
+import type { RemoteActuatorDeclaration, VirtualSensorDeclaration } from '../services/controller-api';
+import { actuatorBindingValid, resourceDeclarations, sensorBindingValid } from '../services/resource-bindings';
 import { useEffect, useMemo, useState } from 'react';
 import {
     IonBadge, IonButton, IonButtons, IonContent, IonGrid, IonHeader, IonIcon,
     IonPage, IonRow, IonText, IonTitle, IonToolbar,
 } from '@ionic/react';
 import {
-    homeOutline, settingsOutline, syncOutline, checkmarkCircleOutline, alertCircleOutline, cogOutline, speedometerOutline,
+    homeOutline, settingsOutline, syncOutline, checkmarkCircleOutline, alertCircleOutline, pulseOutline,
 } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
@@ -19,8 +19,8 @@ import { logoutOwner, validateOwnerSession } from '../services/controller-api';
 import { applyAppConfigurationToController } from '../services/controller-configuration-adapter';
 import { ControllerSynchronizationStore } from '../services/controller-synchronization-store';
 import { ControllerSessionStore } from '../services/controller-session-store';
-import { RemoteActuatorConfigurationStore } from '../services/remote-actuator-configuration-store';
-import { VirtualSensorConfigurationStore } from '../services/virtual-sensor-configuration-store';
+import { RemoteActuatorConfigurationStore, parseRemoteActuators } from '../services/remote-actuator-configuration-store';
+import { VirtualSensorConfigurationStore, parseVirtualSensors } from '../services/virtual-sensor-configuration-store';
 import { ControlConfigurationStore, isControlConfigurationDocument, setControllerCapabilities } from '../services/control-configuration-store';
 import {
     getConfigurationSyncStatus, getControllerSyncRecord,
@@ -60,6 +60,7 @@ const ControllerDashboard: React.FC = () => {
     );
     const [resourceCaps, setResourceCaps] = useState<{max_instances:number; supported_protocols:string[]} | null>(null);
     const [resourceRevision, setResourceRevision] = useState(0);
+    const [resourceInvokeSupported,setResourceInvokeSupported]=useState(false);
     const [resourcesSupported, setResourcesSupported] = useState(false);
     const [passwordChangeSupported, setPasswordChangeSupported] = useState(false);
     const [checking, setChecking] = useState(true);
@@ -68,7 +69,8 @@ const ControllerDashboard: React.FC = () => {
     const [loggingOut, setLoggingOut] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [policies, setPolicies] = useState<PolicyMap>({});
-    const [methods, setMethods] = useState<Record<string, string>>({});
+    const [savedConfiguration, setSavedConfiguration] = useState<Record<string, unknown>>({});
+    const [remoteDeclarations, setRemoteDeclarations] = useState<RemoteActuatorDeclaration[]>([]);
     const [sensorWidgets, setSensorWidgets] = useState<Record<string, SensorWidgetType>>({});
     const [virtualDeclarations, setVirtualDeclarations] = useState<VirtualSensorDeclaration[]>([]);
     const [labels, setLabels] = useState<LabelMap>({});
@@ -103,7 +105,6 @@ const ControllerDashboard: React.FC = () => {
             setHasUnsavedChanges(ControlConfigurationStore.hasUnsavedChanges());
             if (controller) setApplyRecord(getControllerSyncRecord(controller.deviceId));
             setPolicies(ControlConfigurationStore.getChannelPolicies());
-            if (controller) setMethods(ActuationMethodStore.getAll(controller.deviceId));
             const widgets: Record<string, SensorWidgetType> = {};
             for (const capability of capabilities.filter(c => c.kind === 'sensor')) {
                 const configured = ControlConfigurationStore.getControl(capability.id).sensorWidgets ?? {};
@@ -194,6 +195,7 @@ const ControllerDashboard: React.FC = () => {
         setApplyRecord(markConfigurationApplying(controller.deviceId));
         try {
             const result = await applyAppConfigurationToController(controller, sessionToken, document);
+            setSavedConfiguration(result.configuration);
             const configurationUpdatedAt = new Date(result.configurationTimestamp * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
             setResourceRevision(v=>v+1);
             setApplyRecord(markConfigurationApplied(controller.deviceId, configurationUpdatedAt));
@@ -210,7 +212,7 @@ const ControllerDashboard: React.FC = () => {
                     },
                 });
             }
-            setApplyResultMessage('Your settings have been saved to your controller. Equipment will respond according to the features currently available on your controller.');
+            setApplyResultMessage('Your settings have been saved to your controller. Resource and remote binding changes take effect after reboot.');
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Unknown error';
             setApplyRecord(markConfigurationApplyFailed(controller.deviceId, message));
@@ -239,7 +241,6 @@ const ControllerDashboard: React.FC = () => {
                 controller.deviceId,
                 snapshot.configuration.configuration?.virtual_sensors,
             );
-            ActuationMethodStore.replaceFromController(controller.deviceId, snapshot.configuration.configuration?.actuator_channels);
             RemoteActuatorConfigurationStore.replaceFromController(
                 controller.deviceId,
                 snapshot.configuration.configuration?.remote_actuators,
@@ -303,9 +304,12 @@ const ControllerDashboard: React.FC = () => {
                     setCapabilities(snapshot.capabilities.capabilities);
                     setPasswordChangeSupported(snapshot.capabilities.operations?.change_owner_password === true);
                     setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);
+                    setResourceInvokeSupported(snapshot.capabilities.operations?.invoke_resource === true);
                     const rc = snapshot.capabilities.user_resource_capabilities as {max_instances:number; supported_protocols:string[]} | undefined;
                     setResourceCaps(rc && Number.isInteger(rc.max_instances) && Array.isArray(rc.supported_protocols) ? rc : null);
                     setVirtualDeclarations(snapshot.capabilities.virtual_sensors ?? []);
+                    setRemoteDeclarations(snapshot.capabilities.remote_actuators ?? []);
+                    setSavedConfiguration(snapshot.configuration.configuration ?? {});
                     const exists = snapshot.configuration.configuration_exists;
                     const unixTimestamp = snapshot.configuration.configuration_timestamp;
                     const timestamp = exists && typeof unixTimestamp === 'number' && unixTimestamp > 0
@@ -339,42 +343,27 @@ const ControllerDashboard: React.FC = () => {
 
     // Dashboard visibility is based on committed configuration, not a default
     // inferred from the firmware's list of supported options.
-    const actuators = useMemo(() => capabilities.filter(item =>
+    const resources = controller ? (ResourceDraftStore.get(controller.deviceId) ?? resourceDeclarations(savedConfiguration.user_resources)) : {};
+    const remoteBindings = { ...parseRemoteActuators(savedConfiguration.remote_actuators), ...(controller ? RemoteActuatorConfigurationStore.getAll(controller.deviceId) : {}) };
+    const virtualSensors = { ...parseVirtualSensors(savedConfiguration.virtual_sensors), ...(controller ? VirtualSensorConfigurationStore.getAll(controller.deviceId) : {}) };
+    const actuators = capabilities.filter(item =>
         item.kind === 'actuator' && item.channels.some(channel => {
             const key = channelPolicyKey(item.id, channel.id);
             const policy = policies[key];
-            const supportedMethods = channel.supportedActuationMethods ?? [];
-            // Local-only channels need no separate method-store entry: the
-            // firmware declares their sole possible transport.
-            const method = methods[key] ??
-                (supportedMethods.length === 1 && supportedMethods[0] === 'local' ? 'local' : undefined);
             if (!policy || !channel.supportedPolicies.includes(policy)) return false;
-            if (!method || !supportedMethods.includes(method)) return false;
-            if (method === 'local') return true;
-            if (method !== 'http-get' && method !== 'http-post') return false;
-            // Remote settings are stored by driver. A missing endpoint is not
-            // an operationally configured transport.
-            const draft = controller && RemoteActuatorConfigurationStore.getEntry(controller.deviceId, `${item.id}_driver`);
-            return !!draft?.parameters.endpoint_uri?.trim() &&
-                /^https?:\/\//i.test(draft.parameters.endpoint_uri.trim());
+            const remote = remoteDeclarations.find(d => d.capability_id === item.id && d.channel_id === channel.id);
+            return !remote || actuatorBindingValid(remoteBindings[remote.component_id], resources);
         })
-    ), [capabilities, policies, methods, controller]);
+    );
 
-    const sensors = useMemo(() => capabilities.filter(item =>
+    const sensors = capabilities.filter(item =>
         item.kind === 'sensor' && item.channels.some(channel => {
             if (!sensorWidgets[sensorChannelKey(item.id, channel.id)] ||
                 sensorWidgets[sensorChannelKey(item.id, channel.id)] === 'none') return false;
             const declaration = virtualDeclarations.find(d => d.capability_id === item.id);
-            if (!declaration?.supported_protocols?.length) return true; // Physical/local sensor.
-            const entry = controller && VirtualSensorConfigurationStore.getEntry(controller.deviceId, declaration.component_id);
-            const protocol = entry?.selected_protocol;
-            if (!protocol || !declaration.supported_protocols.includes(protocol)) return false;
-            if (protocol === 'local') return true;
-            if (protocol !== 'http-get' && protocol !== 'http-post') return false;
-            const endpoint = entry?.parameters.endpoint_uri;
-            return typeof endpoint === 'string' && /^https?:\/\//i.test(endpoint.trim());
+            return declaration?.resource_binding !== 'in' || sensorBindingValid(virtualSensors[declaration.component_id], resources);
         })
-    ), [capabilities, sensorWidgets, virtualDeclarations, controller]);
+    );
 
     /** Logout. */
     const logout = async () => {
@@ -394,7 +383,7 @@ const ControllerDashboard: React.FC = () => {
 
     /** Open policy using capability. */
     const openPolicy = (capability: ControllerCapability) => {
-        navigate(`/control-editor/${encodeURIComponent(capability.id)}`, { state: { controller, capability: { ...capability, name: displayName(capability) }, capabilities, virtualDeclarations } });
+        navigate(`/control-editor/${encodeURIComponent(capability.id)}`, { state: { controller, capability: { ...capability, name: displayName(capability) }, capabilities, virtualDeclarations, resources, virtualSensors } });
     };
 
     /** Display name using capability. */
@@ -454,21 +443,20 @@ const ControllerDashboard: React.FC = () => {
             {saveError && <IonText color="danger"><p>{saveError}</p></IonText>}
 
             <ControllerClock address={controller.address} httpPort={controller.httpPort} sessionToken={sessionToken} />
-            <h2 className="capability-section-title" aria-label="Actuators" title="Actuators"><IonIcon icon={cogOutline} aria-hidden="true" /></h2>
+            <h2 className="capability-section-title" aria-label="Actuators" title="Actuators"><IonIcon icon={settingsOutline} aria-hidden="true" /></h2>
             <IonGrid className="capability-grid">
                 <IonRow>
                     {actuators.map(capability => (
                         <ActuatorTile
                             key={capability.id}
                             displayName={displayName(capability)}
-                            suggestedIcon={capability.icon}
                             onSelect={() => openPolicy(capability)}
                         />
                     ))}
                 </IonRow>
             </IonGrid>
 
-            <h2 className="capability-section-title" aria-label="Sensors" title="Sensors"><IonIcon icon={speedometerOutline} aria-hidden="true" /></h2>
+            <h2 className="capability-section-title" aria-label="Sensors" title="Sensors"><IonIcon icon={pulseOutline} aria-hidden="true" /></h2>
             <IonGrid className="capability-grid">
                 <IonRow>
                     {sensors.flatMap(capability => capability.channels.filter(channel => sensorWidgets[sensorChannelKey(capability.id, channel.id)] && sensorWidgets[sensorChannelKey(capability.id, channel.id)] !== 'none').map(channel => {
@@ -477,7 +465,6 @@ const ControllerDashboard: React.FC = () => {
                             <SensorTile
                                 key={key}
                                 displayName={displayName(capability)}
-                                suggestedIcon={capability.icon}
                                 onSelect={() => navigate(
                                     `/sensor-detail/${encodeURIComponent(capability.id)}/${encodeURIComponent(channel.id)}`,
                                     {
@@ -494,7 +481,7 @@ const ControllerDashboard: React.FC = () => {
                     }))}
                 </IonRow>
             </IonGrid>
-            {resourcesSupported && !checking && sessionToken && <ResourceSection key={`${controller.deviceId}:${sessionToken}`} address={controller.address} port={controller.httpPort} token={sessionToken} deviceId={controller.deviceId} limits={resourceCaps} sensors={capabilities.filter(c=>c.kind==='sensor').map(c=>({component_id:virtualDeclarations.find(d=>d.capability_id===c.id)?.component_id ?? `${c.id}_sensor_driver`,label:c.name}))} revisionKey={resourceRevision} disabled={applyBusy} onPending={()=>setApplyRecord(markLocalConfigurationPending(controller.deviceId))} />}
+            {resourcesSupported && !checking && sessionToken && <ResourceSection savedResources={savedConfiguration.user_resources} invokeSupported={resourceInvokeSupported} key={`${controller.deviceId}:${sessionToken}`} address={controller.address} port={controller.httpPort} token={sessionToken} deviceId={controller.deviceId} limits={resourceCaps} sensors={capabilities.filter(c=>c.kind==='sensor').map(c=>({component_id:virtualDeclarations.find(d=>d.capability_id===c.id)?.component_id ?? `${c.id}_sensor_driver`,label:c.name}))} revisionKey={resourceRevision} disabled={applyBusy} onPending={()=>setApplyRecord(markLocalConfigurationPending(controller.deviceId))} />}
             {checking && <div className="dashboard-status dashboard-status-footer"><IonText color="medium">Checking controller session…</IonText></div>}
         </IonContent>
 

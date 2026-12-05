@@ -23,17 +23,18 @@
 .capability-tile:active { transform: scale(0.98); }
 .capability-tile-content {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 8px;
     min-height: 94px;
     padding: 16px 9px;
-    text-align: center;
+    text-align: left;
 }
 .capability-name {
     display: block;
-    width: 100%;
+    width: auto;
+    min-width: 0;
     color: var(--ion-color-primary);
     font-size: 0.9rem;
     font-weight: 750;
@@ -104,5 +105,42 @@
 /* Resource labels occupy one column instead of competing as flex siblings. */
 .capability-dashboard .resource-tile .resource-tile-labels { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; max-width: 100%; gap: 4px; font-size: .75rem; overflow-wrap: anywhere; }
 .capability-dashboard .resource-tile .capability-name { width: 100%; letter-spacing: .015em; }
-.capability-dashboard .resource-tile .capability-component-icon { display: block; flex: 0 0 auto; }
+/* Shared icon geometry and category colours; skins override tokens only. */
+.capability-dashboard { --component-input-color: #39765b; --component-output-color: #376a9a; }
+.capability-dashboard .capability-component-icon { display: block; flex: 0 0 auto; font-size: 1.75rem; color: var(--component-output-color); }
+.capability-dashboard .component-icon-sensor,
+.capability-dashboard .component-icon-resource-in { color: var(--component-input-color); }
+.capability-dashboard .component-icon-resource-in { transform: rotate(180deg); }
+@media (prefers-color-scheme: dark) {
+  .capability-dashboard { --component-input-color: #78d6a1; --component-output-color: #85b9ef; }
+}
 html[data-prakiva-skin="digital"] .capability-dashboard .resource-tile .capability-tile-content { gap: 8px; padding: 12px 9px; }
+
+/* Direction is independent of communication status. */
+.resource-detail-list { margin: 0 0 1rem; }
+.resource-detail-list > div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--ion-color-step-150, #8884); }
+.resource-detail-list > div:last-child { border-bottom: 0; }
+.resource-detail-list dt { color: var(--ion-color-medium); overflow-wrap: anywhere; }
+.resource-detail-list dd { margin: 0; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+
+/* Compact, independently expandable diagnostic snapshots in every skin. */
+ion-content.resource-details-content { --padding-bottom: 20px; }
+.resource-diagnostics {
+    border-top: 1px solid var(--ion-color-step-150, #8884);
+    padding-top: 10px;
+    padding-bottom: 4px;
+    margin-top: 16px;
+    display: grid;
+    gap: 6px;
+}
+.resource-diagnostics summary {
+    padding: 7px 4px;
+    font-size: .82rem;
+    line-height: 1.4;
+    color: var(--ion-color-medium);
+    cursor: pointer;
+}
+.resource-diagnostics .resource-json { margin: 4px 0 8px; padding: 8px; border-radius: 6px; background: var(--ion-color-step-50, #8881); }
+
+/* Fixed dialog footer, independent of scrollable diagnostics. */
+.resource-details-footer .resource-details-endcap { height: 12px; background: var(--ion-toolbar-background, var(--ion-background-color)); border-top: 1px solid var(--ion-color-step-150, #8884); }

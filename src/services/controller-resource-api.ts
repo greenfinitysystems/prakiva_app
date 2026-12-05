@@ -1,4 +1,4 @@
-/** Read-only authenticated resource catalogue. */
+/** Authenticated Resource catalogue and command submission. */
 import { controllerRequest, ControllerApiError } from './controller-api';
 export interface ResourceEntry {
  id: string; origin: 'product' | 'user'; direction?: string; protocol?: string;
@@ -16,4 +16,18 @@ export async function getControllerResources(address: string, port: number, toke
  const {data} = await controllerRequest(address, port, 'get_resources', {session_token: token});
  if (!Array.isArray(data.resources) || !data.resources.every(isResource)) throw new ControllerApiError('Invalid Resource catalogue.');
  return data.resources;
+}
+
+/** Read one runtime snapshot only when its resource dialog is opened/refreshed. */
+export async function getControllerResource(address: string, port: number, token: string, id: string): Promise<ResourceEntry> {
+ const {data} = await controllerRequest(address, port, 'get_resource', {session_token: token, resource_id: id});
+ if (!isResource(data.resource) || data.resource.id !== id || data.resource.origin !== 'user') throw new ControllerApiError('Invalid Resource snapshot.');
+ return data.resource;
+}
+
+/** Submit once; acceptance is not confirmation of endpoint execution. */
+export async function invokeControllerResource(address: string, port: number, token: string, id: string, value?: number): Promise<number> {
+ const {data} = await controllerRequest(address, port, 'invoke_resource', {session_token:token, resource_id:id, ...(value === undefined ? {} : {value})});
+ if (data.accepted !== true || typeof data.command_sequence !== 'number') throw new ControllerApiError('Invalid command acknowledgement. Refresh before retrying.');
+ return data.command_sequence;
 }

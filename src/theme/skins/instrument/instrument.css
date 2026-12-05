@@ -908,3 +908,12 @@ html[data-prakiva-skin="instrument"] .capability-dashboard .capability-section-t
   color: #705631;
   filter: none;
 }
+
+/* Dashboard category icons match the illuminated Analog readouts. */
+html[data-prakiva-skin="instrument"] .capability-dashboard {
+  --component-input-color: #87e99b;
+  --component-output-color: #f2675d;
+}
+html[data-prakiva-skin="instrument"] .capability-dashboard .capability-component-icon {
+  filter: drop-shadow(0 0 3px currentColor);
+}

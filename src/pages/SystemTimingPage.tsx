@@ -3,8 +3,9 @@
  * Page-level presentation and interaction for system timing page.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage, IonSpinner, IonText, IonTitle, IonToolbar, useIonViewDidEnter } from '@ionic/react';
-import { arrowBack } from 'ionicons/icons';
+import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage, IonTitle, IonToolbar, useIonViewDidEnter } from '@ionic/react';
+import { arrowBack, timerOutline, pulseOutline, gitNetworkOutline, informationCircleOutline } from 'ionicons/icons';
+import { SettingsHero, SettingsSection, SettingsNotice, SettingsSummary } from '../components/settings/SettingsLayout';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { ControllerSessionStore } from '../services/controller-session-store';
@@ -89,23 +90,37 @@ const SystemTimingPage: React.FC = () => {
         finally { setBusy(false); }
     };
     if (!controller) return <IonPage><IonContent className="ion-padding">Controller context missing. <IonButton onClick={() => navigate('/home')}>Home</IonButton></IonContent></IonPage>;
-    return <IonPage>
+    return <IonPage className="settings-page">
         <IonHeader><IonToolbar>
             <IonButtons slot="start"><IonButton fill="clear" aria-label="Back to dashboard" onClick={() => { if (!busy) { if (dirty) setLeaveOpen(true); else leave(); } }}><IonIcon slot="icon-only" icon={arrowBack}/></IonButton></IonButtons>
             <IonTitle>System Timing</IonTitle>
         </IonToolbar></IonHeader>
-        <IonContent className="ion-padding">
-            {!timing && !error && <IonSpinner />}
+        <IonContent className="settings-content"><div className="settings-shell">
+            <SettingsHero controller={controller.name} title="System timing" description="Set the pace of controller automation and remote requests." icon={timerOutline}/>
+            {!timing && !error && <SettingsNotice loading>Reading controller timing…</SettingsNotice>}
+            {notice && <SettingsNotice tone="success">{notice}</SettingsNotice>}
+            {error && <SettingsNotice tone="error">{error}</SettingsNotice>}
             {timing && <>
-                <IonText color="medium"><p>These settings apply directly to the controller and are independent of Controls Configuration.</p></IonText>
-                <IonItem><IonLabel position="stacked">Controller cycle ({minCycle}–{maxCycle}s)</IonLabel><IonInput type="number" min={String(minCycle)} max={String(maxCycle)} step="1" value={draft.cycle} onIonInput={e => setDraft(p => ({ ...p, cycle: Number(e.detail.value) }))}/></IonItem>
-                <IonItem><IonLabel position="stacked">Remote sensor polling interval ({minHttp}–{maxHttp}s)</IonLabel><IonInput type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.sensor} onIonInput={e => setDraft(p => ({ ...p, sensor: Number(e.detail.value) }))}/></IonItem>
-                <IonItem><IonLabel position="stacked">Remote actuator minimum dispatch spacing ({minHttp}–{maxHttp}s)</IonLabel><IonInput type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.actuator} onIonInput={e => setDraft(p => ({ ...p, actuator: Number(e.detail.value) }))}/></IonItem>
-                <IonButton expand="block" disabled={!dirty || !valid || busy} onClick={() => void apply(false)}>{busy ? 'Applying…' : 'Apply'}</IonButton>
+                <SettingsSummary compact items={[
+                    { label: 'Controller cycle', value: `${baseline?.cycle ?? timing.controller_cycle_seconds} s`, icon: pulseOutline },
+                    { label: 'Sensor polling', value: `${baseline?.sensor ?? 5} s`, icon: gitNetworkOutline },
+                    { label: 'Actuator spacing', value: `${baseline?.actuator ?? 5} s`, icon: timerOutline },
+                ]}/>
+                <div className="settings-stack">
+                    <SettingsSection title="Automation cycle" description="How often controller policies are evaluated" icon={pulseOutline}>
+                        <div className="settings-form"><div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">Controller cycle (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minCycle)} max={String(maxCycle)} step="1" value={draft.cycle} onIonInput={e => setDraft(p => ({ ...p, cycle: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Choose a whole number from {minCycle} to {maxCycle} seconds.</p></div></div>
+                    </SettingsSection>
+                    <SettingsSection title="Remote communication" description="Polling frequency and command pacing" icon={gitNetworkOutline} collapsible initialOpen>
+                        <div className="settings-form">
+                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">Sensor polling interval (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.sensor} onIonInput={e => setDraft(p => ({ ...p, sensor: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Time between remote sensor requests. Range: {minHttp}–{maxHttp} seconds.</p></div>
+                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">Actuator dispatch spacing (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.actuator} onIonInput={e => setDraft(p => ({ ...p, actuator: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Minimum spacing between remote commands. Range: {minHttp}–{maxHttp} seconds.</p></div>
+                        </div>
+                    </SettingsSection>
+                </div>
+                <div className="settings-actions"><IonButton disabled={!dirty || !valid || busy} onClick={() => void apply(false)}>{busy ? 'Applying…' : 'Apply timing'}</IonButton></div>
+                <p className="settings-footnote"><IonIcon icon={informationCircleOutline} aria-hidden="true"/>Timing changes apply directly to the controller and are verified by read-back. They are separate from Controls Configuration.</p>
             </>}
-            {notice && <IonText color="success"><p>{notice}</p></IonText>}
-            {error && <IonText color="danger"><p role="alert">{error}</p></IonText>}
-        </IonContent>
+        </div></IonContent>
         <IonAlert isOpen={leaveOpen} onDidDismiss={() => setLeaveOpen(false)} header="Unsaved system timing" message="Apply the changes before leaving?" buttons={[
             { text: 'Continue Editing', role: 'cancel' },
             { text: 'Discard & Leave', role: 'destructive', handler: leave },

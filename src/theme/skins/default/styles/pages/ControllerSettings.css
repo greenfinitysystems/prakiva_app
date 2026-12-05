@@ -1,0 +1,138 @@
+/* Controller settings share the diagnostics visual language without changing save semantics. */
+.settings-page {
+    --settings-surface: var(--ion-card-background, #fff);
+    --settings-text: var(--ion-text-color, #1a211c);
+    --settings-muted: var(--prakiva-muted, #68756c);
+    --settings-accent: var(--ion-color-primary);
+    --settings-border: color-mix(in srgb, var(--settings-text) 13%, transparent);
+    --settings-soft: color-mix(in srgb, var(--settings-accent) 7%, var(--settings-surface));
+    --settings-danger: var(--ion-color-danger, #c5000f);
+    --settings-warning: #875800;
+}
+.settings-content { --padding-bottom: env(safe-area-inset-bottom, 0px); }
+.settings-shell { max-width: 1080px; margin: 0 auto; padding: 28px 22px 36px; color: var(--settings-text); }
+.settings-hero { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
+.settings-hero > div { min-width: 0; }
+.settings-eyebrow { margin: 0 0 7px; color: var(--settings-accent); font-size: .7rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; overflow-wrap: anywhere; }
+.settings-hero h1 { margin: 0; color: var(--settings-text); font-size: 1.9rem; font-weight: 750; letter-spacing: -.045em; line-height: 1.15; }
+.settings-description { margin: 8px 0 0; color: var(--settings-muted); font-size: .86rem; line-height: 1.6; }
+.settings-hero-icon { display: grid; place-items: center; flex: 0 0 52px; width: 52px; height: 52px; color: var(--settings-accent); background: var(--settings-soft); border: 1px solid var(--settings-border); border-radius: 16px; }
+.settings-hero-icon ion-icon { font-size: 27px; }
+.settings-stack { display: grid; gap: 15px; }
+.settings-section { min-width: 0; border: 1px solid var(--settings-border); border-radius: 15px; background: var(--settings-surface); overflow: hidden; }
+.settings-section > summary, .settings-section-header { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 17px 18px; list-style: none; color: var(--settings-text); }
+.settings-section > summary { cursor: pointer; }
+.settings-section > summary::-webkit-details-marker { display: none; }
+.settings-section > summary::marker { content: ''; }
+.settings-section > summary:focus-visible { outline: 2px solid var(--settings-accent); outline-offset: -4px; border-radius: 13px; }
+.settings-section-header, .settings-section[open] > summary { border-bottom: 1px solid var(--settings-border); }
+.settings-section-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border: 1px solid color-mix(in srgb, var(--settings-accent) 16%, transparent); border-radius: 11px; color: var(--settings-accent); background: var(--settings-soft); }
+.settings-section-icon ion-icon { font-size: 19px; }
+.settings-section-heading { display: flex; flex-direction: column; flex: 1; gap: 5px; min-width: 0; }
+.settings-section-title { color: var(--settings-text); font-size: .93rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.settings-section-description { color: var(--settings-muted); font-size: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
+.settings-section-body { padding: 20px 18px; }
+.settings-chevron { flex: 0 0 16px; color: var(--settings-muted); transition: transform 160ms ease; }
+.settings-section[open] > summary > .settings-chevron { transform: rotate(180deg); }
+.settings-pill { max-width: 35%; border: 1px solid var(--settings-border); border-radius: 7px; padding: 5px 8px; color: var(--settings-accent); font-size: .67rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; text-align: right; }
+.settings-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 11px; margin: 0 0 20px; }
+.settings-summary > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; padding: 16px; border: 1px solid var(--settings-border); border-radius: 13px; background: var(--settings-surface); min-width: 0; }
+.settings-summary dt { grid-column: 1; grid-row: 1; color: var(--settings-muted); font-size: .74rem; line-height: 1.4; }
+.settings-summary ion-icon { grid-column: 2; grid-row: 1; color: var(--settings-accent); font-size: 18px; }
+.settings-summary dd { grid-column: 1 / -1; margin: 0; color: var(--settings-text); font-weight: 650; font-size: 1.02rem; letter-spacing: -.025em; line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.settings-form { display: grid; gap: 15px; min-width: 0; }
+.settings-field { min-width: 0; }
+.settings-form ion-item {
+    --background: var(--settings-soft); --color: var(--settings-text); --padding-start: 14px; --inner-padding-end: 14px;
+    --inner-border-width: 0; --border-width: 0; --min-height: 72px;
+    border: 1px solid var(--settings-border); border-radius: 11px; margin: 0; min-width: 0;
+}
+.settings-form ion-label.label-stacked { transform: none; margin: 12px 0 3px; color: var(--settings-muted); font-size: .74rem; line-height: 1.5; white-space: normal; }
+.settings-form ion-input, .settings-form ion-select { color: var(--settings-text); --color: var(--settings-text); min-width: 0; width: 100%; font-size: .93rem; }
+.settings-form ion-input { --padding-top: 7px; --padding-bottom: 12px; }
+.settings-form ion-select::part(text) { white-space: normal; overflow-wrap: anywhere; }
+.settings-help, .settings-copy { margin: 7px 1px 0; color: var(--settings-muted); font-size: .76rem; line-height: 1.65; overflow-wrap: anywhere; }
+.settings-copy { margin: 0 0 16px; font-size: .82rem; }
+.settings-guidance { display: grid; gap: 17px; }
+.settings-guidance h3 { margin: 0 0 6px; color: var(--settings-text); font-size: .84rem; font-weight: 650; }
+.settings-guidance p { margin: 0; color: var(--settings-muted); font-size: .78rem; line-height: 1.65; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 19px; }
+.settings-actions ion-button { flex: 1 1 180px; margin: 0; min-height: 42px; }
+.settings-page ion-button { --border-radius: 10px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.settings-section-body > ion-button { height: 36px; max-width: 100%; }
+.settings-page ion-button[fill="outline"] { --border-color: var(--settings-border); --border-width: 1px; }
+.settings-page ion-button[color="danger"], .settings-page ion-icon[color="danger"] { --ion-color-danger: var(--settings-danger); }
+.settings-page ion-button ion-spinner { width: 18px; height: 18px; margin-right: 8px; }
+.settings-notice { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 17px; padding: 13px 15px; border: 1px solid var(--settings-border); border-radius: 11px; background: var(--settings-soft); color: var(--settings-text); font-size: .8rem; line-height: 1.65; overflow-wrap: anywhere; }
+.settings-notice > ion-icon, .settings-notice > ion-spinner { flex: 0 0 19px; width: 19px; height: 19px; margin-top: 2px; color: var(--settings-accent); }
+.settings-notice-error { color: var(--settings-danger); border-color: color-mix(in srgb, var(--settings-danger) 28%, transparent); background: color-mix(in srgb, var(--settings-danger) 6%, var(--settings-surface)); }
+.settings-notice-warning { color: var(--settings-warning); border-color: color-mix(in srgb, var(--settings-warning) 28%, transparent); background: color-mix(in srgb, var(--settings-warning) 6%, var(--settings-surface)); }
+.settings-notice-error > ion-icon { color: var(--settings-danger); }
+.settings-notice-warning > ion-icon { color: var(--settings-warning); }
+.settings-notice-success { color: var(--settings-accent); }
+.settings-notice:last-child { margin-bottom: 0; }
+.settings-data { margin: 0; }
+.settings-data > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--settings-border); font-size: .8rem; line-height: 1.55; }
+.settings-data > div:first-child { padding-top: 0; }
+.settings-data > div:last-child { padding-bottom: 0; border: 0; }
+.settings-data dt { flex: 1; min-width: 0; color: var(--settings-muted); overflow-wrap: anywhere; }
+.settings-data dd { flex: 1.2; min-width: 0; margin: 0; color: var(--settings-text); font-weight: 550; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.settings-data dd ion-button { height: 24px; margin: 0 0 0 5px; vertical-align: middle; }
+.settings-options { display: grid; gap: 10px; }
+.settings-option { --background: var(--settings-surface); --color: var(--settings-text); --inner-border-width: 0; border: 1px solid var(--settings-border); border-radius: 11px; --padding-start: 14px; --inner-padding-end: 14px; }
+.settings-option.is-selected { --background: var(--settings-soft); border-color: var(--settings-accent); }
+.settings-option ion-label { white-space: normal; margin: 14px 12px; }
+.settings-option h3 { color: var(--settings-text); font-size: .86rem; font-weight: 600; }
+.settings-option p { color: var(--settings-muted); font-size: .74rem; line-height: 1.55; margin-top: 5px; }
+.settings-inline-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; color: var(--settings-muted); font-size: .78rem; }
+.settings-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 19px; padding-bottom: 19px; border-bottom: 1px solid var(--settings-border); }
+.settings-toggle-row strong { color: var(--settings-text); font-size: .85rem; }
+.settings-toggle-row p { margin: 5px 0 0; color: var(--settings-muted); font-size: .75rem; line-height: 1.6; }
+.settings-toggle-row ion-toggle { flex-shrink: 0; }
+.settings-action-list { display: grid; gap: 10px; }
+.settings-action-list ion-item { --background: var(--settings-soft); --color: var(--settings-text); --border-width: 0; --inner-border-width: 0; --padding-start: 14px; --inner-padding-end: 14px; border: 1px solid var(--settings-border); border-radius: 11px; }
+.settings-action-list ion-label { white-space: normal; padding: 3px 0; }
+.settings-action-list h2 { font-size: .87rem; font-weight: 650; color: var(--settings-text); }
+.settings-action-list p { margin-top: 5px; color: var(--settings-muted); font-size: .75rem; line-height: 1.6; }
+.settings-action-list ion-icon[slot="start"] { color: var(--settings-accent); font-size: 21px; margin-right: 15px; }
+.settings-section-danger { border-color: color-mix(in srgb, var(--settings-danger) 30%, transparent); }
+.settings-section-danger .settings-section-icon { color: var(--settings-danger); background: color-mix(in srgb, var(--settings-danger) 7%, var(--settings-surface)); border-color: color-mix(in srgb, var(--settings-danger) 20%, transparent); }
+.settings-danger-action h2 { color: var(--settings-danger); }
+.settings-footnote { display: flex; align-items: flex-start; gap: 7px; margin: 19px 2px 0; color: var(--settings-muted); font-size: .73rem; line-height: 1.65; }
+.settings-footnote ion-icon { flex: 0 0 15px; margin-top: 2px; }
+.settings-checklist { display: grid; gap: 9px; padding: 0; margin: 18px 0 0; list-style: none; font-size: .76rem; color: var(--settings-muted); }
+.settings-checklist li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+.settings-checklist ion-icon { flex: 0 0 17px; margin-top: 1px; }
+.settings-checklist .is-valid { color: var(--settings-accent); }
+.settings-tabs { padding: 4px; margin: 0 0 19px; border: 1px solid var(--settings-border); border-radius: 13px; background: var(--settings-surface); }
+.settings-tabs ion-segment-button { --color: var(--settings-muted); --color-checked: var(--settings-accent); --background-checked: var(--settings-soft); --indicator-color: var(--settings-accent); --indicator-height: 2px; min-height: 46px; min-width: 0; font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.settings-tabs ion-label { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.settings-channel { margin-top: 16px; padding: 16px; border: 1px solid var(--settings-border); border-radius: 11px; background: var(--settings-soft); }
+.settings-channel h3 { margin: 0 0 13px; color: var(--settings-text); font-size: .82rem; font-weight: 650; }
+.settings-channel .settings-form ion-item { --background: var(--settings-surface); }
+.settings-save-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px; margin-bottom: 18px; border: 1px solid var(--settings-border); border-radius: 12px; background: var(--settings-soft); font-size: .77rem; line-height: 1.5; }
+.settings-save-banner strong { display: block; color: var(--settings-text); }
+.settings-save-banner span { color: var(--settings-muted); }
+.settings-save-banner ion-button { margin: 0; }
+html[data-prakiva-skin="digital"] .settings-page { --settings-surface: #101f33; --settings-text: #e7f4ff; --settings-muted: #9db3c9; --settings-danger: #ff8794; --settings-warning: #f1c16b; }
+html[data-prakiva-skin="instrument"] .settings-page { --settings-surface: #f8edd2; --settings-text: #30271a; --settings-muted: #6b5a42; --settings-warning: #785009; }
+@media (prefers-color-scheme: dark) { html[data-prakiva-skin="default"] .settings-page { --settings-danger: #ff8794; --settings-warning: #efc678; } }
+@media (max-width: 600px) {
+    .settings-shell { padding: 23px 16px 28px; }
+    .settings-hero h1 { font-size: 1.7rem; }
+    .settings-hero-icon { width: 46px; height: 46px; flex-basis: 46px; border-radius: 14px; }
+    .settings-hero { gap: 14px; }
+    .settings-section > summary, .settings-section-header { padding: 15px 13px; gap: 10px; }
+    .settings-section-body { padding: 17px 13px; }
+    .settings-summary { gap: 9px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .settings-summary > div { padding: 14px 12px; }
+    .settings-summary > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .settings-summary-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .settings-summary-compact > div:last-child:nth-child(odd) { grid-column: auto; }
+    .settings-summary-compact ion-icon { display: none; }
+    .settings-summary-compact dt { grid-column: 1 / -1; }
+    .settings-summary dd { font-size: .94rem; }
+    .settings-pill { max-width: 28%; }
+}
+@media (max-width: 359px) { .settings-shell { padding-inline: 12px; } .settings-hero h1 { font-size: 1.5rem; } .settings-hero-icon { width: 40px; height: 40px; flex-basis: 40px; } }
+@media (prefers-reduced-motion: reduce) { .settings-chevron { transition: none; } }

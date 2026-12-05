@@ -18,7 +18,6 @@ import { ControllerSynchronizationStore } from '../services/controller-synchroni
 import { synchronizeControllerAfterLogin } from '../services/controller-synchronization';
 import { ControlConfigurationStore, isControlConfigurationDocument } from '../services/control-configuration-store';
 import { VirtualSensorConfigurationStore } from '../services/virtual-sensor-configuration-store';
-import { ActuationMethodStore } from '../services/actuation-method-store';
 import { RemoteActuatorConfigurationStore } from '../services/remote-actuator-configuration-store';
 import { markConfigurationSynchronized } from '../services/configuration-apply';
 
@@ -58,7 +57,6 @@ const ControllerBackupRestore: React.FC = () => {
             ControlConfigurationStore.replaceWithControllerDocument(appDocument);
             ResourceDraftStore.clear(controller.deviceId);
         VirtualSensorConfigurationStore.replaceFromController(controller.deviceId, config?.virtual_sensors);
-            ActuationMethodStore.replaceFromController(controller.deviceId, config?.actuator_channels);
             RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, config?.remote_actuators);
             const timestamp = fresh.configuration.configuration_timestamp;
             const iso = typeof timestamp === 'number' && timestamp > 0
