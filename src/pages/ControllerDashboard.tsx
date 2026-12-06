@@ -5,12 +5,16 @@ import { FunctionDraftStore, parseFunctions } from '../services/function-configu
  * PRAKIVA — ControllerDashboard
  * Page-level presentation and interaction for controller dashboard.
  */
-import type { RemoteActuatorDeclaration, SensorSourceDeclaration } from '../services/controller-api';
-import { actuatorBindingValid, resourceDeclarations, sensorBindingValid } from '../services/resource-bindings';
+import type { ControllerCapabilitiesDocument, RemoteActuatorDeclaration, SensorSourceDeclaration } from '../services/controller-api';
+import { parseUserComponents, projectUserComponents } from '../services/user-component-configuration';
+import { buildDashboardDiagram, type DiagramNode } from '../services/dashboard-diagram';
+import DashboardViews, { type DiagramSource } from '../components/controller-dashboard/DashboardViews';
+import ResourceDetails from '../components/controller-dashboard/ResourceDetails';
+import { actuatorBindingValid, isRecord, resourceDeclarations, sensorBindingValid } from '../services/resource-bindings';
 import { useEffect, useMemo, useState } from 'react';
 import {
     IonBadge, IonButton, IonButtons, IonContent, IonGrid, IonHeader, IonIcon,
-    IonPage, IonRow, IonText, IonTitle, IonToolbar,
+    IonPage, IonRow, IonText, IonTitle, IonToolbar, IonModal,
 } from '@ionic/react';
 import {
     homeOutline, settingsOutline, syncOutline, checkmarkCircleOutline, alertCircleOutline, pulseOutline,
@@ -33,7 +37,7 @@ import {
 import { type ControlPolicy, type ControllerCapability, type SensorWidgetType, channelPolicyKey } from '../config/controller-capabilities';
 import ActuatorTile from '../components/controller-dashboard/ActuatorTile';
 import ResourceSection from '../components/controller-dashboard/ResourceSection';
-import FunctionSection from '../components/controller-dashboard/FunctionSection';
+import FunctionSection, { FunctionDetails } from '../components/controller-dashboard/FunctionSection';
 import SensorTile from '../components/controller-dashboard/SensorTile';
 import ControllerClock from '../components/controller-dashboard/ControllerClock';
 import ControllerMenu from '../components/controller-dashboard/ControllerMenu';
@@ -62,6 +66,8 @@ const ControllerDashboard: React.FC = () => {
         [location.state],
     );
     const [resourceRevision, setResourceRevision] = useState(0);
+    const [discovery, setDiscovery] = useState<ControllerCapabilitiesDocument | null>(null);
+    const [diagramSelection, setDiagramSelection] = useState<{ node: DiagramNode; source: DiagramSource } | null>(null);
     const [resourceInvokeSupported,setResourceInvokeSupported]=useState(false);
     const [resourcesSupported, setResourcesSupported] = useState(false);
     const [functionsSupported, setFunctionsSupported] = useState(false);
@@ -307,6 +313,7 @@ const ControllerDashboard: React.FC = () => {
                 // stored controller snapshot for the live catalogue and controller-issued status.
                 const snapshot = await ControllerSynchronizationStore.load(controller.deviceId);
                 if (snapshot && active) {
+                    setDiscovery(snapshot.capabilities);
                     setControllerCapabilities(snapshot.capabilities.capabilities);
                     setCapabilities(snapshot.capabilities.capabilities);
                     setPasswordChangeSupported(snapshot.capabilities.operations?.change_owner_password === true);
@@ -354,6 +361,16 @@ const ControllerDashboard: React.FC = () => {
     const functions = controller ? (FunctionDraftStore.get(controller.deviceId) ?? parseFunctions(savedConfiguration.functions)) : {};
     const remoteBindings = { ...parseRemoteActuators(savedConfiguration.remote_actuators), ...(controller ? RemoteActuatorConfigurationStore.getAll(controller.deviceId) : {}) };
     const sensorSources = { ...parseSensorSources(savedConfiguration.sensor_sources), ...(controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {}) };
+    const savedResources = resourceDeclarations(savedConfiguration.user_resources);
+    const savedFunctions = parseFunctions(savedConfiguration.functions);
+    const savedDiscovery = discovery ? projectUserComponents(discovery, parseUserComponents(savedConfiguration)) : null;
+    const phoneDiscovery = discovery ? projectUserComponents(discovery, (controller ? UserComponentDraftStore.get(controller.deviceId) : null) ?? parseUserComponents(savedConfiguration)) : null;
+    const phoneConfiguration = { ...savedConfiguration, user_resources: resources, sensor_sources: sensorSources, remote_actuators: remoteBindings,
+        app_configuration: { controls: Object.fromEntries((phoneDiscovery?.capabilities ?? []).map(capability => [capability.id, ControlConfigurationStore.getControl(capability.id)])) } };
+    const phoneDiagram = phoneDiscovery ? buildDashboardDiagram(phoneDiscovery, phoneConfiguration, functions, labels) : { nodes: [], edges: [] };
+    const savedLabels = isRecord(savedConfiguration.app_configuration) && isRecord(savedConfiguration.app_configuration.presentation) && isRecord(savedConfiguration.app_configuration.presentation.capabilityLabels)
+        ? Object.fromEntries(Object.entries(savedConfiguration.app_configuration.presentation.capabilityLabels).filter((entry): entry is [string, string] => typeof entry[1] === 'string')) : {};
+    const savedDiagram = savedDiscovery ? buildDashboardDiagram(savedDiscovery, savedConfiguration, savedFunctions, savedLabels) : { nodes: [], edges: [] };
     const actuators = capabilities.filter(item =>
         item.kind === 'actuator' && item.channels.some(channel => {
             const key = channelPolicyKey(item.id, channel.id);
@@ -396,6 +413,23 @@ const ControllerDashboard: React.FC = () => {
 
     /** Display name using capability. */
     const displayName = (capability: ControllerCapability) => labels[capability.id]?.trim() || capability.name;
+
+    const openDiagramNode = (node: DiagramNode, source: DiagramSource) => {
+        if (node.capability && node.kind === 'actuator') {
+            navigate(`/control-editor/${encodeURIComponent(node.capability.id)}`, { state: { controller, capability: { ...node.capability, name: node.label }, capabilities: phoneDiscovery?.capabilities ?? capabilities, sensorDeclarations: phoneDiscovery?.sensor_sources ?? sensorDeclarations, resources, sensorSources, functions } });
+            return;
+        }
+        if (node.capability && node.kind === 'sensor' && node.capability.channels[0]) {
+            const channel = node.capability.channels[0];
+            navigate(`/sensor-detail/${encodeURIComponent(node.capability.id)}/${encodeURIComponent(channel.id)}`, { state: { controller, capability: { ...node.capability, name: node.label }, channel, capabilities: phoneDiscovery?.capabilities ?? capabilities } });
+            return;
+        }
+        setDiagramSelection({ node, source });
+    };
+    const selectedFunction = diagramSelection?.node.functionId;
+    const selectedFunctions = diagramSelection?.source === 'controller' ? savedFunctions : functions;
+    const selectedResource = diagramSelection?.node.resourceId;
+    const selectedResources = diagramSelection?.source === 'controller' ? savedResources : resources;
 
     if (!controller) return <IonPage><IonContent className="ion-padding"><p>Controller context is missing.</p><IonButton onClick={() => navigate('/home', { replace: true })}>Go to Home</IonButton></IonContent></IonPage>;
 
@@ -453,6 +487,7 @@ const ControllerDashboard: React.FC = () => {
             {saveError && <IonText color="danger"><p>{saveError}</p></IonText>}
 
             <ControllerClock address={controller.address} httpPort={controller.httpPort} sessionToken={sessionToken} />
+            {!checking && <DashboardViews key={controller.deviceId} deviceId={controller.deviceId} phoneDiagram={phoneDiagram} savedDiagram={savedDiagram} rebootRequired={configurationRebootRequired} disabled={applyBusy || !sessionToken} onOpen={openDiagramNode}>
             <h2 className="capability-section-title" aria-label="Actuators" title="Actuators"><IonIcon icon={settingsOutline} aria-hidden="true" /></h2>
             <IonGrid className="capability-grid">
                 <IonRow>
@@ -493,8 +528,16 @@ const ControllerDashboard: React.FC = () => {
             </IonGrid>
             {resourcesSupported && !checking && sessionToken && <ResourceSection savedResources={savedConfiguration.user_resources} invokeSupported={resourceInvokeSupported} key={`${controller.deviceId}:${sessionToken}`} address={controller.address} port={controller.httpPort} token={sessionToken} deviceId={controller.deviceId} revisionKey={resourceRevision} disabled={applyBusy} />}
             {functionsSupported && !checking && sessionToken && <FunctionSection definitions={functions} saved={parseFunctions(savedConfiguration.functions)} address={controller.address} port={controller.httpPort} token={sessionToken} disabled={applyBusy}/>}
+            </DashboardViews>}
             {checking && <div className="dashboard-status dashboard-status-footer"><IonText color="medium">Checking controller session…</IonText></div>}
         </IonContent>
+
+        {selectedFunction && selectedFunctions[selectedFunction] && <FunctionDetails key={selectedFunction} id={selectedFunction} definition={selectedFunctions[selectedFunction]}
+            changed={JSON.stringify(selectedFunctions[selectedFunction]) !== JSON.stringify(savedFunctions[selectedFunction])} address={controller.address} port={controller.httpPort} token={sessionToken} onClose={() => setDiagramSelection(null)}/>}
+        {selectedResource && <ResourceDetails key={selectedResource} id={selectedResource} savedDeclaration={savedResources[selectedResource]} declaration={selectedResources[selectedResource]}
+            address={controller.address} port={controller.httpPort} token={sessionToken} invokeSupported={false} disabled={applyBusy} onClose={() => setDiagramSelection(null)}/>}
+        {diagramSelection && !selectedFunction && !selectedResource && <IonModal className="settings-page" isOpen onDidDismiss={() => setDiagramSelection(null)}><IonHeader><IonToolbar><IonTitle>Declared reference</IonTitle><IonButtons slot="end"><IonButton onClick={() => setDiagramSelection(null)}>Close</IonButton></IonButtons></IonToolbar></IonHeader>
+            <IonContent className="ion-padding"><h2 style={{ fontSize: '1.1rem', overflowWrap: 'anywhere' }}>{diagramSelection.node.reference}</h2><p>{diagramSelection.node.description}</p><p>{diagramSelection.node.unresolved ? 'This reference is preserved exactly as declared. The controller does not publish a matching capability mapping, or the declaration is missing from this configuration. It has not been linked by guessing its name.' : 'This is a raw local acquisition source. Its selected return field supplies the connected sensor before calibration. It has no separate endpoint configuration.'}</p></IonContent></IonModal>}
 
         <DashboardDialogs
             controllerName={controller.name}

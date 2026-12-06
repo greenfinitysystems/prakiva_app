@@ -8,7 +8,8 @@
         "build": "tsc && vite build",
         "preview": "vite preview",
         "lint": "eslint",
-        "check:unused": "node tools/check-unused-modules.mjs"
+        "check:unused": "node tools/check-unused-modules.mjs",
+        "check:dashboard": "node tools/check-dashboard-diagram.mjs"
     },
     "dependencies": {
         "@capacitor/android": "^8.5.3",

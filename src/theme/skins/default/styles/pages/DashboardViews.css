@@ -1,0 +1,65 @@
+.dashboard-views {
+    --diagram-surface: var(--ion-card-background, var(--ion-background-color));
+    --diagram-text: var(--ion-text-color);
+    --diagram-border: color-mix(in srgb, var(--diagram-text) 22%, transparent);
+    --diagram-muted: color-mix(in srgb, var(--diagram-text) 74%, var(--diagram-surface));
+    color: var(--diagram-text);
+}
+.dashboard-view-switch { display: flex; width: fit-content; max-width: 100%; gap: 4px; margin: 16px 0 22px; padding: 4px; border: 1px solid var(--diagram-border); border-radius: 13px; background: var(--diagram-surface); }
+.dashboard-views button { font: inherit; cursor: pointer; }
+.dashboard-view-switch button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 20px; border: 0; border-radius: 9px; background: transparent; color: var(--diagram-text); font-size: .83rem; font-weight: 650; }
+.dashboard-view-switch button[aria-pressed="true"] { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast); }
+.dashboard-view-switch ion-icon { font-size: 1.1rem; }
+.dashboard-view-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.dashboard-view-heading h2 { font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; color: var(--diagram-text); }
+.dashboard-view-heading p, .dashboard-view-notice, .dashboard-graph-help { font-size: .77rem; line-height: 1.55; color: var(--diagram-muted); margin: 6px 0 12px; }
+.dashboard-view-heading label { display: flex; flex-direction: column; gap: 5px; font-size: .72rem; color: var(--diagram-muted); }
+.dashboard-view-heading select { min-height: 40px; max-width: 100%; padding: 7px 28px 7px 10px; border: 1px solid var(--diagram-border); border-radius: 9px; font: inherit; font-size: .8rem; background: var(--diagram-surface); color: var(--diagram-text); }
+.dashboard-views button:focus-visible, .dashboard-graph-node:focus-visible, .dashboard-view-heading select:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 3px; }
+.dashboard-views button:disabled { cursor: default; opacity: .5; }
+.dashboard-list { display: grid; gap: 22px; padding-bottom: 20px; }
+.dashboard-list section { border: 1px solid var(--diagram-border); border-radius: 14px; overflow: hidden; background: var(--diagram-surface); }
+.dashboard-list h2 { display: flex; gap: 9px; align-items: center; margin: 0; padding: 14px 16px; color: var(--diagram-text); font-size: .9rem; font-weight: 700; }
+.dashboard-list h2 > span { font-size: .72rem; color: var(--diagram-muted); }
+.dashboard-list-row { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 80px; text-align: left; padding: 12px 16px; border: 0; border-top: 1px solid var(--diagram-border); background: var(--diagram-surface); color: var(--diagram-text); }
+.dashboard-list-row:hover { background: color-mix(in srgb, var(--ion-color-primary) 7%, var(--diagram-surface)); }
+.dashboard-node-identity { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 5px; }
+.dashboard-node-identity strong { color: var(--diagram-text); font-size: .79rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.dashboard-node-kind { font-size: .65rem; font-weight: 650; letter-spacing: .08em; color: var(--diagram-muted); text-transform: uppercase; }
+.dashboard-node-description { font-size: .7rem; line-height: 1.4; color: var(--diagram-muted); overflow-wrap: anywhere; }
+.dashboard-list-links { color: var(--diagram-muted); font-size: .72rem; white-space: nowrap; }
+.dashboard-diagram { border: 1px solid var(--diagram-border); border-radius: 15px; overflow: hidden; background: var(--diagram-surface); }
+.dashboard-graph-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--diagram-border); color: var(--diagram-muted); }
+.dashboard-graph-toolbar > span, .dashboard-graph-toolbar > div { display: flex; align-items: center; gap: 6px; font-size: .73rem; }
+.dashboard-graph-toolbar button { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; min-width: 38px; border: 1px solid var(--diagram-border); border-radius: 8px; background: var(--diagram-surface); color: var(--diagram-text); padding: 6px 9px; font-size: .76rem; }
+.dashboard-graph-toolbar button ion-icon { font-size: 1rem; }
+.dashboard-zoom-level { min-width: 35px; text-align: center; font-variant-numeric: tabular-nums; }
+.dashboard-graph-viewport { position: relative; height: clamp(420px, 64vh, 760px); overflow: hidden; touch-action: none; user-select: none; cursor: grab; background-color: var(--ion-background-color); background-image: radial-gradient(var(--diagram-border) .7px, transparent .7px); background-size: 18px 18px; }
+.dashboard-graph-viewport.is-moving { cursor: grabbing; }
+.dashboard-graph-world { position: absolute; width: 1px; height: 1px; transform-origin: 0 0; }
+.dashboard-graph-edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.dashboard-graph-edges marker path { fill: var(--diagram-muted); }
+.dashboard-graph-edge > path { fill: none; stroke: var(--diagram-muted); stroke-width: 1.7; }
+.dashboard-graph-edge text { fill: var(--diagram-text); stroke: var(--ion-background-color); stroke-width: 5px; paint-order: stroke; font-size: 11px; font-weight: 600; }
+.dashboard-graph-node { position: absolute; display: flex; align-items: center; gap: 12px; width: 224px; height: 100px; padding: 12px 14px; border: 1px solid var(--diagram-border); border-left: 4px solid var(--component-output-color); border-radius: 12px; background: var(--diagram-surface); box-shadow: 0 3px 12px #0000000d; cursor: grab; box-sizing: border-box; }
+.dashboard-graph-node.node-sensor { border-left-color: var(--component-input-color); }
+.dashboard-graph-node .capability-component-icon { font-size: 1.5rem; }
+.dashboard-graph-node .dashboard-node-identity strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dashboard-graph-node .dashboard-node-description { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dashboard-graph-node.is-unresolved { border-style: dashed; }
+.dashboard-graph-node.is-selected { outline: 2px solid var(--ion-color-primary); outline-offset: 3px; }
+.dashboard-graph-node.is-muted { opacity: .4; }
+.dashboard-graph-edge.is-muted { opacity: .15; }
+.dashboard-graph-minimap { position: absolute; bottom: 12px; right: 12px; width: 140px; height: 88px; border: 1px solid var(--diagram-border); border-radius: 8px; background: var(--diagram-surface); opacity: .9; pointer-events: none; }
+.dashboard-graph-minimap rect { fill: var(--diagram-muted); opacity: .55; }
+.dashboard-graph-minimap rect.is-selected { fill: var(--ion-color-primary); opacity: 1; }
+.dashboard-graph-minimap .minimap-window { fill: none; stroke: var(--ion-color-primary); stroke-width: 8px; opacity: 1; }
+.dashboard-graph-help { margin: 0; padding: 12px 14px; border-top: 1px solid var(--diagram-border); }
+.dashboard-graph-empty { position: absolute; top: 45%; width: 100%; text-align: center; color: var(--diagram-muted); font-size: .85rem; }
+@media (max-width: 480px) {
+    .dashboard-view-switch { width: 100%; }
+    .dashboard-view-switch button { flex: 1; padding-inline: 10px; }
+    .dashboard-graph-toolbar { padding: 8px; }
+    .dashboard-graph-minimap { width: 100px; height: 64px; }
+    .dashboard-list-row { gap: 10px; padding: 12px; }
+}

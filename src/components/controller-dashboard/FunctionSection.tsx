@@ -13,7 +13,7 @@ interface Props {
     address: string; port: number; token: string; disabled: boolean;
 }
 interface Status { state: string; error: string; duration: number; values?: Record<string, unknown> }
-function FunctionDetails({ id, definition, changed, address, port, token, onClose }: {
+export function FunctionDetails({ id, definition, changed, address, port, token, onClose }: {
     id: string; definition: FunctionDefinitions[string]; changed: boolean;
     address: string; port: number; token: string; onClose: () => void;
 }) {
