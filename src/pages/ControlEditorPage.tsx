@@ -20,13 +20,14 @@ import InlineChannelEditor from '../components/control-editors/InlineChannelEdit
 import FixedValueKnob from '../components/control-editors/FixedValueKnob';
 import { validateTriggerRangeConfiguration } from '../config/trigger-validation';
 import { configuredThresholdSensors, validateThresholdConfigurations } from '../config/threshold-validation';
-import type { VirtualSensorDeclaration } from '../services/controller-api';
-import { VirtualSensorConfigurationStore } from '../services/virtual-sensor-configuration-store';
-import type { VirtualSensorConfiguration } from '../services/virtual-sensor-configuration-store';
+import type { SensorSourceDeclaration } from '../services/controller-api';
+import { SensorSourceConfigurationStore } from '../services/sensor-source-configuration-store';
+import type { SensorSourceConfiguration } from '../services/sensor-source-configuration-store';
 import { ResourceDraftStore, type ResourceDeclarations } from '../services/resource-draft-store';
+import { FunctionDraftStore, type FunctionDefinitions } from '../services/function-configuration';
 import '../theme/skins/default/styles/pages/ControlEditorPage.css';
 /** Data contract for route state. */
-interface RouteState { virtualDeclarations?: VirtualSensorDeclaration[]; resources?: ResourceDeclarations; virtualSensors?: VirtualSensorConfiguration; controller?: SavedController; capabilities?: ControllerCapability[]; capability?: ControllerCapability; policy?: ControlPolicy; channel?: CapabilityChannel }
+interface RouteState { functions?: FunctionDefinitions; sensorDeclarations?: SensorSourceDeclaration[]; resources?: ResourceDeclarations; sensorSources?: SensorSourceConfiguration; controller?: SavedController; capabilities?: ControllerCapability[]; capability?: ControllerCapability; policy?: ControlPolicy; channel?: CapabilityChannel }
 const palette = ['#d1d5db', '#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7', '#06b6d4', '#f97316'];
 const BINARY_AXIS: CurveAxis = { label: 'Output state', min: 0, max: 1, ticks: [0, 1], formatTick: value => value >= 0.5 ? 'ON' : 'OFF' };
 const X_AXIS: CurveAxis = { label: 'Time of day', min: 0, max: 24, unit: 'hours', ticks: [0, 3, 6, 9, 12, 15, 18, 21, 24], formatTick: v => `${String(v === 24 ? 0 : v).padStart(2, '0')}:00` };
@@ -83,7 +84,7 @@ const ControlEditorPage: React.FC = () => {
         return getActuatorExecutionState(controller.address, controller.httpPort, session.sessionToken, capabilityId, channelId);
     };
     const availableCapabilities = route?.capabilities ?? (route?.capability ? [route.capability] : []);
-    const thresholdSensors = configuredThresholdSensors(ControlConfigurationStore.load(), availableCapabilities, route?.virtualDeclarations ?? [], { ...route?.virtualSensors, ...(controller ? VirtualSensorConfigurationStore.getAll(controller.deviceId) : {}) }, (controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {});
+    const thresholdSensors = configuredThresholdSensors(ControlConfigurationStore.load(), availableCapabilities, route?.sensorDeclarations ?? [], { ...route?.sensorSources, ...(controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {}) }, (controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {}, (controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {});
     const parent = availableCapabilities.find(c => c.id === capabilityId);
     const channelId = search.get('channel');
     const selectedChannel = route?.channel ?? parent?.channels.find(c => c.id === channelId);

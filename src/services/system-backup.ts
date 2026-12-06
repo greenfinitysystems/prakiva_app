@@ -1,4 +1,6 @@
+import { UserComponentDraftStore } from './user-component-configuration';
 import { ResourceDraftStore } from './resource-draft-store';
+import { FunctionDraftStore } from './function-configuration';
 /**
  * PRAKIVA — system-backup
  * Handle backup and restore data for the application/controller configuration.
@@ -6,10 +8,10 @@ import { ResourceDraftStore } from './resource-draft-store';
 import { RemoteActuatorConfigurationStore } from './remote-actuator-configuration-store';
 /** PRAKIVA V1 portable system backup. No drafts, credentials, or session tokens. */
 import type { SavedController } from '../models/saved-controller';
-import { getControllerCapabilities, getControllerConfiguration, setControllerConfiguration } from './controller-api';
+import { controllerRequest, getControllerCapabilities, getControllerConfiguration, setControllerConfiguration } from './controller-api';
 import { ControllerSynchronizationStore } from './controller-synchronization-store';
 import { ControlConfigurationStore, isControlConfigurationDocument } from './control-configuration-store';
-import { VirtualSensorConfigurationStore } from './virtual-sensor-configuration-store';
+import { SensorSourceConfigurationStore } from './sensor-source-configuration-store';
 import { markConfigurationSynchronized } from './configuration-apply';
 
 const MAGIC = new TextEncoder().encode('PRAKIVA1');
@@ -131,6 +133,15 @@ export async function restoreSystemBackup(controller: SavedController, token: st
     if (!isControlConfigurationDocument(backup.configuration.app_configuration)) {
         throw new Error('Backup contains no valid app configuration.');
     }
+    // Prepare migrations without writing; compare read-back with the reviewed canonical payload.
+    let restoreConfiguration = backup.configuration;
+    if (capabilities.operations.prepare_configuration) {
+        const prepared = await controllerRequest(controller.address, controller.httpPort, 'prepare_configuration', { session_token: token, configuration: backup.configuration });
+        if (!record(prepared.data.configuration)) throw new Error('Invalid prepared backup configuration.');
+        restoreConfiguration = prepared.data.configuration;
+    }
+    const restoredAppDocument = restoreConfiguration.app_configuration;
+    if (!isControlConfigurationDocument(restoredAppDocument)) throw new Error('Prepared backup contains an invalid app configuration.');
     // Read-back compares configuration payloads, not controller-generated save timestamps.
     const canonical = (value: unknown): string => JSON.stringify(value, (_key, item: unknown) => record(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
     /** Equal using a, b. */
@@ -138,9 +149,9 @@ export async function restoreSystemBackup(controller: SavedController, token: st
     let attempted = false;
     try {
         attempted = true;
-        await setControllerConfiguration(controller.address, controller.httpPort, token, backup.configuration);
+        await setControllerConfiguration(controller.address, controller.httpPort, token, restoreConfiguration);
         const after = await getControllerConfiguration(controller.address, controller.httpPort, token);
-        if (!after.configuration_exists || !equal(after.configuration, backup.configuration)) {
+        if (!after.configuration_exists || !equal(after.configuration, restoreConfiguration)) {
             throw new Error('Controller read-back did not match the restored configuration.');
         }
         // Controller write and read-back succeeded. Local synchronization happens below,
@@ -160,10 +171,12 @@ export async function restoreSystemBackup(controller: SavedController, token: st
     // A local storage/UI failure must not trigger a controller rollback after a verified write.
     // Report the partial outcome explicitly so the operator can reconnect and resynchronize.
     try {
-        ControlConfigurationStore.replaceWithControllerDocument(backup.configuration.app_configuration);
+        ControlConfigurationStore.replaceWithControllerDocument(restoredAppDocument);
         ResourceDraftStore.clear(controller.deviceId);
-        VirtualSensorConfigurationStore.replaceFromController(controller.deviceId, backup.configuration.virtual_sensors);
-        RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, backup.configuration.remote_actuators);
+        FunctionDraftStore.clear(controller.deviceId);
+        UserComponentDraftStore.clear(controller.deviceId);
+        SensorSourceConfigurationStore.replaceFromController(controller.deviceId, restoreConfiguration.sensor_sources);
+        RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, restoreConfiguration.remote_actuators);
         const snapshot = await ControllerSynchronizationStore.load(controller.deviceId);
         if (snapshot) {
             const current = await getControllerConfiguration(controller.address, controller.httpPort, token);

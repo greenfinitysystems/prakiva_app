@@ -21,7 +21,6 @@ export interface SensorHistoryChartProps {
     max?: number;
     instrumentStatus?: string;
     onCalibrate?: () => void;
-    onParameters?: () => void;
 }
 
 const WIDTH = 760;
@@ -50,7 +49,7 @@ const formatTime = (timestamp: number) => new Date(timestamp * 1000).toLocaleTim
 
 /** Render sensor history chart using the supplied properties and local state. */
 const SensorHistoryChart: React.FC<SensorHistoryChartProps> = ({
-    title, unit = '', points, loading = false, error, min, max, onCalibrate, onParameters,
+    title, unit = '', points, loading = false, error, min, max, onCalibrate,
 }) => {
     const [range, setRange] = useState<HistoryRange>('all');
     const visiblePoints = useMemo(() => {
@@ -151,7 +150,7 @@ const SensorHistoryChart: React.FC<SensorHistoryChartProps> = ({
     <IonCard className="sensor-controls-card sensor-fastened-panel sensor-fastened-panel-two">
         <PanelFasteners sidesOnly />
         <IonCardContent>
-            <SensorHistoryControls range={range} onRangeChange={setRange} onCalibrate={onCalibrate} onParameters={onParameters} />
+            <SensorHistoryControls range={range} onRangeChange={setRange} onCalibrate={onCalibrate} />
         </IonCardContent>
     </IonCard>
     </>;

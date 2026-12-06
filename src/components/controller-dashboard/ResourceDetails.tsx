@@ -12,10 +12,7 @@ interface Props {
     declaration?: Record<string, unknown>;
     invokeSupported: boolean;
     disabled: boolean;
-    canEdit: boolean;
     onClose: () => void;
-    onEdit: () => void;
-    onDelete: () => void;
 }
 const asRecord = (value: unknown): Record<string, unknown> => isRecord(value) ? value : {};
 const displayValue = (value: unknown): string => value === null || value === undefined ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -33,7 +30,7 @@ function status(entry: ResourceEntry): { label: string; color: string } {
     if (runtime.state === 'AVAILABLE' && runtime.valid === true) return { label: 'Available', color: 'success' };
     return { label: String(runtime.state ?? 'Unknown').replace(/_/g, ' '), color: runtime.state === 'NOT_STARTED' ? 'medium' : 'danger' };
 }
-const ResourceDetails: React.FC<Props> = ({ id, address, port, token, savedDeclaration, declaration, invokeSupported, disabled, canEdit, onClose, onEdit, onDelete }) => {
+const ResourceDetails: React.FC<Props> = ({ id, address, port, token, savedDeclaration, declaration, invokeSupported, disabled, onClose }) => {
     const [detail, setDetail] = useState<ResourceEntry | null>(null);
     const [revision, setRevision] = useState(0);
     const [busy, setBusy] = useState(!!savedDeclaration);
@@ -77,7 +74,7 @@ const ResourceDetails: React.FC<Props> = ({ id, address, port, token, savedDecla
         }
     };
     const direction = detail?.direction ?? declaration?.direction ?? savedDeclaration?.direction;
-    return <IonModal isOpen onDidDismiss={onClose}>
+    return <IonModal className="settings-page" isOpen onDidDismiss={onClose}>
         <IonHeader><IonToolbar><IonTitle>Resource details</IonTitle><IonButtons slot="end"><IonButton onClick={onClose}>Close</IonButton></IonButtons></IonToolbar></IonHeader>
         <IonContent className="ion-padding resource-details-content">
             <h2 style={{ overflowWrap: 'anywhere' }}>{id}</h2>
@@ -87,7 +84,6 @@ const ResourceDetails: React.FC<Props> = ({ id, address, port, token, savedDecla
             </> : <p>Local resource. Apply Configuration and reboot to activate it.</p>}
             {busy && <p role="status"><IonSpinner/> Loading resource status…</p>}
             {error && <IonText color="danger"><p role="alert">{error}</p></IonText>}
-            {canEdit && declaration && <><IonButton disabled={submitting} onClick={onEdit}>Edit</IonButton><IonButton disabled={submitting} color="danger" onClick={onDelete}>Delete</IonButton></>}
             {detail && <>
                 <h3>Runtime</h3><IonText color={status(detail).color}><p>{status(detail).label}</p></IonText>
                 {detail.registered && !detail.persisted && <IonText color="warning"><p>Pending removal after reboot.</p></IonText>}

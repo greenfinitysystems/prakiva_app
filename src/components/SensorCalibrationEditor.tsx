@@ -3,7 +3,10 @@
  * Reusable UI or supporting logic for sensor calibration editor.
  */
 import { useEffect, useRef, useState } from 'react';
-import { IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonSpinner, IonText, IonTitle, IonToolbar } from '@ionic/react';
+import { IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonTitle, IonToolbar } from '@ionic/react';
+import { pulseOutline, optionsOutline, listOutline } from 'ionicons/icons';
+import { SettingsHero, SettingsSection, SettingsSummary, SettingsNotice } from './settings/SettingsLayout';
+import '../theme/skins/default/styles/pages/SensorDetailPage.css';
 import type { CalibrationPoint, SensorCalibration } from '../services/sensor-calibration';
 import { clearSensorCalibration, getSensorCalibration, setSensorCalibration } from '../services/sensor-calibration';
 
@@ -117,18 +120,22 @@ export default function SensorCalibrationEditor(props: Props) {
         setDraft(current => current.filter((_, i) => i !== index));
         dirtyRef.current = true; dirtyRef.current = true; setDirty(true); setNotice('Point removed locally. Save to update the controller.');
     };
-    return <IonModal isOpen={isOpen} onDidDismiss={onDismiss}>
+    return <IonModal className="sensor-settings-modal settings-page" isOpen={isOpen} onDidDismiss={onDismiss}>
         <IonHeader><IonToolbar>
             <IonTitle>{title} · Calibration</IonTitle>
             <IonButtons slot="end"><IonButton onClick={onDismiss}>Close</IonButton></IonButtons>
         </IonToolbar></IonHeader>
-        <IonContent className="ion-padding">
-            {!calibration && !error && <IonSpinner />}
-            {error && <IonText color="danger"><p>{error}</p></IonText>}
-            {notice && <IonText color="success"><p>{notice}</p></IonText>}
+        <IonContent className="settings-content"><div className="settings-shell">
+            <SettingsHero controller={title} title="Sensor calibration" description="Compare live readings with a trusted reference and build a precise correction." icon={pulseOutline}/>
+            {!calibration && !error && <SettingsNotice loading>Loading calibration...</SettingsNotice>}
+            {error && <SettingsNotice tone="error">{error}</SettingsNotice>}
+            {notice && <SettingsNotice tone="success">{notice}</SettingsNotice>}
             {calibration && <>
-                <p><strong>Raw reading:</strong> {fmt(calibration.rawValue)} {unit}</p>
-                <p><strong>Calibrated reading:</strong> {fmt(calibration.calibratedValue)} {unit}</p>
+                <SettingsSummary items={[
+                    { label: 'Raw measurement', value: `${fmt(calibration.rawValue)} ${unit}` },
+                    { label: 'Corrected measurement', value: `${fmt(calibration.calibratedValue)} ${unit}` },
+                ]}/>
+                <SettingsSection title="Capture a reference" description="Enter the known measurement while the sensor is stable." icon={optionsOutline}>
                 <IonNote>Sensor range: {calibration.minimum} to {calibration.maximum} {unit}. The two endpoints have fixed zero correction.</IonNote>
                 <IonItem>
                     <IonInput label="Reference value" labelPlacement="stacked" type="number"
@@ -138,6 +145,8 @@ export default function SensorCalibrationEditor(props: Props) {
                 <IonButton expand="block" fill="outline" disabled={busy || calibration.rawValue === undefined} onClick={capture}>
                     Capture current raw reading
                 </IonButton>
+                </SettingsSection>
+                <SettingsSection title="Correction points" description="Review the measurements that define this sensor?s correction." icon={listOutline} collapsible initialOpen meta={`${draft.length} points`}>
                 <IonList>
                     <IonItem><IonLabel><strong>Calibration points ({draft.length})</strong></IonLabel></IonItem>
                     {draft.map((point, index) => <IonItem key={`${point.raw}-${index}`}>
@@ -146,14 +155,17 @@ export default function SensorCalibrationEditor(props: Props) {
                     </IonItem>)}
                 </IonList>
                 {draft.length === 0 && <IonNote>No calibration points. Measurements use the identity correction.</IonNote>}
+                </SettingsSection>
+                <div className="sensor-calibration-actions">
                 <IonButton expand="block" disabled={busy || !dirty} onClick={() => void save()}>
                     {busy ? 'Saving…' : 'Save Calibration'}
                 </IonButton>
                 <IonButton expand="block" fill="outline" color="danger" disabled={busy || (!calibration.calibrated && !dirty)} onClick={() => void clear()}>
                     Clear Calibration
                 </IonButton>
-                {dirty && <IonNote>Unsaved changes will be discarded if you close this screen.</IonNote>}
+                </div>
+                {dirty && <SettingsNotice tone="warning">Your reference points have local changes. Save Calibration sends them directly to the controller.</SettingsNotice>}
             </>}
-        </IonContent>
+        </div></IonContent>
     </IonModal>;
 }

@@ -11,3 +11,22 @@
     font-size: .82rem;
     line-height: 1.45;
 }
+
+.sensor-settings-modal {
+    --width: 820px;
+    --max-width: 96vw;
+    --height: 90%;
+    --max-height: 90dvh;
+}
+.sensor-detail-page .sensor-instrument-enclosure { width: 100%; min-width: 0; }
+.sensor-settings-modal .settings-shell { padding: 20px 16px 32px; }
+.sensor-settings-modal .settings-section ion-list { margin: 0; border-radius: 12px; overflow: hidden; }
+.sensor-settings-modal .settings-section ion-item { --padding-start: 12px; --inner-padding-end: 12px; --min-height: 74px; }
+.sensor-settings-modal .settings-section ion-input,
+.sensor-settings-modal .settings-section ion-select { width: 100%; min-width: 0; max-width: 100%; }
+.sensor-settings-modal .settings-section ion-note { display: block; line-height: 1.6; margin-bottom: 12px; }
+.sensor-calibration-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 20px; }
+@media (max-width: 480px) {
+    .sensor-calibration-actions { grid-template-columns: 1fr; }
+    .sensor-settings-modal .settings-shell { padding-inline: 12px; }
+}

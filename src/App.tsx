@@ -23,6 +23,7 @@ import ControllerReset from './pages/ControllerReset';
 import ControllerDashboard from './pages/ControllerDashboard';
 import ControlEditorPage from './pages/ControlEditorPage';
 import ControlsConfigurationPage from './pages/ControlsConfigurationPage';
+import ResourcesPage from './pages/ResourcesPage';
 import SensorDetailPage from './pages/SensorDetailPage';
 import ControllerNetworkAlerts from './pages/ControllerNetworkAlerts';
 import ControllerDiagnostics from './pages/ControllerDiagnostics';
@@ -93,6 +94,8 @@ const App: React.FC = () => {
                     <Route path="/controller-dashboard" element={<ControllerDashboard />} />
                     <Route path="/system-timing" element={<SystemTimingPage />} />
                     <Route path="/controls-configuration" element={<ControlsConfigurationPage />} />
+                    <Route path="/resources" element={<ResourcesPage />} />
+                    <Route path="/functions" element={<ResourcesPage />} />
                     <Route path="/control-editor/:capabilityId" element={<ControlEditorPage />} />
                     <Route path="/control-editor/:capabilityId/:policy" element={<ControlEditorPage />} />
                     <Route path="/sensor-detail/:capabilityId/:channelId" element={<SensorDetailPage />} />

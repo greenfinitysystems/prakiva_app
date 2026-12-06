@@ -23,11 +23,11 @@ const RemoteActuatorEditor: React.FC<Props> = ({ isOpen, initial, resources, oth
         }
         onSave({ resource_id: resourceId });
     };
-    return <IonModal isOpen={isOpen} onDidDismiss={onDismiss}>
-        <IonHeader><IonToolbar><IonTitle>Remote Actuator Binding</IonTitle><IonButtons slot="end"><IonButton onClick={onDismiss}>Close</IonButton></IonButtons></IonToolbar></IonHeader>
-        <IonContent className="ion-padding">
-            <IonText color="medium"><p>Select an OUT resource with a numeric command field. Manage its transport in the dashboard Resources section. Apply Configuration and reboot to activate the binding.</p></IonText>
-            {!eligible.length && <IonText><p>No eligible OUT resources. Add a resource with a command field in the dashboard first.</p></IonText>}
+    return <IonModal className="resource-editor-modal settings-page" isOpen={isOpen} onDidDismiss={onDismiss}>
+        <IonHeader><IonToolbar><IonTitle>Actuator endpoint</IonTitle><IonButtons slot="end"><IonButton onClick={onDismiss}>Cancel</IonButton></IonButtons></IonToolbar></IonHeader>
+        <IonContent className="ion-padding resource-editor">
+            <IonText color="medium"><p>Select an OUT resource with a numeric command field. Manage its transport under Settings &gt; Resources. Accept Changes updates Controls; Save there, then Apply Configuration and reboot separately to activate the binding.</p></IonText>
+            {!eligible.length && <IonText><p>No eligible OUT resources. Add an OUT endpoint with a command field under Settings &gt; Resources first.</p></IonText>}
             <IonItem><IonLabel position="stacked">Resource</IonLabel><IonSelect value={resourceId} onIonChange={e => { setResourceId(String(e.detail.value ?? '')); setError(''); }}>
                 <IonSelectOption value="">Not bound</IonSelectOption>
                 {resourceId && !eligible.some(([id]) => id === resourceId) && <IonSelectOption value={resourceId} disabled>{resourceId} (unavailable)</IonSelectOption>}
@@ -35,7 +35,7 @@ const RemoteActuatorEditor: React.FC<Props> = ({ isOpen, initial, resources, oth
             </IonSelect></IonItem>
             {error && <IonText color="danger"><p>{error}</p></IonText>}
         </IonContent>
-        <IonFooter><IonToolbar><IonButtons slot="end"><IonButton onClick={save}>Save locally</IonButton></IonButtons></IonToolbar></IonFooter>
+        <IonFooter><IonToolbar><IonButtons slot="end"><IonButton onClick={save}>Accept Changes</IonButton></IonButtons></IonToolbar></IonFooter>
     </IonModal>;
 };
 export default RemoteActuatorEditor;

@@ -13,6 +13,10 @@ function read(deviceId: string): Record<string, RemoteActuatorDraft> {
 export class RemoteActuatorConfigurationStore {
     static getAll(deviceId: string) { return read(deviceId); }
     static getEntry(deviceId: string, componentId: string) { return read(deviceId)[componentId] ?? null; }
+    static removeEntry(id: string, componentId: string): void {
+        const entries = this.getAll(id); delete entries[componentId];
+        localStorage.setItem(keyFor(id), JSON.stringify(entries));
+    }
     static setEntry(deviceId: string, componentId: string, entry: RemoteActuatorDraft) {
         localStorage.setItem(keyFor(deviceId), JSON.stringify({ ...read(deviceId), [componentId]: { resource_id: entry.resource_id } }));
     }

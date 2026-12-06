@@ -30,6 +30,7 @@ export interface ControllerCapability {
     kind: CapabilityKind;
     channels: CapabilityChannel[];
     icon?: string;
+    user_defined?: boolean;
 }
 
 /** Channel policy key using capabilityId, channelId. */
@@ -39,7 +40,7 @@ export const channelPolicyKey = (capabilityId: string, channelId: string) => `${
 export function isControllerCapability(value: unknown): value is ControllerCapability {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     const item = value as Record<string, unknown>;
-    if (typeof item.id !== 'string' || typeof item.name !== 'string' ||
+    if (typeof item.id !== 'string' || typeof item.name !== 'string' || (item.user_defined !== undefined && typeof item.user_defined !== 'boolean') ||
         (item.kind !== 'actuator' && item.kind !== 'sensor') || (item.icon !== undefined && typeof item.icon !== 'string') ||
         !Array.isArray(item.channels)) return false;
     return item.channels.every((raw: unknown) => {

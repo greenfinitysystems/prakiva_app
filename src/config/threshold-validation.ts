@@ -4,17 +4,18 @@
  */
 
 import type { ControllerCapability } from './controller-capabilities';
-import type { VirtualSensorDeclaration } from '../services/controller-api';
-import type { VirtualSensorConfiguration } from '../services/virtual-sensor-configuration-store';
+import type { SensorSourceDeclaration } from '../services/controller-api';
+import type { SensorSourceConfiguration } from '../services/sensor-source-configuration-store';
 import type { ControlConfigurationDocument } from '../services/control-configuration-store';
 import type { ResourceDeclarations } from '../services/resource-draft-store';
 import { sensorBindingValid } from '../services/resource-bindings';
+import type { FunctionDefinitions } from '../services/function-configuration';
 
 /** Configuration eligibility, independent of live measurement validity. */
-export function configuredThresholdSensors(document: ControlConfigurationDocument, capabilities: ControllerCapability[], declarations: VirtualSensorDeclaration[], virtualSensors: VirtualSensorConfiguration, resources: ResourceDeclarations): ControllerCapability[] {
+export function configuredThresholdSensors(document: ControlConfigurationDocument, capabilities: ControllerCapability[], declarations: SensorSourceDeclaration[], sensorSources: SensorSourceConfiguration, resources: ResourceDeclarations, functions: FunctionDefinitions = {}): ControllerCapability[] {
     return capabilities.filter(c => c.kind === 'sensor').flatMap(c => {
         const declaration = declarations.find(d => d.capability_id === c.id);
-        if (declaration?.resource_binding === 'in' && !sensorBindingValid(virtualSensors[declaration.component_id], resources)) return [];
+        if (declaration?.resource_binding === 'in' && !sensorBindingValid(sensorSources[declaration.component_id] ?? declaration.default_source, resources, functions, declarations.flatMap(d => d.default_source ? [{ id: d.default_source.resource_id, kind: 'local' as const, returns: { value: 'float' } }] : []))) return [];
         const channels = c.channels.filter(ch => {
             const widget = document.controls[c.id]?.sensorWidgets?.[ch.id];
             return widget !== undefined && widget !== 'none';

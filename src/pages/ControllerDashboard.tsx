@@ -1,9 +1,11 @@
 import { ResourceDraftStore } from '../services/resource-draft-store';
+import { UserComponentDraftStore } from '../services/user-component-configuration';
+import { FunctionDraftStore, parseFunctions } from '../services/function-configuration';
 /**
  * PRAKIVA — ControllerDashboard
  * Page-level presentation and interaction for controller dashboard.
  */
-import type { RemoteActuatorDeclaration, VirtualSensorDeclaration } from '../services/controller-api';
+import type { RemoteActuatorDeclaration, SensorSourceDeclaration } from '../services/controller-api';
 import { actuatorBindingValid, resourceDeclarations, sensorBindingValid } from '../services/resource-bindings';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -20,7 +22,7 @@ import { applyAppConfigurationToController } from '../services/controller-config
 import { ControllerSynchronizationStore } from '../services/controller-synchronization-store';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import { RemoteActuatorConfigurationStore, parseRemoteActuators } from '../services/remote-actuator-configuration-store';
-import { VirtualSensorConfigurationStore, parseVirtualSensors } from '../services/virtual-sensor-configuration-store';
+import { SensorSourceConfigurationStore, parseSensorSources } from '../services/sensor-source-configuration-store';
 import { ControlConfigurationStore, isControlConfigurationDocument, setControllerCapabilities } from '../services/control-configuration-store';
 import {
     getConfigurationSyncStatus, getControllerSyncRecord,
@@ -31,6 +33,7 @@ import {
 import { type ControlPolicy, type ControllerCapability, type SensorWidgetType, channelPolicyKey } from '../config/controller-capabilities';
 import ActuatorTile from '../components/controller-dashboard/ActuatorTile';
 import ResourceSection from '../components/controller-dashboard/ResourceSection';
+import FunctionSection from '../components/controller-dashboard/FunctionSection';
 import SensorTile from '../components/controller-dashboard/SensorTile';
 import ControllerClock from '../components/controller-dashboard/ControllerClock';
 import ControllerMenu from '../components/controller-dashboard/ControllerMenu';
@@ -58,10 +61,10 @@ const ControllerDashboard: React.FC = () => {
         () => (location.state as DashboardState | null)?.controller,
         [location.state],
     );
-    const [resourceCaps, setResourceCaps] = useState<{max_instances:number; supported_protocols:string[]} | null>(null);
     const [resourceRevision, setResourceRevision] = useState(0);
     const [resourceInvokeSupported,setResourceInvokeSupported]=useState(false);
     const [resourcesSupported, setResourcesSupported] = useState(false);
+    const [functionsSupported, setFunctionsSupported] = useState(false);
     const [passwordChangeSupported, setPasswordChangeSupported] = useState(false);
     const [checking, setChecking] = useState(true);
     const [error, setError] = useState('');
@@ -69,10 +72,11 @@ const ControllerDashboard: React.FC = () => {
     const [loggingOut, setLoggingOut] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [policies, setPolicies] = useState<PolicyMap>({});
+    const [configurationRebootRequired, setConfigurationRebootRequired] = useState(false);
     const [savedConfiguration, setSavedConfiguration] = useState<Record<string, unknown>>({});
     const [remoteDeclarations, setRemoteDeclarations] = useState<RemoteActuatorDeclaration[]>([]);
     const [sensorWidgets, setSensorWidgets] = useState<Record<string, SensorWidgetType>>({});
-    const [virtualDeclarations, setVirtualDeclarations] = useState<VirtualSensorDeclaration[]>([]);
+    const [sensorDeclarations, setVirtualDeclarations] = useState<SensorSourceDeclaration[]>([]);
     const [labels, setLabels] = useState<LabelMap>({});
     const [capabilities, setCapabilities] = useState<ControllerCapability[]>([]);
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -195,7 +199,7 @@ const ControllerDashboard: React.FC = () => {
         setApplyRecord(markConfigurationApplying(controller.deviceId));
         try {
             const result = await applyAppConfigurationToController(controller, sessionToken, document);
-            setSavedConfiguration(result.configuration);
+            setSavedConfiguration(result.configuration); setConfigurationRebootRequired(result.rebootRequired);
             const configurationUpdatedAt = new Date(result.configurationTimestamp * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
             setResourceRevision(v=>v+1);
             setApplyRecord(markConfigurationApplied(controller.deviceId, configurationUpdatedAt));
@@ -208,11 +212,12 @@ const ControllerDashboard: React.FC = () => {
                         storage: 'littlefs',
                         configuration_exists: true,
                         configuration_timestamp: result.configurationTimestamp,
+                        reboot_required: result.rebootRequired,
                         configuration: result.configuration,
                     },
                 });
             }
-            setApplyResultMessage('Your settings have been saved to your controller. Resource and remote binding changes take effect after reboot.');
+            setApplyResultMessage(result.rebootRequired ? 'Your settings have been saved and verified. Component or endpoint topology changes require a separate reboot from Maintenance. The remaining active topology continues until reboot; retiring actuator destinations attempt their configured safe commands.' : 'Your settings have been saved, verified and applied. Sensor sources, functions and policies are active.');
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Unknown error';
             setApplyRecord(markConfigurationApplyFailed(controller.deviceId, message));
@@ -235,11 +240,13 @@ const ControllerDashboard: React.FC = () => {
                 throw new Error('The controller does not have a readable saved settings document.');
             }
             ResourceDraftStore.clear(controller.deviceId);
+            FunctionDraftStore.clear(controller.deviceId);
+            UserComponentDraftStore.clear(controller.deviceId);
             setResourceRevision(v=>v+1);
             replaceLocalFromController(remoteDocument);
-            VirtualSensorConfigurationStore.replaceFromController(
+            SensorSourceConfigurationStore.replaceFromController(
                 controller.deviceId,
-                snapshot.configuration.configuration?.virtual_sensors,
+                snapshot.configuration.configuration?.sensor_sources,
             );
             RemoteActuatorConfigurationStore.replaceFromController(
                 controller.deviceId,
@@ -284,7 +291,7 @@ const ControllerDashboard: React.FC = () => {
         /** Load. */
         const load = async () => {
             if (!controller) { navigate('/home', { replace: true }); return; }
-            setChecking(true); setError(''); setResourcesSupported(false);
+            setChecking(true); setError(''); setResourcesSupported(false); setFunctionsSupported(false);
             try {
                 const session = await ControllerSessionStore.load(controller.deviceId);
                 if (!session) { navigate('/controller-login', { replace: true, state: { controller } }); return; }
@@ -304,12 +311,12 @@ const ControllerDashboard: React.FC = () => {
                     setCapabilities(snapshot.capabilities.capabilities);
                     setPasswordChangeSupported(snapshot.capabilities.operations?.change_owner_password === true);
                     setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);
+                    setFunctionsSupported(snapshot.capabilities.operations?.get_functions === true && snapshot.capabilities.function_capabilities !== undefined);
                     setResourceInvokeSupported(snapshot.capabilities.operations?.invoke_resource === true);
-                    const rc = snapshot.capabilities.user_resource_capabilities as {max_instances:number; supported_protocols:string[]} | undefined;
-                    setResourceCaps(rc && Number.isInteger(rc.max_instances) && Array.isArray(rc.supported_protocols) ? rc : null);
-                    setVirtualDeclarations(snapshot.capabilities.virtual_sensors ?? []);
+                    setVirtualDeclarations(snapshot.capabilities.sensor_sources ?? []);
                     setRemoteDeclarations(snapshot.capabilities.remote_actuators ?? []);
                     setSavedConfiguration(snapshot.configuration.configuration ?? {});
+                    setConfigurationRebootRequired(snapshot.configuration.reboot_required === true);
                     const exists = snapshot.configuration.configuration_exists;
                     const unixTimestamp = snapshot.configuration.configuration_timestamp;
                     const timestamp = exists && typeof unixTimestamp === 'number' && unixTimestamp > 0
@@ -344,8 +351,9 @@ const ControllerDashboard: React.FC = () => {
     // Dashboard visibility is based on committed configuration, not a default
     // inferred from the firmware's list of supported options.
     const resources = controller ? (ResourceDraftStore.get(controller.deviceId) ?? resourceDeclarations(savedConfiguration.user_resources)) : {};
+    const functions = controller ? (FunctionDraftStore.get(controller.deviceId) ?? parseFunctions(savedConfiguration.functions)) : {};
     const remoteBindings = { ...parseRemoteActuators(savedConfiguration.remote_actuators), ...(controller ? RemoteActuatorConfigurationStore.getAll(controller.deviceId) : {}) };
-    const virtualSensors = { ...parseVirtualSensors(savedConfiguration.virtual_sensors), ...(controller ? VirtualSensorConfigurationStore.getAll(controller.deviceId) : {}) };
+    const sensorSources = { ...parseSensorSources(savedConfiguration.sensor_sources), ...(controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {}) };
     const actuators = capabilities.filter(item =>
         item.kind === 'actuator' && item.channels.some(channel => {
             const key = channelPolicyKey(item.id, channel.id);
@@ -360,8 +368,8 @@ const ControllerDashboard: React.FC = () => {
         item.kind === 'sensor' && item.channels.some(channel => {
             if (!sensorWidgets[sensorChannelKey(item.id, channel.id)] ||
                 sensorWidgets[sensorChannelKey(item.id, channel.id)] === 'none') return false;
-            const declaration = virtualDeclarations.find(d => d.capability_id === item.id);
-            return declaration?.resource_binding !== 'in' || sensorBindingValid(virtualSensors[declaration.component_id], resources);
+            const declaration = sensorDeclarations.find(d => d.capability_id === item.id);
+            return declaration?.resource_binding !== 'in' || sensorBindingValid(sensorSources[declaration.component_id] ?? declaration.default_source, resources, functions, sensorDeclarations.flatMap(d => d.default_source ? [{ id: d.default_source.resource_id, kind: 'local' as const, returns: { value: 'float' } }] : []));
         })
     );
 
@@ -383,7 +391,7 @@ const ControllerDashboard: React.FC = () => {
 
     /** Open policy using capability. */
     const openPolicy = (capability: ControllerCapability) => {
-        navigate(`/control-editor/${encodeURIComponent(capability.id)}`, { state: { controller, capability: { ...capability, name: displayName(capability) }, capabilities, virtualDeclarations, resources, virtualSensors } });
+        navigate(`/control-editor/${encodeURIComponent(capability.id)}`, { state: { controller, capability: { ...capability, name: displayName(capability) }, capabilities, sensorDeclarations, resources, sensorSources, functions } });
     };
 
     /** Display name using capability. */
@@ -414,6 +422,7 @@ const ControllerDashboard: React.FC = () => {
                 requestLeave(() => navigate('/controls-configuration', { state: { controller } }));
             }}
             onSystemTiming={() => { setMenuOpen(false); requestLeave(() => navigate('/system-timing', { state: { controller } })); }}
+            onResources={resourcesSupported || functionsSupported ? () => { setMenuOpen(false); requestLeave(() => navigate('/resources', { state: { controller } })); } : undefined}
             onWifi={() => {
                 setMenuOpen(false);
                 requestLeave(() => navigate('/wifi-configuration', { state: { controller } }));
@@ -439,6 +448,7 @@ const ControllerDashboard: React.FC = () => {
             }}
         />
         <IonContent className="prakiva-home ion-padding capability-dashboard">
+            {configurationRebootRequired && <IonText color="primary"><p role="status">Saved component or endpoint changes are pending. Reboot from Maintenance to activate them; the remaining active topology is still running. Retiring actuator destinations attempt their safe commands.</p></IonText>}
             {error && <IonText color="danger"><p>{error}</p></IonText>}
             {saveError && <IonText color="danger"><p>{saveError}</p></IonText>}
 
@@ -481,7 +491,8 @@ const ControllerDashboard: React.FC = () => {
                     }))}
                 </IonRow>
             </IonGrid>
-            {resourcesSupported && !checking && sessionToken && <ResourceSection savedResources={savedConfiguration.user_resources} invokeSupported={resourceInvokeSupported} key={`${controller.deviceId}:${sessionToken}`} address={controller.address} port={controller.httpPort} token={sessionToken} deviceId={controller.deviceId} limits={resourceCaps} sensors={capabilities.filter(c=>c.kind==='sensor').map(c=>({component_id:virtualDeclarations.find(d=>d.capability_id===c.id)?.component_id ?? `${c.id}_sensor_driver`,label:c.name}))} revisionKey={resourceRevision} disabled={applyBusy} onPending={()=>setApplyRecord(markLocalConfigurationPending(controller.deviceId))} />}
+            {resourcesSupported && !checking && sessionToken && <ResourceSection savedResources={savedConfiguration.user_resources} invokeSupported={resourceInvokeSupported} key={`${controller.deviceId}:${sessionToken}`} address={controller.address} port={controller.httpPort} token={sessionToken} deviceId={controller.deviceId} revisionKey={resourceRevision} disabled={applyBusy} />}
+            {functionsSupported && !checking && sessionToken && <FunctionSection definitions={functions} saved={parseFunctions(savedConfiguration.functions)} address={controller.address} port={controller.httpPort} token={sessionToken} disabled={applyBusy}/>}
             {checking && <div className="dashboard-status dashboard-status-footer"><IonText color="medium">Checking controller session…</IonText></div>}
         </IonContent>
 

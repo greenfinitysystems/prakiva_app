@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonText, IonTitle, IonToolbar } from '@ionic/react';
-import { arrowBack, settingsOutline } from 'ionicons/icons';
+import { arrowBack, settingsOutline, pulseOutline, informationCircleOutline } from 'ionicons/icons';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import type { ControllerCapability, CapabilityChannel, SensorWidgetType } from '../config/controller-capabilities';
@@ -16,6 +16,7 @@ import SensorWidgetRenderer from '../components/sensor-widgets/SensorWidgetRende
 import SensorHistoryChart from '../components/sensor-widgets/SensorHistoryChart';
 import SensorCalibrationEditor from '../components/SensorCalibrationEditor';
 import { getSensorCalibration } from '../services/sensor-calibration';
+import { SettingsHero, SettingsSection, SettingsRows, SettingsNotice, SettingsSummary } from '../components/settings/SettingsLayout';
 
 /** Data contract for sensor route state. */
 interface SensorRouteState {
@@ -244,7 +245,7 @@ const SensorDetailPage: React.FC = () => {
                     ? 'invalid'
                     : stale ? 'stale' : 'valid';
 
-    return <IonPage>
+    return <IonPage className="settings-page">
         <IonHeader><IonToolbar>
             <IonButtons slot="start"><IonButton fill="clear" onClick={() => navigate(-1)} aria-label="Back to dashboard"><IonIcon slot="icon-only" icon={arrowBack} /></IonButton></IonButtons>
             <IonTitle>{displayName}{capability.channels.length > 1 ? ` · ${channel.label}` : ''}</IonTitle>
@@ -254,8 +255,15 @@ const SensorDetailPage: React.FC = () => {
                 </IonButton>}
             </IonButtons>
         </IonToolbar></IonHeader>
-        <IonContent className="ion-padding sensor-detail-page">
-            {pageError && <IonText color="danger"><p>{pageError}</p></IonText>}
+        <IonContent className="settings-content sensor-detail-page"><div className="settings-shell">
+            <SettingsHero controller={controller.name} title={displayName} description="Live measurements, recent history and sensor calibration." icon={pulseOutline}/>
+            {pageError && <SettingsNotice tone="error">{pageError}</SettingsNotice>}
+            <SettingsSummary compact items={[
+                { label: 'Measurement', value: status.charAt(0).toUpperCase() + status.slice(1) },
+                { label: 'Unit', value: channel.unit ?? reading?.result?.unit ?? 'Not specified' },
+                { label: 'Updated', value: timestamp ? new Date(timestamp).toLocaleTimeString() : 'Waiting' },
+            ]}/>
+            <SettingsSection title="Measurement & history" description="Current reading and recorded trends." icon={pulseOutline}>
             <div className="sensor-instrument-enclosure">
                 <SensorWidgetRenderer
                 widget={widget}
@@ -281,6 +289,19 @@ const SensorDetailPage: React.FC = () => {
                 instrumentStatus={status}
                 onCalibrate={capability.kind === 'sensor' && sessionToken ? () => setCalibrationEditorOpen(true) : undefined}
             />}
+            </div>
+            </SettingsSection>
+            <SettingsSection title="Sensor information" description="Measurement range and channel details." icon={informationCircleOutline} collapsible>
+                <SettingsRows rows={[
+                    ['Channel', channel.label],
+                    ['Range', channel.min !== undefined && channel.max !== undefined ? `${channel.min} to ${channel.max} ${channel.unit ?? ''}` : 'Defined by the controller'],
+                    ['Measurement status', status],
+                ]}/>
+            </SettingsSection>
+            <SettingsSection title="Calibration" description="Align this sensor with a known reference measurement." icon={settingsOutline} collapsible>
+                <p>Capture reference points, inspect the correction and save calibration directly to the controller.</p>
+                <IonButton disabled={!sessionToken} onClick={() => setCalibrationEditorOpen(true)}>Open calibration</IonButton>
+            </SettingsSection>
             </div>
             <SensorCalibrationEditor
                 isOpen={calibrationEditorOpen}

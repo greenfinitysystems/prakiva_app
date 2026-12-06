@@ -1,0 +1,61 @@
+.function-source-preview { background: var(--settings-soft); color: var(--settings-text); border: 1px solid var(--settings-border); border-radius: 12px; padding: 16px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.function-editor .function-code-input { font-family: ui-monospace, Consolas, monospace; margin-block: 18px; --background: var(--settings-soft); --color: var(--settings-text); --padding-start: 12px; --padding-end: 12px; }
+.resource-editor-modal { --width: 880px; --max-width: 96vw; --height: 90%; --max-height: 90dvh; }
+.function-return-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) auto;
+    align-items: end;
+    gap: 12px;
+    margin-block: 16px;
+}
+.function-return-row > ion-input,
+.function-return-row > ion-select { width: 100%; min-width: 0; max-width: 100%; }
+.function-return-row > ion-button { margin: 0 0 4px; }
+.function-icon { width: 1em; height: 1em; display: block; flex-shrink: 0; }
+.capability-section-title > .function-icon { font-size: 1.55rem; color: inherit; }
+html[data-prakiva-skin="instrument"] .capability-section-title > .function-icon { font-size: 1.35rem; color: #705631; }
+.function-details-identity { display: flex; align-items: center; gap: 14px; margin: 8px 0 22px; }
+.function-details-identity > svg { font-size: 2rem; color: var(--ion-color-primary); }
+.function-details-identity p { margin: 0 0 4px; color: var(--settings-muted); font-size: .8rem; }
+.function-details-identity h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.function-editor h3 { margin: 24px 0 12px; font-size: 1rem; font-weight: 650; }
+.function-save-explanation { color: var(--settings-muted); line-height: 1.5; margin-block: 24px; }
+@media (max-width: 480px) {
+    .function-return-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .function-return-row > ion-input { grid-column: 1 / -1; }
+    .function-return-row > ion-select { grid-column: 1; }
+    .function-return-row > ion-button { grid-column: 2; }
+}
+
+/* Match every resource editor and pair foregrounds with their own theme surfaces. */
+.resources-page .resource-tab-panel[hidden] { display: none; }
+.resource-tab-panel > .settings-section + .settings-section { margin-top: 16px; }
+.resource-card-actions { display: flex; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--settings-border); padding-top: 16px; margin-top: 20px; }
+.resource-card-actions ion-button { min-width: 96px; margin: 0; }
+.resource-reference { margin-top: 18px; color: var(--settings-text); font-size: .85rem; }
+.resource-reference summary { cursor: pointer; padding-block: 8px; }
+.resource-editor { color: var(--settings-text); --color: var(--settings-text); --background: var(--settings-surface); --padding-start: 24px; --padding-end: 24px; --padding-top: 20px; --padding-bottom: 24px; }
+.resource-editor h3 { color: var(--settings-text); margin: 24px 0 12px; font-size: 1rem; font-weight: 650; }
+.resource-editor p { color: var(--settings-muted); font-size: .85rem; line-height: 1.6; }
+.resource-editor ion-item { --background: var(--settings-surface); --color: var(--settings-text); --border-color: var(--settings-border); --padding-start: 0; --inner-padding-end: 0; }
+.resource-editor ion-input, .resource-editor ion-select, .resource-editor ion-textarea { --color: var(--settings-text); --placeholder-color: var(--settings-muted); --placeholder-opacity: 1; color: var(--settings-text); }
+.resource-editor ion-input::part(label), .resource-editor ion-select::part(label), .resource-editor ion-textarea::part(label) { color: var(--settings-muted); opacity: 1; }
+.resource-editor ion-item > ion-label { color: var(--settings-muted); }
+.resource-editor-modal ion-toolbar { --background: var(--settings-surface); --color: var(--settings-text); --border-color: var(--settings-border); }
+.resource-editor-modal ion-title { font-size: 1.1rem; font-weight: 650; }
+.resource-editor-modal ion-footer ion-toolbar { --min-height: 64px; }
+.settings-page .resource-json { background: var(--settings-soft); color: var(--settings-text); border: 1px solid var(--settings-border); }
+.resources-page code { color: var(--settings-text); }
+html[data-prakiva-skin="digital"] .resources-page ion-button[color="danger"] { --ion-color-danger-contrast: #210d14; }
+@media (prefers-color-scheme: dark) { html[data-prakiva-skin="default"] .resources-page ion-button[color="danger"] { --ion-color-danger-contrast: #210d14; } }
+.resource-editor ion-button { height: 36px; min-height: 36px; }
+
+.function-snapshot-time { color: var(--settings-muted); font-size: .85rem; line-height: 1.6; }
+.function-details-content .settings-section { margin-top: 16px; }
+.builtin-reference { padding: 12px 0; border-bottom: 1px solid var(--settings-border); }
+.builtin-reference code { color: var(--settings-text); overflow-wrap: anywhere; font-size: .8rem; }
+.builtin-reference p { margin: 7px 0 0; color: var(--settings-muted); font-size: .8rem; line-height: 1.6; }
+.component-range-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block: 16px; }
+.settings-page ion-button[color="danger"] { --ion-color-danger-contrast: #fff; }
+html[data-prakiva-skin="digital"] .settings-page ion-button[color="danger"] { --ion-color-danger-contrast: #210d14; }
+@media (prefers-color-scheme: dark) { html[data-prakiva-skin="default"] .settings-page ion-button[color="danger"] { --ion-color-danger-contrast: #210d14; } }

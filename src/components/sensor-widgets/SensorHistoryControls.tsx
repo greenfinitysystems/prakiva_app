@@ -9,7 +9,6 @@ export interface SensorHistoryControlsProps {
     range: HistoryRange;
     onRangeChange: (range: HistoryRange) => void;
     onCalibrate?: () => void;
-    onParameters?: () => void;
 }
 
 import { HISTORY_RANGES, type HistoryRange } from './SensorHistoryRanges';
@@ -20,11 +19,10 @@ const ROTARY_ANGLES: Record<HistoryRange, number> = {
     'all': 65,
 };
 /** Render sensor history controls using the supplied properties and local state. */
-export const SensorHistoryControls: React.FC<SensorHistoryControlsProps> = ({ range, onRangeChange, onCalibrate, onParameters }) => (
+export const SensorHistoryControls: React.FC<SensorHistoryControlsProps> = ({ range, onRangeChange, onCalibrate }) => (
             <div className="instrument-history-footer">
                 <div className="instrument-pushbutton-bank">
                     {onCalibrate && <div className="instrument-pushbutton-unit"><button type="button" className="instrument-pushbutton" aria-label="Calibrate sensor" onClick={onCalibrate} /><span>CAL</span></div>}
-                    {onParameters && <div className="instrument-pushbutton-unit"><button type="button" className="instrument-pushbutton" aria-label="Configure virtual sensor parameters" onClick={onParameters} /><span>PARAM</span></div>}
                 </div>
                 <div className="instrument-history-selector" role="group" aria-label="History time range">
                     <div className="instrument-history-selector-label">HISTORY RANGE</div>

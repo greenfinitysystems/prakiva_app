@@ -45,21 +45,24 @@ export class ControllerApiError extends Error {
 }
 
 
-/** Product-spec parameters are JSON numbers or strings; absent type means number. */
-export type VirtualSensorParameter = {
-    label: string;
-    description?: string;
-} & ({ type?: 'number'; default: number; minimum?: number; maximum?: number; step?: number } |
-     { type: 'string'; default: string });
-
-/** Data contract for virtual sensor declaration. */
-export interface VirtualSensorDeclaration {
-    component_id: string;
-    driver: string;
-    capability_id: string;
-    channel_id: string;
-    parameters?: Record<string, VirtualSensorParameter>;
-    resource_binding?: 'in';
+export interface ScriptBuiltin { collection: string; name: string; signature: string; description: string }
+export interface FunctionCapabilities {
+    builtins?: ScriptBuiltin[];
+    engine: 'lua'; version: string; max_instances: number; max_source_bytes: number; max_return_fields: number;
+    sensor_ids: string[]; actuator_ids: string[]; local_resources: LocalSourceResource[];
+}
+function isFunctionCapabilities(value: unknown): value is FunctionCapabilities {
+    return isRecord(value) && (value.builtins === undefined || (Array.isArray(value.builtins) && value.builtins.every(item => isRecord(item) && ['collection', 'name', 'signature', 'description'].every(key => typeof item[key] === 'string')))) && value.engine === 'lua' && typeof value.version === 'string' &&
+        [value.max_instances, value.max_source_bytes, value.max_return_fields].every(n => typeof n === 'number' && Number.isInteger(n) && n > 0) &&
+        Array.isArray(value.local_resources) && value.local_resources.every(item => isRecord(item) && typeof item.id === 'string' && ['local', 'simulator'].includes(String(item.kind)) && isRecord(item.returns)) &&
+        Array.isArray(value.sensor_ids) && value.sensor_ids.every(id => typeof id === 'string') &&
+        Array.isArray(value.actuator_ids) && value.actuator_ids.every(id => typeof id === 'string');
+}
+export interface LocalSourceResource { id: string; kind: 'local' | 'simulator'; returns: Record<string,string>; simulation?: Record<string,number> }
+export interface SensorSourceDeclaration {
+    component_id: string; driver: string; capability_id: string; channel_id: string;
+    user_defined?: boolean;
+    resource_binding: 'in'; default_source?: { resource_id: string; return_field: string };
 }
 
 export interface RemoteActuatorDeclaration {
@@ -68,41 +71,19 @@ export interface RemoteActuatorDeclaration {
     capability_id: string;
     channel_id: string;
     resource_binding: 'out';
+    user_defined?: boolean;
 }
 
 function isRemoteActuatorDeclaration(value: unknown): value is RemoteActuatorDeclaration {
-    return isRecord(value) && value.resource_binding === 'out' &&
+    return isRecord(value) && (value.user_defined === undefined || typeof value.user_defined === 'boolean') && value.resource_binding === 'out' &&
         ['component_id', 'driver', 'capability_id', 'channel_id'].every(key =>
             typeof value[key] === 'string' && value[key].length > 0);
 }
 
-/** Is virtual sensor declaration using value. */
-function isVirtualSensorDeclaration(value: unknown): value is VirtualSensorDeclaration {
-    if (!isRecord(value)) return false;
-    if (typeof value.component_id !== 'string' || !value.component_id ||
-        typeof value.driver !== 'string' || !value.driver ||
-        typeof value.capability_id !== 'string' || !value.capability_id ||
-        typeof value.channel_id !== 'string' || !value.channel_id ||
-        (value.parameters !== undefined && !isRecord(value.parameters)) ||
-        (value.resource_binding !== undefined && value.resource_binding !== 'in')) return false;
-
-    return Object.values(value.parameters ?? {}).every(parameter => {
-        if (!isRecord(parameter) || typeof parameter.label !== 'string') return false;
-        if (parameter.description !== undefined && typeof parameter.description !== 'string') return false;
-        if (parameter.type === 'string') {
-            return typeof parameter.default === 'string' &&
-                parameter.minimum === undefined && parameter.maximum === undefined && parameter.step === undefined;
-        }
-        if (parameter.type !== undefined && parameter.type !== 'number') return false;
-        if (typeof parameter.default !== 'number' || !Number.isFinite(parameter.default)) return false;
-        if (parameter.minimum !== undefined && (typeof parameter.minimum !== 'number' || !Number.isFinite(parameter.minimum))) return false;
-        if (parameter.maximum !== undefined && (typeof parameter.maximum !== 'number' || !Number.isFinite(parameter.maximum))) return false;
-        if (parameter.step !== undefined && (typeof parameter.step !== 'number' || !Number.isFinite(parameter.step) || parameter.step <= 0)) return false;
-        if (parameter.minimum !== undefined && parameter.default < parameter.minimum) return false;
-        if (parameter.maximum !== undefined && parameter.default > parameter.maximum) return false;
-        if (parameter.minimum !== undefined && parameter.maximum !== undefined && parameter.minimum > parameter.maximum) return false;
-        return true;
-    });
+/** Validate an ordinary sensor source declaration. */
+function isSensorSourceDeclaration(value: unknown): value is SensorSourceDeclaration {
+    return isRecord(value) && (value.user_defined === undefined || typeof value.user_defined === 'boolean') && ['component_id','driver','capability_id','channel_id'].every(key => typeof value[key] === 'string') && value.resource_binding === 'in' &&
+        (value.default_source === undefined || (isRecord(value.default_source) && typeof value.default_source.resource_id === 'string' && typeof value.default_source.return_field === 'string'));
 }
 
 /** Exact capability document returned by the authenticated get_capabilities operation. */
@@ -119,15 +100,18 @@ export interface ControllerCapabilitiesDocument {
     interfaces: string[];
     operations: Record<string, boolean>;
     capabilities: ControllerCapability[];
-    /** Product Specification parameter schemas for virtual sensor components. */
-    virtual_sensors?: VirtualSensorDeclaration[];
+    /** Resource source declarations for all sensors, including native defaults. */
+    sensor_sources?: SensorSourceDeclaration[];
     remote_actuators?: RemoteActuatorDeclaration[];
+    function_capabilities?: FunctionCapabilities;
+    user_component_capabilities?: { max_sensors: number; max_actuators: number; activation: 'reboot'; actuator_value_types: ('binary' | 'analog')[]; legacy_sensors?: Record<string, unknown>; legacy_actuators?: Record<string, unknown> };
     [key: string]: unknown;
 }
 
 /** Exact configuration envelope returned by firmware get_configuration. */
 export interface ControllerConfigurationReadResult {
     storage: string;
+    reboot_required?: boolean;
     configuration_exists: boolean;
     /** Unix UTC seconds from the controller; null when no saved configuration exists. */
     configuration_timestamp: number | null;
@@ -139,6 +123,7 @@ export interface ControllerConfigurationReadResult {
 /** Data contract for set controller configuration result. */
 export interface SetControllerConfigurationResult {
     saved: true;
+    reboot_required?: boolean;
     configuration_timestamp: number;
     [key: string]: unknown;
 }
@@ -153,6 +138,8 @@ export async function getControllerCapabilities(
         address, httpPort, 'get_capabilities', { session_token: sessionToken },
     );
     const data = response.data;
+    if (data.user_component_capabilities !== undefined && (!isRecord(data.user_component_capabilities) || !['max_sensors', 'max_actuators'].every(key => typeof data.user_component_capabilities?.[key as 'max_sensors' | 'max_actuators'] === 'number' && Number.isSafeInteger(data.user_component_capabilities[key as 'max_sensors' | 'max_actuators'])) || data.user_component_capabilities.activation !== 'reboot' || !Array.isArray(data.user_component_capabilities.actuator_value_types) || !data.user_component_capabilities.actuator_value_types.every(type => ['binary', 'analog'].includes(type)))) throw new ControllerApiError('Invalid user component capabilities.');
+    if (data.function_capabilities !== undefined && !isFunctionCapabilities(data.function_capabilities)) throw new ControllerApiError('Invalid function capability document.');
     if (typeof data.device_id !== 'string' ||
         !isRecord(data.controller) ||
         typeof data.controller.product !== 'string' ||
@@ -163,8 +150,8 @@ export async function getControllerCapabilities(
         !Array.isArray(data.interfaces) || !data.interfaces.every(item => typeof item === 'string') ||
         !isRecord(data.operations) || !Object.values(data.operations).every(item => typeof item === 'boolean') ||
         !Array.isArray(data.capabilities) || !data.capabilities.every(isControllerCapability) ||
-        (data.virtual_sensors !== undefined &&
-            (!Array.isArray(data.virtual_sensors) || !data.virtual_sensors.every(isVirtualSensorDeclaration))) ||
+        (data.sensor_sources !== undefined &&
+            (!Array.isArray(data.sensor_sources) || !data.sensor_sources.every(isSensorSourceDeclaration))) ||
         (data.remote_actuators !== undefined &&
             (!Array.isArray(data.remote_actuators) || !data.remote_actuators.every(isRemoteActuatorDeclaration)))) {
         throw new ControllerApiError('Controller returned an invalid capability document.');
@@ -182,7 +169,7 @@ export async function getControllerConfiguration(
         address, httpPort, 'get_configuration', { session_token: sessionToken },
     );
     const data = response.data;
-    if (typeof data.storage !== 'string' || typeof data.configuration_exists !== 'boolean') {
+    if (typeof data.storage !== 'string' || typeof data.configuration_exists !== 'boolean' || (data.reboot_required !== undefined && typeof data.reboot_required !== 'boolean')) {
         throw new ControllerApiError('Controller configuration response is invalid.');
     }
     if (data.configuration_exists) {
@@ -246,7 +233,7 @@ export async function setControllerConfiguration(
     const response = await controllerRequest<SetControllerConfigurationResult>(
         address, httpPort, 'set_configuration', { session_token: sessionToken, configuration },
     );
-    if (response.data.saved !== true || typeof response.data.configuration_timestamp !== 'number' || !Number.isSafeInteger(response.data.configuration_timestamp) || response.data.configuration_timestamp <= 0) {
+    if (response.data.saved !== true || (response.data.reboot_required !== undefined && typeof response.data.reboot_required !== 'boolean') || typeof response.data.configuration_timestamp !== 'number' || !Number.isSafeInteger(response.data.configuration_timestamp) || response.data.configuration_timestamp <= 0) {
         throw new ControllerApiError('Controller did not return a valid configuration-save acknowledgement.');
     }
     return response.data;

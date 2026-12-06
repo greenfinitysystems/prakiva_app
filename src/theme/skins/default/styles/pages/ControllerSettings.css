@@ -32,6 +32,10 @@
 .settings-section-title { color: var(--settings-text); font-size: .93rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
 .settings-section-description { color: var(--settings-muted); font-size: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
 .settings-section-body { padding: 20px 18px; }
+.settings-shell > .settings-section + .settings-section { margin-top: 16px; }
+.settings-section-body h3 { font-size: 1rem; font-weight: 650; line-height: 1.4; }
+.resource-details-content h2 { font-size: 1.25rem; font-weight: 650; line-height: 1.35; }
+.resource-details-content h3 { font-size: 1rem; font-weight: 650; line-height: 1.4; margin-top: 24px; }
 .settings-chevron { flex: 0 0 16px; color: var(--settings-muted); transition: transform 160ms ease; }
 .settings-section[open] > summary > .settings-chevron { transform: rotate(180deg); }
 .settings-pill { max-width: 35%; border: 1px solid var(--settings-border); border-radius: 7px; padding: 5px 8px; color: var(--settings-accent); font-size: .67rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; text-align: right; }
@@ -136,3 +140,9 @@ html[data-prakiva-skin="instrument"] .settings-page { --settings-surface: #f8edd
 }
 @media (max-width: 359px) { .settings-shell { padding-inline: 12px; } .settings-hero h1 { font-size: 1.5rem; } .settings-hero-icon { width: 40px; height: 40px; flex-basis: 40px; } }
 @media (prefers-reduced-motion: reduce) { .settings-chevron { transition: none; } }
+
+/* Semantic text must use the same readable palette as its settings surface. */
+.settings-page ion-text[color="success"] { --ion-color-success: var(--settings-accent); }
+.settings-page ion-text[color="warning"] { --ion-color-warning: var(--settings-warning); }
+.settings-page ion-text[color="danger"] { --ion-color-danger: var(--settings-danger); }
+.settings-page ion-text[color="medium"] { --ion-color-medium: var(--settings-muted); }
