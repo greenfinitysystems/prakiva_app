@@ -3,6 +3,14 @@
  * Manage locally held controller session records.
  */
 import { Preferences } from '@capacitor/preferences';
+import { subscribeSessionInvalidation } from './controller-session-events';
+
+// Local unlock proof belongs to this JS/app run, never persistent preferences.
+// A saved token alone must not bypass enrolled biometrics after a fresh launch.
+const unlockedSessions = new Map<string, string>();
+subscribeSessionInvalidation(event => {
+    for (const [id, token] of unlockedSessions) if (token === event.sessionToken) unlockedSessions.delete(id);
+});
 
 /** Data contract for controller session. */
 export interface ControllerSession {
@@ -24,6 +32,9 @@ function mutate<T>(operation: () => Promise<T>): Promise<T> {
 
 /** Encapsulates controller session store operations. */
 export class ControllerSessionStore {
+    static isUnlocked(deviceId: string, sessionToken: string): boolean {
+        return unlockedSessions.get(deviceId) === sessionToken;
+    }
     /** Load using deviceId. */
     static async load(deviceId: string): Promise<ControllerSession | null> {
         const { value } = await Preferences.get({ key: keyFor(deviceId) });
@@ -42,7 +53,10 @@ export class ControllerSessionStore {
 
     /** Save using session. */
     static async save(session: ControllerSession): Promise<void> {
-        await mutate(() => Preferences.set({ key: keyFor(session.deviceId), value: JSON.stringify(session) }));
+        await mutate(async () => {
+            await Preferences.set({ key: keyFor(session.deviceId), value: JSON.stringify(session) });
+            unlockedSessions.set(session.deviceId, session.sessionToken);
+        });
     }
 
     /** Clear if matching using deviceId, sessionToken. */
@@ -50,6 +64,7 @@ export class ControllerSessionStore {
         return mutate(async () => {
             const session = await this.load(deviceId);
             if (session?.sessionToken !== sessionToken) return false;
+            unlockedSessions.delete(deviceId);
             await Preferences.remove({ key: keyFor(deviceId) });
             return true;
         });
@@ -57,6 +72,9 @@ export class ControllerSessionStore {
 
     /** Clear using deviceId. */
     static async clear(deviceId: string): Promise<void> {
-        await mutate(() => Preferences.remove({ key: keyFor(deviceId) }));
+        await mutate(async () => {
+            unlockedSessions.delete(deviceId);
+            await Preferences.remove({ key: keyFor(deviceId) });
+        });
     }
 }

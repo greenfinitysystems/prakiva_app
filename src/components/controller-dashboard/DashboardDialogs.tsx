@@ -9,6 +9,7 @@ import { IonAlert } from '@ionic/react';
 interface DashboardDialogsProps {
     controllerName: string;
     applyConfirmOpen: boolean;
+    applyPreviewMessage?: string;
     onApplyConfirmDismiss: () => void;
     onApplyConfirm: () => void | Promise<void>;
     syncConflictOpen: boolean;
@@ -31,6 +32,7 @@ interface DashboardDialogsProps {
 const DashboardDialogs: FC<DashboardDialogsProps> = ({
     controllerName,
     applyConfirmOpen,
+    applyPreviewMessage,
     onApplyConfirmDismiss,
     onApplyConfirm,
     syncConflictOpen,
@@ -49,7 +51,7 @@ const DashboardDialogs: FC<DashboardDialogsProps> = ({
         <IonAlert
             isOpen={applyConfirmOpen}
             header="Apply Configuration"
-            message={`Send your saved aquarium settings to ${controllerName}?`}
+            message={applyPreviewMessage ?? `Send your saved aquarium settings to ${controllerName}?`}
             onDidDismiss={onApplyConfirmDismiss}
             buttons={[
                 { text: 'Cancel', role: 'cancel' },

@@ -20,7 +20,7 @@ const keyFor = (deviceId: string) => `prakiva.controller-sync.v1.${deviceId}`;
 export class ControllerSynchronizationStore {
     /** Save using snapshot. */
     static async save(snapshot: ControllerSynchronizationSnapshot): Promise<void> {
-        if (snapshot.capabilities.device_id !== snapshot.deviceId ||
+        if (snapshot.capabilities.product_contract_version !== 3 || snapshot.capabilities.device_id !== snapshot.deviceId ||
             !Array.isArray(snapshot.capabilities.capabilities) || !snapshot.capabilities.capabilities.every(isControllerCapability)) {
             throw new Error('Cannot save a synchronization snapshot for a different controller identity.');
         }
@@ -35,7 +35,7 @@ export class ControllerSynchronizationStore {
             const parsed: unknown = JSON.parse(value);
             if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
             const snapshot = parsed as ControllerSynchronizationSnapshot;
-            if (snapshot.deviceId !== deviceId || snapshot.capabilities?.device_id !== deviceId ||
+            if (snapshot.capabilities?.product_contract_version !== 3 || snapshot.deviceId !== deviceId || snapshot.capabilities?.device_id !== deviceId ||
                 !Array.isArray(snapshot.capabilities?.capabilities) || !snapshot.capabilities.capabilities.every(isControllerCapability) ||
                 typeof snapshot.configuration?.configuration_exists !== 'boolean') return null;
             return snapshot;

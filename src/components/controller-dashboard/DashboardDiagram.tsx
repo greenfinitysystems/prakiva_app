@@ -17,7 +17,7 @@ const NodeIdentity = ({ node }: { node: DiagramNode }) => <>
 </>;
 
 export function DashboardList({ diagram, onOpen, disabled }: Pick<Props, 'diagram' | 'onOpen' | 'disabled'>) {
-    return <div className="dashboard-list">{(['actuator', 'sensor', 'endpoint', 'function'] as const).map(kind => {
+    return <div className="dashboard-list">{(['actuator', 'sensor', 'endpoint', 'function', 'procedure', 'event'] as const).map(kind => {
         const nodes = diagram.nodes.filter(node => node.kind === kind);
         return nodes.length > 0 && <section key={kind} aria-label={`${kind}s`}><h2>{kind === 'endpoint' ? 'Endpoints' : `${kind[0].toUpperCase()}${kind.slice(1)}s`} <span>{nodes.length}</span></h2>
             {nodes.map(node => <button className="dashboard-list-row" key={node.id} disabled={disabled} onClick={() => onOpen(node)}><NodeIdentity node={node}/><span className="dashboard-list-links">{diagram.edges.filter(edge => edge.source === node.id || edge.target === node.id).length} links</span><span aria-hidden="true">›</span></button>)}

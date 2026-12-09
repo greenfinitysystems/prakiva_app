@@ -70,11 +70,11 @@ const WifiConfiguration: React.FC = () => {
     if (controller) void refreshStatus(controller);
     // Refresh when the controller context changes. Manual refresh is provided by the button.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controller?.deviceId]);
+  }, [controller?.deviceId, controller?.address, controller?.httpPort]);
 
   useIonViewWillEnter(() => {
     if (controller) void refreshStatus(controller);
-  }, [controller?.deviceId]);
+  }, [controller?.deviceId, controller?.address, controller?.httpPort]);
 
   /** Save. */
   const save = async () => {

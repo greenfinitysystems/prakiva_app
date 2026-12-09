@@ -27,8 +27,9 @@ export const SensorLinearGauge: React.FC<SensorDisplayProps> = ({
     const tickValue = (i: number) => lower + (i / 10) * span;
     /** Fmt using n. */
     const fmt = (n: number) => Number(n.toFixed(Math.max(0, Math.min(2, precision)))).toString();
-    const reading = validValue && status === 'valid' ? value : undefined;
-    const rawReading = typeof rawValue === 'number' && Number.isFinite(rawValue) && status === 'valid'
+    const displayReading = status === 'valid' || status === 'stale';
+    const reading = validValue && displayReading ? value : undefined;
+    const rawReading = typeof rawValue === 'number' && Number.isFinite(rawValue) && displayReading
         ? rawValue : undefined;
     const normalized = reading === undefined ? 0 : Math.max(0, Math.min(1, (reading - lower) / span));
     const animatedPosition = useDampedPointer(normalized, reading !== undefined);
@@ -36,7 +37,7 @@ export const SensorLinearGauge: React.FC<SensorDisplayProps> = ({
         <PanelFasteners />
         <IonCardContent>
             <svg viewBox="0 0 360 158" className="sensor-linear-svg" role="img"
-                aria-label={`${title}: ${reading === undefined ? 'unavailable' : fmt(reading)} ${unit}`}>
+                aria-label={`${title}: ${reading === undefined ? 'unavailable' : fmt(reading)} ${unit}${status === 'stale' ? ' (stale reading)' : ''}`}>
                 <rect x="18" y="17" width="324" height="124" rx="12" className="sensor-linear-face"/>
                 <text x="180" y="40" textAnchor="middle" className="sensor-linear-brand">PRAKIVA</text>
                 {Array.from({length: 51}, (_,i) => {
@@ -57,6 +58,7 @@ export const SensorLinearGauge: React.FC<SensorDisplayProps> = ({
                 <circle cx="323" cy="127" r="4.5"
                     className={`sensor-linear-status-led sensor-linear-status-${status}`}/>
             </svg>
+            {status === 'stale' && <p className="sensor-linear-stale-note">Stale reading · last received value</p>}
         </IonCardContent>
     </IonCard>;
 };

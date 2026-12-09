@@ -1,3 +1,5 @@
+import { EventDraftStore } from './event-configuration';
+import { ProcedureDraftStore } from './procedure-configuration';
 import { UserComponentDraftStore } from './user-component-configuration';
 import { ResourceDraftStore } from './resource-draft-store';
 import { FunctionDraftStore } from './function-configuration';
@@ -6,8 +8,9 @@ import { FunctionDraftStore } from './function-configuration';
  * Handle backup and restore data for the application/controller configuration.
  */
 import { RemoteActuatorConfigurationStore } from './remote-actuator-configuration-store';
-/** PRAKIVA V1 portable system backup. No drafts, credentials, or session tokens. */
+/** Applied configuration, including endpoint integration keys; excludes drafts, owner passwords and session tokens. */
 import type { SavedController } from '../models/saved-controller';
+import { validateConfigurationBudget } from './configuration-budget';
 import { controllerRequest, getControllerCapabilities, getControllerConfiguration, setControllerConfiguration } from './controller-api';
 import { ControllerSynchronizationStore } from './controller-synchronization-store';
 import { ControlConfigurationStore, isControlConfigurationDocument } from './control-configuration-store';
@@ -141,15 +144,14 @@ export async function restoreSystemBackup(controller: SavedController, token: st
         restoreConfiguration = prepared.data.configuration;
     }
     const restoredAppDocument = restoreConfiguration.app_configuration;
+    validateConfigurationBudget(restoreConfiguration, capabilities.configuration_limits?.max_record_bytes);
     if (!isControlConfigurationDocument(restoredAppDocument)) throw new Error('Prepared backup contains an invalid app configuration.');
     // Read-back compares configuration payloads, not controller-generated save timestamps.
     const canonical = (value: unknown): string => JSON.stringify(value, (_key, item: unknown) => record(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
     /** Equal using a, b. */
     const equal = (a: unknown, b: unknown) => canonical(a) === canonical(b);
-    let attempted = false;
     try {
-        attempted = true;
-        await setControllerConfiguration(controller.address, controller.httpPort, token, restoreConfiguration);
+        await setControllerConfiguration(controller.address, controller.httpPort, token, restoreConfiguration, before.configuration_revision ?? 0);
         const after = await getControllerConfiguration(controller.address, controller.httpPort, token);
         if (!after.configuration_exists || !equal(after.configuration, restoreConfiguration)) {
             throw new Error('Controller read-back did not match the restored configuration.');
@@ -157,9 +159,13 @@ export async function restoreSystemBackup(controller: SavedController, token: st
         // Controller write and read-back succeeded. Local synchronization happens below,
         // outside the controller rollback handler.
     } catch (failure) {
-        if (!attempted) throw failure;
+        // Never roll back over a concurrent update or a write that was rejected before
+        // persistence. Only restore if the controller still contains our exact attempt.
+        const current = await getControllerConfiguration(controller.address, controller.httpPort, token);
+        if (equal(current.configuration, before.configuration)) throw failure;
+        if (!equal(current.configuration, restoreConfiguration)) throw new Error(`Restore failed and controller configuration has changed. No automatic rollback was attempted. ${String(failure)}`);
         try {
-            await setControllerConfiguration(controller.address, controller.httpPort, token, before.configuration);
+            await setControllerConfiguration(controller.address, controller.httpPort, token, before.configuration, current.configuration_revision ?? 0);
             const recovered = await getControllerConfiguration(controller.address, controller.httpPort, token);
             if (!recovered.configuration_exists || !equal(recovered.configuration, before.configuration)) throw new Error('Recovery read-back mismatch.');
             throw new RestoredPreviousConfigurationError(failure instanceof Error ? failure.message : String(failure));
@@ -174,6 +180,8 @@ export async function restoreSystemBackup(controller: SavedController, token: st
         ControlConfigurationStore.replaceWithControllerDocument(restoredAppDocument);
         ResourceDraftStore.clear(controller.deviceId);
         FunctionDraftStore.clear(controller.deviceId);
+        ProcedureDraftStore.clear(controller.deviceId);
+            EventDraftStore.clear(controller.deviceId);
         UserComponentDraftStore.clear(controller.deviceId);
         SensorSourceConfigurationStore.replaceFromController(controller.deviceId, restoreConfiguration.sensor_sources);
         RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, restoreConfiguration.remote_actuators);

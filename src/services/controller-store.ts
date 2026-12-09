@@ -3,6 +3,7 @@
  * Application support module for controller store.
  */
 import { ControllerBiometricVault } from './controller-biometric-vault';
+import { ControllerSessionStore } from './controller-session-store';
 import { Preferences } from '@capacitor/preferences';
 import { isSavedController, type SavedController } from '../models/saved-controller';
 
@@ -41,6 +42,7 @@ export class ControllerStore {
     /** Remove using deviceId. */
     static async remove(deviceId: string): Promise<SavedController[]> {
         await ControllerBiometricVault.remove(deviceId);
+        await ControllerSessionStore.clear(deviceId);
         const controllers = (await this.loadAll()).filter((item) => item.deviceId !== deviceId);
         await Preferences.set({ key: STORAGE_KEY, value: JSON.stringify(controllers) });
         return controllers;

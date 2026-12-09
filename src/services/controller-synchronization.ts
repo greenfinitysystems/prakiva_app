@@ -5,6 +5,7 @@
 import type { SavedController } from '../models/saved-controller';
 import { getControllerCapabilities, getControllerConfiguration } from './controller-api';
 import { ControllerSynchronizationStore, type ControllerSynchronizationSnapshot } from './controller-synchronization-store';
+import { ResourceDraftStore } from './resource-draft-store';
 
 /**
  * Authenticated synchronization boundary. Each firmware API remains atomic and independent;
@@ -31,5 +32,6 @@ export async function synchronizeControllerAfterLogin(
         configuration,
     };
     await ControllerSynchronizationStore.save(snapshot);
+    ResourceDraftStore.migrateLegacy(controller.deviceId, configuration.configuration?.user_resources);
     return snapshot;
 }

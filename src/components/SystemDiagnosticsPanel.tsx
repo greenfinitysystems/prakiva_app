@@ -5,6 +5,8 @@ import type { SavedController } from '../models/saved-controller';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import { getControllerSystemDiagnostics, type MemoryDiagnostics, type SystemDiagnostics, type TimingDiagnostics } from '../services/controller-system-diagnostics';
 import DiagnosticsSection, { DiagnosticRows } from './diagnostics/DiagnosticsSection';
+import StorageDiagnosticsPanel from './diagnostics/StorageDiagnosticsPanel';
+import LoopDiagnosticsPanel from './diagnostics/LoopDiagnosticsPanel';
 
 function bytes(value: number | null): string {
     if (value === null) return 'Not available';
@@ -79,6 +81,7 @@ const SystemDiagnosticsPanel: React.FC<{ controller: SavedController }> = ({ con
                 <DiagnosticsSection title="Memory" description="Internal RAM and external PSRAM" icon={hardwareChipOutline} initialOpen>
                     <div className="diagnostics-panel-grid"><MemoryPanel title="Internal RAM heap" memory={snapshot.internal_heap}/><MemoryPanel title="PSRAM" memory={snapshot.psram}/></div>
                 </DiagnosticsSection>
+                <StorageDiagnosticsPanel storage={snapshot.storage} bytes={bytes}/>
                 <DiagnosticsSection title="Controller" description="Uptime, reset and stack reserve" icon={serverOutline} meta={snapshot.reset_reason.replace(/_/g, ' ')}>
                     <DiagnosticRows rows={[
                         ['Uptime', uptime(snapshot.uptime_ms)], ['Last reset reason', snapshot.reset_reason.replace(/_/g, ' ')],
@@ -87,6 +90,7 @@ const SystemDiagnosticsPanel: React.FC<{ controller: SavedController }> = ({ con
                 </DiagnosticsSection>
                 <DiagnosticsSection title="Processing & timing" description="Control evaluation and main loop" icon={timerOutline} meta={duration(snapshot.main_loop.max_us, snapshot.main_loop.samples)}>
                     <div className="diagnostics-panel-grid"><TimingPanel title="Control processing" timing={snapshot.control_processing}/><TimingPanel title="Main loop" timing={snapshot.main_loop}/></div>
+                    <LoopDiagnosticsPanel timing={snapshot.main_loop}/>
                 </DiagnosticsSection>
                 <DiagnosticsSection title="Resource workers" description="Request counters and execution timing" icon={gitNetworkOutline} meta={String(snapshot.resources.length)}>
                     {!snapshot.resources.length ? <p className="diagnostics-muted">No active resource workers.</p> : <div className="diagnostics-worker-list">{snapshot.resources.map(resource => <DiagnosticsSection key={resource.id} className="diagnostics-worker" title={resource.id} icon={gitNetworkOutline}

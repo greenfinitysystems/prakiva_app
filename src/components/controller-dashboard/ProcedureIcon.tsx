@@ -1,0 +1,2 @@
+const ProcedureIcon: React.FC<{className?: string}> = ({className}) => <svg className={className} viewBox="0 0 32 32" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Procedure"><rect x="3" y="4" width="9" height="7" rx="2"/><rect x="20" y="21" width="9" height="7" rx="2"/><path d="M12 7.5h9a4 4 0 0 1 4 4V16M25 16l-3-3m3 3 3-3M20 24.5h-9a4 4 0 0 1-4-4V16"/><path d="m13 13 7 4-7 4z" fill="currentColor" stroke="none"/></svg>;
+export default ProcedureIcon;

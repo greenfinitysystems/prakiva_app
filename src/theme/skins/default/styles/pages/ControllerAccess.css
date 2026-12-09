@@ -1,0 +1,19 @@
+.controller-access { --background: var(--ion-background-color); color: var(--ion-text-color); }
+.controller-access-shell { width: min(100%, 480px); margin: clamp(20px, 7vh, 76px) auto; }
+.controller-access-card { margin: 0; border-radius: 24px; color: var(--ion-text-color); background: var(--ion-card-background, var(--ion-background-color)); border: 1px solid var(--ion-color-step-150, #8884); box-shadow: 0 12px 40px #0000000c; }
+.controller-access-card ion-card-content { padding: clamp(24px, 5vw, 40px); color: inherit; }
+.controller-access-card h1 { color: var(--ion-text-color); font-size: 1.7rem; line-height: 1.25; font-weight: 650; margin: 12px 0 8px; overflow-wrap: anywhere; }
+.controller-access-symbol { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: rgba(var(--ion-color-primary-rgb), .12); color: var(--ion-color-primary); font-size: 32px; margin-bottom: 24px; }
+.controller-access-eyebrow { color: var(--ion-color-primary); letter-spacing: .16em; font-size: .7rem; font-weight: 700; }
+.controller-access-subtitle, .controller-access-footnote { color: var(--ion-text-color); opacity: .72; line-height: 1.6; }
+.controller-access-subtitle { margin-bottom: 24px; }
+.controller-access-footnote { font-size: .8rem; text-align: center; margin-top: 24px; }
+.controller-access-fields { margin: 24px 0; }
+.controller-access-fields ion-item { --background: transparent; --color: var(--ion-text-color); --padding-start: 0; margin: 12px 0; }
+.controller-access-card ion-button { --border-radius: 12px; min-height: 44px; margin-top: 12px; text-transform: none; letter-spacing: normal; }
+.controller-access-progress { display: flex; align-items: center; gap: 12px; padding: 24px 0; }
+.controller-access-details { border-top: 1px solid var(--ion-color-step-150, #8884); padding: 16px 0; margin: 12px 0; }
+.controller-access-details summary { cursor: pointer; font-weight: 600; color: var(--ion-text-color); }
+.controller-access-details dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; }
+.controller-access-details dd { margin: 0; overflow-wrap: anywhere; }
+.controller-access-card ion-list, .controller-access-card ion-item { --background: transparent; background: transparent; color: var(--ion-text-color); }

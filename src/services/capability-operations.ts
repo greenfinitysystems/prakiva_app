@@ -30,6 +30,8 @@ export interface CapabilityReadResult {
     unit?: string;
     /** Unix UTC seconds; zero means the driver has no timestamp. */
     timestamp?: number;
+    rawValue?: CapabilityNumericValue;
+    sample?: { id: string; ageMilliseconds?: number; freshnessLimitMilliseconds: number };
     /** Actuator-only read failure detail. */
     readStatus?: string;
 }
@@ -148,6 +150,11 @@ export async function getCapability(
             }
             result.unit = data.unit;
             result.timestamp = data.timestamp;
+            if (data.raw_value !== undefined) result.rawValue = readNumericValue(data.raw_value, 'raw sensor value');
+            if (data.sample !== undefined) {
+                if (!isRecord(data.sample) || typeof data.sample.id !== 'string' || typeof data.sample.freshness_limit_ms !== 'number' || !Number.isFinite(data.sample.freshness_limit_ms) || data.sample.freshness_limit_ms < 0 || (data.sample.age_ms !== null && (typeof data.sample.age_ms !== 'number' || !Number.isFinite(data.sample.age_ms) || data.sample.age_ms < 0))) throw new ControllerApiError('Controller returned invalid sample freshness metadata.');
+                result.sample = { id: data.sample.id, ageMilliseconds: typeof data.sample.age_ms === 'number' ? data.sample.age_ms : undefined, freshnessLimitMilliseconds: data.sample.freshness_limit_ms };
+            }
         }
     } else if (!data.available && typeof data.read_status === 'string') {
         result.readStatus = data.read_status;
@@ -225,9 +232,8 @@ export async function getSensorHistory(
 /**
  * Write one actuator channel.
  *
- * The public capability declaration determines the transport type:
- * binary -> int32 (0 or 1), analog -> float32. Firmware remains authoritative
- * for declared ranges and driver-specific acceptance.
+ * Binary and analog commands use float64 in the normalized 0-1 domain.
+ * Firmware clamps and maps to the declared destination range; binary positive is ON.
  */
 export async function setCapability(
     address: string,
@@ -252,18 +258,8 @@ export async function setCapability(
         throw new ControllerApiError('Capability value must be a finite number.');
     }
 
-    let transportValueType: 'int32' | 'float32';
-    if (channelValueType === 'binary') {
-        if (parsedValue !== 0 && parsedValue !== 1) {
-            throw new ControllerApiError('Binary capability values must be 0 or 1.');
-        }
-        transportValueType = 'int32';
-    } else if (channelValueType === 'analog') {
-        transportValueType = 'float32';
-    } else {
-        throw new ControllerApiError('Unsupported capability value type.');
-    }
-
+    if(channelValueType !== 'binary' && channelValueType !== 'analog') throw new ControllerApiError('Unsupported channel command type.');
+    const transportValueType = 'float64';
     const response = await controllerRequest<UnknownRecord>(
         address,
         httpPort,

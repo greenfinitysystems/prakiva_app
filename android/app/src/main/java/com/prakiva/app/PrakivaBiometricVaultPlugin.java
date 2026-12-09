@@ -141,7 +141,7 @@ public class PrakivaBiometricVaultPlugin extends Plugin {
                 });
                 prompt.authenticate(new BiometricPrompt.PromptInfo.Builder()
                     .setTitle(saving ? "Enable biometric login" : "PRAKIVA biometric login")
-                    .setAllowedAuthenticators(STRONG).setNegativeButtonText("Cancel").build(), new BiometricPrompt.CryptoObject(cipher));
+                    .setAllowedAuthenticators(STRONG).setNegativeButtonText(saving ? "Cancel" : "Use password").build(), new BiometricPrompt.CryptoObject(cipher));
             } catch (android.security.keystore.KeyPermanentlyInvalidatedException e) {
                 busy = false; call.reject("Biometric key invalidated; remove and enrol again", "KEY_INVALID");
             } catch (Exception e) { busy = false; call.reject("Unable to start biometric operation", "VAULT_ERROR"); }

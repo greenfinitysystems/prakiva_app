@@ -1,5 +1,6 @@
+import { endpointHasData, endpointRequiredArguments } from '../../services/endpoint-contract';
 import { useEffect, useRef, useState } from 'react';
-import { IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonInput, IonModal, IonSpinner, IonText, IonTitle, IonToolbar } from '@ionic/react';
+import { IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonInput, IonModal, IonSpinner, IonText, IonTextarea, IonTitle, IonToolbar } from '@ionic/react';
 import { getControllerResource, invokeControllerResource, type ResourceEntry } from '../../services/controller-resource-api';
 import { isRecord } from '../../services/resource-bindings';
 
@@ -21,8 +22,10 @@ function status(entry: ResourceEntry): { label: string; color: string } {
     const runtime = entry.runtime;
     if (!entry.registered) return { label: 'Pending activation', color: 'warning' };
     if (!runtime) return { label: 'Status unavailable', color: 'medium' };
+    if (runtime.state === 'RETIRED') return { label: 'Retired until reboot', color: 'warning' };
     if (runtime.execution_enabled !== true) return { label: 'Not enabled', color: 'warning' };
-    if (entry.direction === 'out') {
+    if (entry.direction === 'in' && runtime.has_business_data === false) return runtime.state === 'AVAILABLE' ? { label: 'Last request accepted', color: 'success' } : { label: 'Waiting for an incoming request', color: 'medium' };
+    if (entry.direction === 'out' && runtime.has_business_data !== true) {
         if (runtime.busy) return { label: 'Busy', color: 'warning' };
         if (runtime.command_status === 'NONE') return { label: 'Idle / untested', color: 'medium' };
         return { label: `Last command: ${String(runtime.command_status)}`, color: runtime.command_status === 'SUCCEEDED' ? 'success' : 'danger' };
@@ -37,6 +40,7 @@ const ResourceDetails: React.FC<Props> = ({ id, address, port, token, savedDecla
     const [error, setError] = useState('');
     const [sample, setSample] = useState('');
     const [commandValue, setCommandValue] = useState('');
+    const [argumentText, setArgumentText] = useState('{}');
     const [commandMessage, setCommandMessage] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const submitLock = useRef(false);
@@ -56,15 +60,25 @@ const ResourceDetails: React.FC<Props> = ({ id, address, port, token, savedDecla
     const refresh = () => { setBusy(true); setRevision(value => value + 1); };
     const activeField = typeof detail?.active_declaration?.command_field === 'string' ? detail.active_declaration.command_field : '';
     const commandNumber = Number(commandValue);
+    const booleanCommand = isRecord(detail?.active_declaration?.arguments) && detail.active_declaration.arguments[activeField] === 'bool';
+    let invocationArguments: Record<string, unknown> | null = null;
+    try {
+        const parsed: unknown = JSON.parse(argumentText);
+        if (isRecord(parsed)) {
+            invocationArguments = { ...parsed };
+            if (activeField && commandValue.trim() !== '' && Number.isFinite(commandNumber)) invocationArguments[activeField] = detail?.active_declaration?.arguments && isRecord(detail.active_declaration.arguments) && detail.active_declaration.arguments[activeField] === 'bool' ? commandNumber !== 0 : commandNumber;
+        }
+    } catch { /* Invalid JSON disables invocation without sending a request. */ }
+    const missingArguments = invocationArguments && detail?.active_declaration ? endpointRequiredArguments(detail.active_declaration, invocationArguments) : [];
     const canInvoke = invokeSupported && !!detail?.registered && detail.persisted && !!declaration && detail.direction === 'out' &&
         detail.runtime?.execution_enabled === true && detail.runtime.busy === false && !busy && !error && !disabled && !submitting &&
-        (!activeField || (commandValue.trim() !== '' && Number.isFinite(commandNumber)));
+        invocationArguments !== null && Object.keys(invocationArguments).every(name => isRecord(detail?.active_declaration?.arguments) && Object.hasOwn(detail.active_declaration.arguments, name)) && missingArguments.length === 0 && (!activeField || (commandValue.trim() !== '' && Number.isFinite(commandNumber) && (!booleanCommand || commandNumber === 0 || commandNumber === 1)));
     const invoke = async () => {
         if (!canInvoke || submitLock.current) return;
         if (!window.confirm(`Invoke ${id}${activeField ? ` with ${commandNumber}` : ''}?`)) return;
         submitLock.current = true; setSubmitting(true); setCommandMessage('');
         try {
-            const sequence = await invokeControllerResource(address, port, token, id, activeField ? commandNumber : undefined);
+            const sequence = await invokeControllerResource(address, port, token, id, undefined, invocationArguments ?? undefined);
             if (alive.current) setCommandMessage(`Command #${sequence} accepted. Refresh to check execution.`);
         } catch (failure) {
             if (alive.current) setCommandMessage(`${failure instanceof Error ? failure.message : String(failure)} — refresh before retrying.`);
@@ -88,9 +102,12 @@ const ResourceDetails: React.FC<Props> = ({ id, address, port, token, savedDecla
                 <h3>Runtime</h3><IonText color={status(detail).color}><p>{status(detail).label}</p></IonText>
                 {detail.registered && !detail.persisted && <IonText color="warning"><p>Pending removal after reboot.</p></IonText>}
                 {detail.runtime ? <dl className="resource-detail-list">{Object.entries(detail.runtime).filter(([key]) => key !== 'values').map(([key, value]) => <div key={key}><dt>{runtimeLabel(key)}</dt><dd>{displayValue(value)}</dd></div>)}</dl> : <p>No active runtime snapshot.</p>}
-                {direction === 'in' && <><h3>Return values</h3><dl className="resource-detail-list">{Object.entries(asRecord(detail.active_declaration?.returns ?? detail.persisted_declaration?.returns)).map(([name, type]) => <div key={name}><dt>{name} <small>({String(type)})</small></dt><dd>{detail.runtime?.valid === true ? displayValue(asRecord(detail.runtime.values)[name]) : 'Unavailable'}</dd></div>)}</dl></>}
+                {endpointHasData(detail.active_declaration ?? detail.persisted_declaration ?? undefined) && <><h3>Cached business values</h3><dl className="resource-detail-list">{Object.entries(asRecord(detail.active_declaration?.returns ?? detail.persisted_declaration?.returns)).map(([name, type]) => <div key={name}><dt>{name} <small>({String(type)})</small></dt><dd>{detail.runtime?.valid === true ? displayValue(asRecord(detail.runtime.values)[name]) : 'Unavailable'}</dd></div>)}</dl></>}
                 {direction === 'out' && invokeSupported && <><h3>Manual invocation</h3><p>Commands use the active declaration until reboot.</p>
                     {activeField && <IonInput type="number" label={activeField} labelPlacement="stacked" value={commandValue} onIonInput={event => setCommandValue(String(event.detail.value ?? ''))}/>}
+                    {booleanCommand && <p>Use 0 or 1 for this boolean command argument.</p>}
+                    <IonTextarea label="Invocation arguments JSON" labelPlacement="stacked" autoGrow value={argumentText} onIonInput={event => setArgumentText(String(event.detail.value ?? ''))}/>
+                    {missingArguments.length > 0 && <p>Missing or invalid required arguments: {missingArguments.join(', ')}</p>}
                     <IonButton disabled={!canInvoke} onClick={() => void invoke()}>{submitting ? 'Submitting…' : 'Invoke'}</IonButton>
                     {commandMessage && <p role="status">{commandMessage}</p>}
                 </>}

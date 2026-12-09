@@ -26,8 +26,8 @@ export async function getControllerResource(address: string, port: number, token
 }
 
 /** Submit once; acceptance is not confirmation of endpoint execution. */
-export async function invokeControllerResource(address: string, port: number, token: string, id: string, value?: number): Promise<number> {
- const {data} = await controllerRequest(address, port, 'invoke_resource', {session_token:token, resource_id:id, ...(value === undefined ? {} : {value})});
+export async function invokeControllerResource(address: string, port: number, token: string, id: string, value?: number, args?: Record<string, unknown>): Promise<number> {
+ const {data} = await controllerRequest(address, port, 'invoke_resource', {session_token:token, resource_id:id, ...(args === undefined ? (value === undefined ? {} : {value}) : {arguments: args})});
  if (data.accepted !== true || typeof data.command_sequence !== 'number') throw new ControllerApiError('Invalid command acknowledgement. Refresh before retrying.');
  return data.command_sequence;
 }

@@ -16,11 +16,12 @@ export const DEFAULT_CONTROL_POLICIES: Record<string, ControlPolicy> = {
     'relay_channel_1:output': 'binary_curve',
 };
 export const POLICY_LABELS: Record<ControlPolicy, string> = {
+    event_control: 'Event-controlled state',
     manual_binary: 'Manual ON/OFF',
     binary_curve: 'Periodic ON/OFF',
     analog_curve: 'Analogue curve',
-    threshold_rules: 'Sensor thresholds',
+    threshold_rules: 'Previous threshold rules',
     periodic_pulse: 'Unavailable (retired)',
     trigger: 'Scheduled trigger',
-    slave: 'Slave (external command)',
+    resource_value: 'Resource value',
 };

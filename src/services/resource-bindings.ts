@@ -1,6 +1,7 @@
 import type { ResourceDeclarations } from './resource-draft-store';
 import type { LocalSourceResource } from './controller-api';
 import type { FunctionDefinitions } from './function-configuration';
+import { endpointAcceptsActuator, normalizeEndpoint } from './endpoint-contract';
 
 export interface RemoteSensorBinding { resource_id: string; return_field: string }
 export interface RemoteActuatorBinding { resource_id: string }
@@ -10,7 +11,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /** Resource declarations are keyed by ID; malformed saved values must not reach selectors. */
 export function resourceDeclarations(value: unknown): ResourceDeclarations {
-    return isRecord(value) ? Object.fromEntries(Object.entries(value).filter((entry): entry is [string, Record<string, unknown>] => isRecord(entry[1]))) : {};
+    return isRecord(value) ? Object.fromEntries(Object.entries(value).filter((entry): entry is [string, Record<string, unknown>] => isRecord(entry[1])).map(([id, declaration]) => [id, normalizeEndpoint(declaration)])) : {};
 }
 
 export function numericReturnFields(resource: Record<string, unknown>): string[] {
@@ -34,11 +35,11 @@ export function sensorBindingValid(value: unknown, resources: ResourceDeclaratio
     if (value.resource_id.startsWith('local:')) return locals.some(source => source.id === value.resource_id && numericReturnFields({ returns: source.returns }).includes(value.return_field));
     if (!value.resource_id) return false;
     const resource = resources[value.resource_id];
-    return resource?.direction === 'in' && numericReturnFields(resource).includes(value.return_field);
+    return !!resource && numericReturnFields(resource).includes(value.return_field);
 }
 
 export function actuatorBindingValid(value: unknown, resources: ResourceDeclarations): value is RemoteActuatorBinding {
     if (!isActuatorBinding(value) || !value.resource_id) return false;
     const resource = resources[value.resource_id];
-    return resource?.direction === 'out' && typeof resource.command_field === 'string' && resource.command_field.length > 0;
+    return endpointAcceptsActuator(resource);
 }

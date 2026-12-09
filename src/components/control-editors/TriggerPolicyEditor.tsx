@@ -221,7 +221,7 @@ const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, o
             <IonItem lines="none">
                 <IonLabel>
                     <h3>Manual operation</h3>
-                    <p>Start the configured virtual operation immediately.</p>
+                    <p>Request one invocation of the configured procedure. Busy requests are not queued.</p>
                 </IonLabel>
             </IonItem>
             <IonItem lines="none">

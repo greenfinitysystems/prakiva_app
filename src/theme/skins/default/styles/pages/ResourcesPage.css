@@ -59,3 +59,5 @@ html[data-prakiva-skin="digital"] .resources-page ion-button[color="danger"] { -
 .settings-page ion-button[color="danger"] { --ion-color-danger-contrast: #fff; }
 html[data-prakiva-skin="digital"] .settings-page ion-button[color="danger"] { --ion-color-danger-contrast: #210d14; }
 @media (prefers-color-scheme: dark) { html[data-prakiva-skin="default"] .settings-page ion-button[color="danger"] { --ion-color-danger-contrast: #210d14; } }
+
+.function-source-input { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85rem; line-height: 1.6; }

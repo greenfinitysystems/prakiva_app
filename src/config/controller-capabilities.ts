@@ -7,7 +7,7 @@ export type CapabilityKind = 'actuator' | 'sensor';
 /** Data contract for capability value type. */
 export type CapabilityValueType = 'binary' | 'analog' | 'trigger';
 /** Data contract for control policy. */
-export type ControlPolicy = 'manual_binary' | 'binary_curve' | 'analog_curve' | 'threshold_rules' | 'periodic_pulse' | 'trigger' | 'slave';
+export type ControlPolicy = 'event_control' | 'manual_binary' | 'binary_curve' | 'analog_curve' | 'threshold_rules' | 'periodic_pulse' | 'trigger' | 'resource_value';
 
 /** User-selected presentation for a sensor channel in the dashboard. */
 export type SensorWidgetType = 'none' | 'text' | 'gauge' | 'linear';
@@ -17,10 +17,14 @@ export interface CapabilityChannel {
     id: string;
     label: string;
     valueType: CapabilityValueType;
+    /** Actuator command semantics; sensor channels have no command. */
+    command?: 'state' | 'trigger';
     unit?: string;
     min?: number;
     max?: number;
     supportedPolicies: ControlPolicy[];
+    binding: { component_id: string };
+
 }
 
 /** Data contract for controller capability. */
@@ -46,10 +50,12 @@ export function isControllerCapability(value: unknown): value is ControllerCapab
     return item.channels.every((raw: unknown) => {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
         const channel = raw as Record<string, unknown>;
+        if ((item.kind === 'actuator' && channel.command !== (channel.valueType === 'trigger' ? 'trigger' : 'state')) || (item.kind === 'sensor' && channel.command !== undefined)) return false;
+        if (!channel.binding || typeof channel.binding !== 'object' || typeof (channel.binding as Record<string, unknown>).component_id !== 'string') return false;
         return typeof channel.id === 'string' && typeof channel.label === 'string' &&
             (channel.valueType === 'binary' || channel.valueType === 'analog' || channel.valueType === 'trigger') &&
             Array.isArray(channel.supportedPolicies) && channel.supportedPolicies.every(policy =>
-                ['manual_binary', 'binary_curve', 'analog_curve', 'threshold_rules', 'periodic_pulse', 'trigger', 'slave'].includes(String(policy))) &&
+                ['event_control', 'manual_binary', 'binary_curve', 'analog_curve', 'threshold_rules', 'periodic_pulse', 'trigger', 'resource_value'].includes(String(policy))) &&
             (channel.unit === undefined || typeof channel.unit === 'string') &&
             (channel.min === undefined || typeof channel.min === 'number') &&
             (channel.max === undefined || typeof channel.max === 'number');

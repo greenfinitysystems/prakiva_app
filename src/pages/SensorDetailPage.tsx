@@ -11,6 +11,8 @@ import type { ControllerCapability, CapabilityChannel, SensorWidgetType } from '
 import { ControlConfigurationStore } from '../services/control-configuration-store';
 import '../theme/skins/default/styles/pages/SensorDetailPage.css';
 import { ControllerSessionStore } from '../services/controller-session-store';
+import { controllerRequest } from '../services/controller-api';
+import { observeSensorSample, sensorSampleStale, type SensorFreshness } from '../services/sensor-freshness';
 import { getCapability, getSensorHistory, type CapabilityReadResult, type SensorHistoryPoint } from '../services/capability-operations';
 import SensorWidgetRenderer from '../components/sensor-widgets/SensorWidgetRenderer';
 import SensorHistoryChart from '../components/sensor-widgets/SensorHistoryChart';
@@ -34,7 +36,6 @@ interface SensorReadingState {
 }
 
 const POLL_INTERVAL_MS = 2000;
-const STALE_AFTER_SECONDS = 15;
 const HISTORY_REFRESH_INTERVAL_MS = 30000;
 const HISTORY_POINT_LIMIT = 288;
 const INITIAL_HISTORY_DELAY_MS = 250;
@@ -60,6 +61,9 @@ const SensorDetailPage: React.FC = () => {
     );
     const [sessionToken, setSessionToken] = useState('');
     const [reading, setReading] = useState<SensorReadingState | null>(null);
+    const [freshness, setFreshness] = useState<SensorFreshness | null>(null);
+    const [cycleSeconds, setCycleSeconds] = useState(60);
+    const [elapsedNow, setElapsedNow] = useState(() => performance.now());
     const [historyPoints, setHistoryPoints] = useState<SensorHistoryPoint[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [historyError, setHistoryError] = useState('');
@@ -104,6 +108,23 @@ const SensorDetailPage: React.FC = () => {
     }, [location.pathname, controller]);
 
     useEffect(() => {
+        if (!isActiveSensorRoute || !controller || !sessionToken) return;
+        let active = true;
+        setCycleSeconds(60);
+        const loadTiming = async () => {
+            try {
+                const response = await controllerRequest(controller.address, controller.httpPort, 'get_system_timing', { session_token: sessionToken });
+                const cycle = response.data.controller_cycle_seconds;
+                if (active && typeof cycle === 'number' && Number.isInteger(cycle) && cycle >= 1 && cycle <= 60) setCycleSeconds(cycle);
+            } catch { /* Use a conservative supported-cycle allowance when timing is unavailable. */ }
+        };
+        void loadTiming();
+        const timingTimer = window.setInterval(() => { void loadTiming(); }, 60000);
+        const ageTimer = window.setInterval(() => setElapsedNow(performance.now()), 1000);
+        return () => { active = false; window.clearInterval(timingTimer); window.clearInterval(ageTimer); };
+    }, [isActiveSensorRoute, controller, sessionToken]);
+
+    useEffect(() => {
         if (location.pathname !== `/sensor-detail/${encodeURIComponent(capabilityId)}/${encodeURIComponent(channelId)}` ||
             !controller || !capability || !channel || !sessionToken || widget === 'none') return;
 
@@ -129,12 +150,20 @@ const SensorDetailPage: React.FC = () => {
                 // Publish the live reading before requesting optional calibration data.
                 setCalibrationReadings(null);
                 setReading({ result, receivedAt: Date.now() });
+                const sampleNow = performance.now();
+                if (result.available && result.measurementValid && result.value && Number.isFinite(Number(result.value.numericValue))) {
+                    setFreshness(previous => observeSensorSample(previous, result.timestamp, sampleNow, result.sample));
+                }
+                setElapsedNow(sampleNow);
                 setPageError('');
                 // The calibration endpoint returns raw and corrected values from the
                 // controller's acquisition snapshot. Do not infer raw from corrected.
                 // On older firmware / unsupported sensors, retain the original gauge.
                 let pair: { raw: number; corrected: number } | null = null;
-                if (capability.kind === 'sensor') {
+                if (result.rawValue && result.value) {
+                    const raw=Number(result.rawValue.numericValue),corrected=Number(result.value.numericValue);
+                    if(Number.isFinite(raw)&&Number.isFinite(corrected))pair={raw,corrected};
+                } else if (capability.kind === 'sensor' && result.sample === undefined) {
                     try {
                         const calibration = await getSensorCalibration(
                             controller.address, controller.httpPort, sessionToken,
@@ -198,6 +227,7 @@ const SensorDetailPage: React.FC = () => {
         };
 
         setReading(null);
+        setFreshness(null);
         setCalibrationReadings(null);
         setHistoryPoints([]);
         setHistoryError('');
@@ -233,8 +263,7 @@ const SensorDetailPage: React.FC = () => {
     const timestamp = reading?.result?.timestamp && reading.result.timestamp > 0
         ? reading.result.timestamp * 1000
         : reading?.receivedAt;
-    const ageSeconds = timestamp ? Math.max(0, (Date.now() - timestamp) / 1000) : undefined;
-    const stale = Boolean(reading?.error) || (ageSeconds !== undefined && ageSeconds > STALE_AFTER_SECONDS);
+    const stale = Boolean(reading?.error) || sensorSampleStale(freshness, elapsedNow, cycleSeconds);
     const status: SensorDisplayStatus = !reading
         ? 'loading'
         : reading.error && !reading.result
@@ -268,8 +297,8 @@ const SensorDetailPage: React.FC = () => {
                 <SensorWidgetRenderer
                 widget={widget}
                 title={`${displayName}${capability.channels.length > 1 ? ` · ${channel.label}` : ''}`}
-                value={measurementValid && !stale ? (calibrationReadings?.corrected ?? numericValue) : undefined}
-                rawValue={measurementValid && !stale && calibrationReadings ? calibrationReadings.raw : undefined}
+                value={measurementValid ? (calibrationReadings?.corrected ?? numericValue) : undefined}
+                rawValue={measurementValid && calibrationReadings ? calibrationReadings.raw : undefined}
                 unit={channel.unit ?? reading?.result?.unit ?? ''}
                 min={channel.min}
                 max={channel.max}

@@ -4,6 +4,7 @@
  */
 import { isRejectedSession, reportSessionInvalidation } from './controller-session-events';
 import { CapacitorHttp } from '@capacitor/core';
+import { builtinProcedures } from './procedure-configuration';
 import type { SavedController } from '../models/saved-controller';
 import { isControllerCapability, type ControllerCapability } from '../config/controller-capabilities';
 
@@ -62,6 +63,7 @@ export interface LocalSourceResource { id: string; kind: 'local' | 'simulator'; 
 export interface SensorSourceDeclaration {
     component_id: string; driver: string; capability_id: string; channel_id: string;
     user_defined?: boolean;
+    source_editable?: boolean;
     resource_binding: 'in'; default_source?: { resource_id: string; return_field: string };
 }
 
@@ -74,20 +76,10 @@ export interface RemoteActuatorDeclaration {
     user_defined?: boolean;
 }
 
-function isRemoteActuatorDeclaration(value: unknown): value is RemoteActuatorDeclaration {
-    return isRecord(value) && (value.user_defined === undefined || typeof value.user_defined === 'boolean') && value.resource_binding === 'out' &&
-        ['component_id', 'driver', 'capability_id', 'channel_id'].every(key =>
-            typeof value[key] === 'string' && value[key].length > 0);
-}
-
-/** Validate an ordinary sensor source declaration. */
-function isSensorSourceDeclaration(value: unknown): value is SensorSourceDeclaration {
-    return isRecord(value) && (value.user_defined === undefined || typeof value.user_defined === 'boolean') && ['component_id','driver','capability_id','channel_id'].every(key => typeof value[key] === 'string') && value.resource_binding === 'in' &&
-        (value.default_source === undefined || (isRecord(value.default_source) && typeof value.default_source.resource_id === 'string' && typeof value.default_source.return_field === 'string'));
-}
-
 /** Exact capability document returned by the authenticated get_capabilities operation. */
 export interface ControllerCapabilitiesDocument {
+    configuration_contract_version?: number;
+    configuration_limits?: { max_record_bytes: number; max_request_bytes: number };
     device_id: string;
     controller: {
         product: string;
@@ -101,15 +93,21 @@ export interface ControllerCapabilitiesDocument {
     operations: Record<string, boolean>;
     capabilities: ControllerCapability[];
     /** Resource source declarations for all sensors, including native defaults. */
-    sensor_sources?: SensorSourceDeclaration[];
-    remote_actuators?: RemoteActuatorDeclaration[];
+    product_contract_version: 3;
+    procedures?: unknown;
+    components: { id: string; driver: string; component_type: string; user_defined?: boolean; source_editable?: boolean; resources?: Record<string,string>; [key: string]: unknown }[];
     function_capabilities?: FunctionCapabilities;
-    user_component_capabilities?: { max_sensors: number; max_actuators: number; activation: 'reboot'; actuator_value_types: ('binary' | 'analog')[]; legacy_sensors?: Record<string, unknown>; legacy_actuators?: Record<string, unknown> };
+    endpoint_contract_version?: number;
+    channel_command_version?: number;
+    user_component_capabilities?: { max_sensors: number; max_actuators: number; activation: 'reboot'; actuator_value_types: ('binary' | 'analog' | 'trigger')[]; legacy_sensors?: Record<string, unknown>; legacy_actuators?: Record<string, unknown> };
     [key: string]: unknown;
 }
 
 /** Exact configuration envelope returned by firmware get_configuration. */
 export interface ControllerConfigurationReadResult {
+    configuration_revision?: number;
+    active_configuration_revision?: number;
+    activation_state?: 'active' | 'pending_reboot' | 'startup_failed';
     storage: string;
     reboot_required?: boolean;
     configuration_exists: boolean;
@@ -122,6 +120,9 @@ export interface ControllerConfigurationReadResult {
 
 /** Data contract for set controller configuration result. */
 export interface SetControllerConfigurationResult {
+    configuration_revision?: number;
+    active_configuration_revision?: number;
+    activation_state?: 'active' | 'pending_reboot' | 'startup_failed';
     saved: true;
     reboot_required?: boolean;
     configuration_timestamp: number;
@@ -137,10 +138,13 @@ export async function getControllerCapabilities(
     const response = await controllerRequest<ControllerCapabilitiesDocument>(
         address, httpPort, 'get_capabilities', { session_token: sessionToken },
     );
+    if (response.data.product_contract_version !== 3) throw new ControllerApiError('This app requires product contract v3. Update the firmware and reconnect.', {code:'UNSUPPORTED_PRODUCT_CONTRACT'});
     const data = response.data;
-    if (data.user_component_capabilities !== undefined && (!isRecord(data.user_component_capabilities) || !['max_sensors', 'max_actuators'].every(key => typeof data.user_component_capabilities?.[key as 'max_sensors' | 'max_actuators'] === 'number' && Number.isSafeInteger(data.user_component_capabilities[key as 'max_sensors' | 'max_actuators'])) || data.user_component_capabilities.activation !== 'reboot' || !Array.isArray(data.user_component_capabilities.actuator_value_types) || !data.user_component_capabilities.actuator_value_types.every(type => ['binary', 'analog'].includes(type)))) throw new ControllerApiError('Invalid user component capabilities.');
+    if (data.configuration_contract_version !== undefined && data.configuration_contract_version !== 2) throw new ControllerApiError('Unsupported configuration contract. Update the app and firmware together.');
+    if (data.configuration_limits !== undefined && (!isRecord(data.configuration_limits) || !['max_record_bytes','max_request_bytes'].every(key => typeof (data.configuration_limits as Record<string,unknown>)[key] === 'number' && Number.isSafeInteger((data.configuration_limits as Record<string,number>)[key]) && (data.configuration_limits as Record<string,number>)[key] > 0))) throw new ControllerApiError('Invalid configuration limits.');
+    if (data.user_component_capabilities !== undefined && (!isRecord(data.user_component_capabilities) || !['max_sensors', 'max_actuators'].every(key => typeof data.user_component_capabilities?.[key as 'max_sensors' | 'max_actuators'] === 'number' && Number.isSafeInteger(data.user_component_capabilities[key as 'max_sensors' | 'max_actuators'])) || data.user_component_capabilities.activation !== 'reboot' || !Array.isArray(data.user_component_capabilities.actuator_value_types) || !data.user_component_capabilities.actuator_value_types.every(type => ['binary', 'analog', 'trigger'].includes(type)))) throw new ControllerApiError('Invalid user component capabilities.');
     if (data.function_capabilities !== undefined && !isFunctionCapabilities(data.function_capabilities)) throw new ControllerApiError('Invalid function capability document.');
-    if (typeof data.device_id !== 'string' ||
+    if ((data.channel_command_version !== undefined && data.channel_command_version !== 1) || typeof data.device_id !== 'string' ||
         !isRecord(data.controller) ||
         typeof data.controller.product !== 'string' ||
         typeof data.controller.firmware_version !== 'string' ||
@@ -150,12 +154,11 @@ export async function getControllerCapabilities(
         !Array.isArray(data.interfaces) || !data.interfaces.every(item => typeof item === 'string') ||
         !isRecord(data.operations) || !Object.values(data.operations).every(item => typeof item === 'boolean') ||
         !Array.isArray(data.capabilities) || !data.capabilities.every(isControllerCapability) ||
-        (data.sensor_sources !== undefined &&
-            (!Array.isArray(data.sensor_sources) || !data.sensor_sources.every(isSensorSourceDeclaration))) ||
-        (data.remote_actuators !== undefined &&
-            (!Array.isArray(data.remote_actuators) || !data.remote_actuators.every(isRemoteActuatorDeclaration)))) {
+        (data.product_contract_version !== 3 || !Array.isArray(data.components) || !data.components.every(c => isRecord(c) && typeof c.id === 'string' && typeof c.driver === 'string' && typeof c.component_type === 'string'))) {
         throw new ControllerApiError('Controller returned an invalid capability document.');
     }
+    try { builtinProcedures(data); }
+    catch { throw new ControllerApiError('Controller returned an invalid built-in procedure catalogue.'); }
     return data;
 }
 
@@ -169,6 +172,7 @@ export async function getControllerConfiguration(
         address, httpPort, 'get_configuration', { session_token: sessionToken },
     );
     const data = response.data;
+    validateConfigurationState(data);
     if (typeof data.storage !== 'string' || typeof data.configuration_exists !== 'boolean' || (data.reboot_required !== undefined && typeof data.reboot_required !== 'boolean')) {
         throw new ControllerApiError('Controller configuration response is invalid.');
     }
@@ -183,8 +187,8 @@ export async function getControllerConfiguration(
     return data;
 }
 
-/** Invoke a firmware-declared virtual actuator operation immediately. */
-export async function invokeVirtualActuator(
+/** Invoke a firmware-declared procedure actuator operation immediately. */
+export async function invokeActuatorProcedure(
     address: string,
     httpPort: number,
     sessionToken: string,
@@ -203,7 +207,7 @@ export async function invokeVirtualActuator(
     }
 }
 
-/** Read the authoritative runtime state of a virtual actuator. */
+/** Read the authoritative runtime state of a procedure-backed trigger actuator. */
 export async function getActuatorExecutionState(
     address: string, httpPort: number, sessionToken: string,
     capabilityId: string, channelId: string,
@@ -229,10 +233,14 @@ export async function setControllerConfiguration(
     httpPort: number,
     sessionToken: string,
     configuration: Record<string, unknown>,
+    expectedRevision?: number,
 ): Promise<SetControllerConfigurationResult> {
+    const revision = expectedRevision ?? (await getControllerConfiguration(address, httpPort, sessionToken)).configuration_revision ?? 0;
+    if (!Number.isInteger(revision) || revision < 0 || revision > 0xffffffff) throw new ControllerApiError('Invalid expected configuration revision.');
     const response = await controllerRequest<SetControllerConfigurationResult>(
-        address, httpPort, 'set_configuration', { session_token: sessionToken, configuration },
+        address, httpPort, 'set_configuration', { session_token: sessionToken, expected_revision: revision, configuration },
     );
+    validateConfigurationState(response.data);
     if (response.data.saved !== true || (response.data.reboot_required !== undefined && typeof response.data.reboot_required !== 'boolean') || typeof response.data.configuration_timestamp !== 'number' || !Number.isSafeInteger(response.data.configuration_timestamp) || response.data.configuration_timestamp <= 0) {
         throw new ControllerApiError('Controller did not return a valid configuration-save acknowledgement.');
     }
@@ -242,6 +250,10 @@ export async function setControllerConfiguration(
 /** Is record using value. */
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function validateConfigurationState(data: Record<string,unknown>): void {
+    for (const key of ['configuration_revision','active_configuration_revision']) if(data[key]!==undefined && (typeof data[key]!=='number'||!Number.isInteger(data[key])||data[key]<0||data[key]>0xffffffff)) throw new ControllerApiError('Invalid configuration revision.');
+    if(data.activation_state!==undefined&&!['active','pending_reboot','startup_failed'].includes(String(data.activation_state))) throw new ControllerApiError('Invalid configuration activation state.');
 }
 
 /** Decode response using value. */
@@ -255,14 +267,14 @@ function decodeResponse(value: unknown): unknown {
 }
 
 /** Describe protocol error using payload. */
-function describeProtocolError(payload: Record<string, unknown>): ControllerApiError {
+function describeProtocolError(payload: Record<string, unknown>, operation: string): ControllerApiError {
     const error = isRecord(payload.error) ? payload.error : undefined;
     const code = typeof error?.code === 'string' ? error.code : undefined;
-    const message = typeof error?.message === 'string'
+    const message = typeof error?.message === 'string' && error.message.trim()
         ? error.message
-        : typeof payload.message === 'string'
+        : typeof payload.message === 'string' && payload.message.trim()
             ? payload.message
-            : 'Controller rejected the API request.';
+            : `Controller rejected ${operation} without a diagnostic reason. Check the controller serial log.`;
     return new ControllerApiError(code ? `${message} (${code})` : message, { code });
 }
 
@@ -311,6 +323,8 @@ export async function controllerRequest<T extends Record<string, unknown> = Reco
         const detail = error instanceof Error ? error.message : String(error);
         throw new ControllerApiError(`Could not serialize the controller request as JSON. ${detail}`);
     }
+    const requestBytes = new TextEncoder().encode(requestBody).length;
+    if (requestBytes > 65536) throw new ControllerApiError(`Controller request needs ${requestBytes} bytes; the maximum is 65536 bytes.`);
 
     let response;
 
@@ -335,7 +349,7 @@ export async function controllerRequest<T extends Record<string, unknown> = Reco
 
     if (response.status < 200 || response.status >= 300) {
         const body = decodeResponse(response.data);
-        const protocolError = isRecord(body) ? describeProtocolError(body) : undefined;
+        const protocolError = isRecord(body) ? describeProtocolError(body, operation) : undefined;
         const detail = protocolError?.message ?? JSON.stringify(body);
         if (session && protocolError?.code === 'UNAUTHENTICATED') reportSessionInvalidation(session);
         throw new ControllerApiError(`Controller returned HTTP ${response.status}: ${detail}`, {
@@ -350,7 +364,7 @@ export async function controllerRequest<T extends Record<string, unknown> = Reco
     }
 
     if (decoded.status !== 'ok') {
-        const error = describeProtocolError(decoded);
+        const error = describeProtocolError(decoded, operation);
         if (session && error.code === 'UNAUTHENTICATED') reportSessionInvalidation(session);
         throw error;
     }

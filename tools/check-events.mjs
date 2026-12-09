@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),cache=new Map();
+function load(file){if(cache.has(file))return cache.get(file).exports;const module={exports:{}};cache.set(file,module);const source=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});new Function('require','module','exports',source.outputText)(name=>load(path.resolve(path.dirname(file),`${name}.ts`)),module,module.exports);return module.exports;}
+const api=load(path.join(root,'src/services/event-configuration.ts'));
+const product={components:[{id:'probe',component_type:'sensor'}],capabilities:[{id:'temperature',kind:'sensor',channels:[{id:'value',binding:{component_id:'probe'}}]}]};
+const events={high:{kind:'threshold',source:{kind:'sensor',id:'probe',field:'value'},condition:'above',threshold:26,rearm:25.5,fire_initial:true},button:{kind:'in_received',endpoint_id:'button'},cadence:{kind:'cycles',every:3},daily:{kind:'schedule',minute_of_day:720,weekdays:[1,2,3,4,5,6,7]}};
+const document={controls:{heater:{channelPolicies:{output:'event_control'},inlineConfigurations:{output:{flip_event:'high',flop_event:'',flip_value:1,flop_value:0,initial_value:0}}}}};
+assert.deepEqual(api.parseEvents(events),events);
+api.validateEvents(events,product,{}, {button:{direction:'in'}},document);
+assert.deepEqual(api.eventUsers('high',document),['heater.output']);
+const invalid=[{...events,high:{...events.high,rearm:27}},{...events,copy:events.button},{...events,cadence:{kind:'cycles',every:0}},{...events,daily:{kind:'schedule',minute_of_day:1440,weekdays:[1]}},{...events,high:{...events.high,source:{...events.high.source,extra:1}}},{...events,high:{...events.high,threshold:NaN}},JSON.parse('{"__proto__":{"kind":"cycles","every":1}}')];
+for(const value of invalid)assert.throws(()=>api.parseEvents(value));
+assert.throws(()=>api.validateEvents(events,product,{}, {button:{direction:'out'}},document));
+assert.throws(()=>api.validateEvents({...events,high:{...events.high,source:{kind:'sensor',id:'missing',field:'value'}}},product,{}, {button:{direction:'in'}},document));
+assert.throws(()=>api.validateEventPolicies({},document));
+const inherited=structuredClone(document);inherited.controls.heater.inlineConfigurations.output.flip_event='toString';assert.throws(()=>api.validateEventPolicies({},inherited));
+const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value),removeItem:key=>memory.delete(key)};
+api.EventDraftStore.set('controller-a',events);assert.deepEqual(api.EventDraftStore.get('controller-a'),events);assert.equal(api.EventDraftStore.get('controller-b'),null);api.EventDraftStore.clear('controller-a');assert.equal(api.EventDraftStore.get('controller-a'),null);
+console.log('Event declarations passed: typed sources, hysteresis, one IN endpoint per event, intervals, schedules, policy references, deletion users and controller-scoped drafts.');

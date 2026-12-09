@@ -148,15 +148,16 @@ export const VintageSensorGauge: React.FC<SensorDisplayProps> = ({
     const normalized = value !== undefined && Number.isFinite(value)
         ? Math.max(0, Math.min(1, (value - range.min) / span))
         : 0;
-    const pointerPosition = useDampedPointer(normalized, status === 'valid' && value !== undefined && Number.isFinite(value));
+    const displayReading = status === 'valid' || status === 'stale';
+    const pointerPosition = useDampedPointer(normalized, displayReading && value !== undefined && Number.isFinite(value));
     const needleAngle = START_ANGLE + pointerPosition * SWEEP_ANGLE;
     const needleTip = pointOnCircle(NEEDLE_RADIUS, needleAngle);
     const needleTail = pointOnCircle(25, needleAngle + 180);
-    const showRawNeedle = status === 'valid' && rawValue !== undefined && Number.isFinite(rawValue);
+    const showRawNeedle = displayReading && rawValue !== undefined && Number.isFinite(rawValue);
     const rawNormalized = showRawNeedle
         ? Math.max(0, Math.min(1, (rawValue - range.min) / span)) : 0;
     const rawTip = pointOnCircle(NEEDLE_RADIUS, START_ANGLE + rawNormalized * SWEEP_ANGLE);
-    const displayValue = status === 'valid' && value !== undefined && Number.isFinite(value)
+    const displayValue = displayReading && value !== undefined && Number.isFinite(value)
         ? formatValue(value, precision)
         : '—';
     const label = statusText || statusLabel[status];

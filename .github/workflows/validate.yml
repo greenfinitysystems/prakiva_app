@@ -1,0 +1,37 @@
+name: Validate app
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: prakiva_app
+      # Cross-repository contract fixtures are deliberately tested together.
+      # Set the repository variable to owner/repository and a read token for private peers.
+      - name: Require firmware peer
+        shell: pwsh
+        env:
+          PEER: ${{ vars.PRAKIVA_FIRMWARE_REPOSITORY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:PEER)) { throw 'Set PRAKIVA_FIRMWARE_REPOSITORY to the firmware owner/repository.' }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PRAKIVA_FIRMWARE_REPOSITORY }}
+          ref: ${{ vars.PRAKIVA_FIRMWARE_REF || 'main' }}
+          token: ${{ secrets.PRAKIVA_CI_TOKEN || github.token }}
+          path: prakiva_firmware
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: prakiva_app/package-lock.json
+      - run: npm ci
+        working-directory: prakiva_app
+      - run: npm run validate
+        working-directory: prakiva_app

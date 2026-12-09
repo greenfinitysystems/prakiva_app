@@ -1,3 +1,4 @@
+import { EventDraftStore } from '../services/event-configuration';
 import { ResourceDraftStore } from '../services/resource-draft-store';
 /**
  * PRAKIVA — ControllerMaintenance
@@ -85,6 +86,7 @@ const ControllerMaintenance: React.FC = () => {
             }
             ControlConfigurationStore.replaceWithControllerDocument(appDocument);
             ResourceDraftStore.clear(controller.deviceId);
+            EventDraftStore.clear(controller.deviceId);
         SensorSourceConfigurationStore.replaceFromController(controller.deviceId, config?.sensor_sources);
             RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, config?.remote_actuators);
             const timestamp = fresh.configuration.configuration_timestamp;
@@ -240,6 +242,7 @@ const ControllerMaintenance: React.FC = () => {
                 </SettingsSection>
                 <SettingsSection title="Backup & restore" description="Protect the controller’s applied configuration" icon={cloudDownloadOutline} collapsible initialOpen>
                     <p className="settings-copy">Backups include successfully applied controller settings. Unapplied local drafts are not included.</p>
+                    <p className="settings-copy">Endpoint secret keys and HTTP authentication headers are part of the configuration and are included in backups.</p>
                     <div className="settings-action-list">
                         <IonItem button detail disabled={maintenanceBusy} onClick={() => void backup()}><IonIcon slot="start" icon={cloudDownloadOutline}/><IonLabel><h2>Back up system</h2><p>Save the applied configuration to a backup file.</p></IonLabel></IonItem>
                         <IonItem button detail disabled={maintenanceBusy} onClick={() => void chooseRestore()}><IonIcon slot="start" icon={cloudUploadOutline}/><IonLabel><h2>Restore system</h2><p>Select a backup, review its details, then confirm.</p></IonLabel></IonItem>

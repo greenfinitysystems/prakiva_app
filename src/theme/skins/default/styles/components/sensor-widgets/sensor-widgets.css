@@ -321,3 +321,11 @@ html[data-prakiva-skin="default"] .prakiva-dial-inner-ring {
     width: 28px;
     height: 28px;
 }
+
+.sensor-linear-stale-note {
+    margin: 0 12px 8px;
+    text-align: center;
+    color: var(--ion-text-color);
+    font-size: .75rem;
+    line-height: 1.4;
+}

@@ -1,18 +1,21 @@
+import { EventDraftStore, parseEvents, validateEventPolicies, type EventDefinitions } from '../services/event-configuration';
+import { ControllerSynchronizationStore } from '../services/controller-synchronization-store';
+import { validateResourceValuePolicies } from '../services/channel-contract';
 /**
  * PRAKIVA — ControlEditorPage
  * Page-level presentation and interaction for control editor page.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { arrowBack } from 'ionicons/icons';
-import { IonAlert, IonButton, IonButtons, IonCard, IonCardContent, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonNote, IonPage, IonSelect, IonSelectOption, IonText, IonTitle, IonToolbar } from '@ionic/react';
+import { IonAlert, IonButton, IonButtons, IonCard, IonCardContent, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonNote, IonPage, IonSelect, IonSelectOption, IonText, IonTitle, IonToolbar, useIonViewWillEnter, useIonViewWillLeave } from '@ionic/react';
 import CurveEditor, { type CurveAxis, type CurveDefinition } from '../components/CurveEditor';
 import { POLICY_LABELS } from '../config/control-policies';
 import { type CapabilityChannel, type ControlPolicy, type ControllerCapability, channelPolicyKey } from '../config/controller-capabilities';
 import { ControlConfigurationStore } from '../services/control-configuration-store';
 import { ControlProfileStore } from '../services/control-profile-store';
 import { markLocalConfigurationPending } from '../services/configuration-apply';
-import { getTimeStatus, invokeVirtualActuator, getActuatorExecutionState } from '../services/controller-api';
+import { getTimeStatus, invokeActuatorProcedure, getActuatorExecutionState } from '../services/controller-api';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import type { SavedController } from '../models/saved-controller';
 import type { ControlProfile } from '../models/control-profile';
@@ -37,6 +40,8 @@ const ControlEditorPage: React.FC = () => {
     const route = location.state as RouteState | null;
     const controller = route?.controller;
     const controllerDeviceId = controller?.deviceId;
+    const [events,setEvents]=useState<EventDefinitions>({});
+    useEffect(()=>{let active=true;if(controllerDeviceId)void ControllerSynchronizationStore.load(controllerDeviceId).then(snapshot=>{if(active)setEvents(EventDraftStore.get(controllerDeviceId)??parseEvents(snapshot?.configuration.configuration?.events));});return()=>{active=false;};},[controllerDeviceId,location.key]);
     const controllerAddress = controller?.address;
     const controllerHttpPort = controller?.httpPort;
     const [aquariumTime, setAquariumTime] = useState<Date | null>(null);
@@ -74,7 +79,7 @@ const ControlEditorPage: React.FC = () => {
         if (!controller) throw new Error('Controller connection is unavailable.');
         const session = await ControllerSessionStore.load(controller.deviceId);
         if (!session) throw new Error('Controller session is unavailable. Please log in again.');
-        await invokeVirtualActuator(controller.address, controller.httpPort, session.sessionToken, capabilityId, channelId);
+        await invokeActuatorProcedure(controller.address, controller.httpPort, session.sessionToken, capabilityId, channelId);
     };
     /** Read execution state using capabilityId, channelId. */
     const readExecutionState = async (capabilityId: string, channelId: string): Promise<'IDLE' | 'RUNNING'> => {
@@ -94,25 +99,26 @@ const ControlEditorPage: React.FC = () => {
     [channelId, parent, selectedChannel, route, capabilityId]);
     // Snapshot this editor's own configuration when its route becomes active.
     // Other pending changes (such as sensor widget selections) are outside this scope.
-    const editorBaseline = useMemo(
-        () => capability ? ControlConfigurationStore.getControlEditorSnapshot(capability.id) : null,
-        [capability],
-    );
+    const editorBaseline = useRef<ReturnType<typeof ControlConfigurationStore.getControlEditorSnapshot> | null>(null);
+    const editorActive = useRef(false);
     const editorCapabilityId = capability?.id;
     const hasEditorChanges = useCallback(() => {
-        if (!editorCapabilityId || !editorBaseline) return false;
-        return JSON.stringify(ControlConfigurationStore.getControlEditorSnapshot(editorCapabilityId)) !== JSON.stringify(editorBaseline);
-    }, [editorCapabilityId, editorBaseline]);
+        if (!editorActive.current || !editorCapabilityId || !editorBaseline.current) return false;
+        return JSON.stringify(ControlConfigurationStore.getControlEditorSnapshot(editorCapabilityId)) !== JSON.stringify(editorBaseline.current);
+    }, [editorCapabilityId]);
     const [policies, setPolicies] = useState<Record<string, ControlPolicy>>(() => ControlConfigurationStore.getChannelPolicies());
     const [colors, setColors] = useState<Record<string, string>>(() => ControlConfigurationStore.getChannelColors());
-    const [curves, setCurves] = useState<CurveDefinition[]>(() => {
+    const readCurves = useCallback((): CurveDefinition[] => {
         if (!capability) return [];
         try {
             const saved = ControlConfigurationStore.getControl(capability.id).curves;
             if (Array.isArray(saved) && saved.length) return saved as CurveDefinition[];
         } catch { /* The store reports malformed data; retain safe editor defaults. */ }
-        return capability.channels.filter(c => c.valueType === 'analog' && policies[channelPolicyKey(capability.id, c.id)] === 'analog_curve').map((c, i) => ({ id: c.id, label: c.label, color: colors[channelPolicyKey(capability.id, c.id)] ?? palette[i % palette.length], points: [{ x: 0, y: c.min ?? 0 }, { x: 7, y: c.min ?? 0 }, { x: 10, y: c.max ?? 100 }, { x: 16, y: c.max ?? 100 }, { x: 20, y: c.min ?? 0 }, { x: 24, y: c.min ?? 0 }] }));
-    });
+        const currentPolicies = ControlConfigurationStore.getChannelPolicies();
+        const currentColors = ControlConfigurationStore.getChannelColors();
+        return capability.channels.filter(c => c.valueType === 'analog' && currentPolicies[channelPolicyKey(capability.id, c.id)] === 'analog_curve').map((c, i) => ({ id: c.id, label: c.label, color: currentColors[channelPolicyKey(capability.id, c.id)] ?? palette[i % palette.length], points: [{ x: 0, y: c.min ?? 0 }, { x: 7, y: c.min ?? 0 }, { x: 10, y: c.max ?? 100 }, { x: 16, y: c.max ?? 100 }, { x: 20, y: c.min ?? 0 }, { x: 24, y: c.min ?? 0 }] }));
+    }, [capability]);
+    const [curves, setCurves] = useState<CurveDefinition[]>(readCurves);
     const [selectedAnalogChannel, setSelectedAnalogChannel] = useState<string>(() => capability?.channels.find(c => c.valueType === 'analog')?.id ?? '');
     const [fixedModes, setFixedModes] = useState<Record<string, boolean>>(() => {
         const modes = capability ? ControlConfigurationStore.getControl(capability.id).workspace?.fixedValueModes : undefined;
@@ -131,6 +137,27 @@ const ControlEditorPage: React.FC = () => {
     const [leaveError, setLeaveError] = useState('');
     const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
 
+    useIonViewWillEnter(() => {
+        editorActive.current = true;
+        editorBaseline.current = capability ? ControlConfigurationStore.getControlEditorSnapshot(capability.id) : null;
+        setLeaveAlertOpen(false); setLeaveError(''); setPendingLeave(null);
+        setPolicies(ControlConfigurationStore.getChannelPolicies());
+        setColors(ControlConfigurationStore.getChannelColors());
+        setCurves(readCurves());
+        if (capability) {
+            const control = ControlConfigurationStore.getControl(capability.id);
+            setInlineConfigs(control.inlineConfigurations);
+            const modes = control.workspace?.fixedValueModes;
+            setFixedModes(modes && typeof modes === 'object' && !Array.isArray(modes) ? modes as Record<string, boolean> : {});
+            setCustomProfiles(ControlProfileStore.getCustomProfiles(controlId, capability.id, capability.channels));
+        }
+        setSelectedProfile(''); setProfileName('');
+    }, [capability, controlId, readCurves]);
+    useIonViewWillLeave(() => {
+        editorActive.current = false;
+        setLeaveAlertOpen(false); setLeaveError(''); setPendingLeave(null);
+    }, []);
+
     useEffect(() => {
         /** On before unload using event. */
         const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -148,10 +175,11 @@ const ControlEditorPage: React.FC = () => {
         if (!location.pathname.startsWith('/control-editor/')) return;
         /** On hardware back using event. */
         const onHardwareBack = (event: Event) => {
+            if (!editorActive.current) return;
             const backEvent = event as CustomEvent<{ register: (priority: number, handler: () => void) => void }>;
             backEvent.detail?.register(101, () => {
                 /** Leave. */
-                const leave = () => navigate(-1);
+                const leave = () => { editorActive.current = false; navigate(-1); };
                 if (hasEditorChanges()) {
                     setPendingLeave(() => leave);
                     setLeaveAlertOpen(true);
@@ -201,7 +229,7 @@ const ControlEditorPage: React.FC = () => {
     // a remote actuator using manual ON/OFF or sensor thresholds).
     const inlinePolicyChannels = capability.channels.filter(c => {
         const policy = policies[channelPolicyKey(capability.id, c.id)];
-        return c.valueType !== 'trigger' && !!policy && policy !== 'analog_curve' && policy !== 'binary_curve';
+        return (c.valueType !== 'trigger' || policy === 'event_control') && !!policy && policy !== 'analog_curve' && policy !== 'binary_curve';
     });
     const binaryCurves: CurveDefinition[] = binaryCurveChannels.map(channel => {
         const saved = inlineConfigs[channel.id]?.curve as CurveDefinition | undefined;
@@ -227,7 +255,7 @@ const ControlEditorPage: React.FC = () => {
         });
         setSelectedProfile(''); setProfileName('');
     };
-    // Trigger channels are operation-level actuators, not binary hardware outputs.
+    // Trigger channels invoke procedures, not binary hardware outputs.
     // Keep their editor separate so they never fall through the binary editor path.
     const triggerChannels = capability.channels.filter(c => c.valueType === 'trigger' &&
         policies[channelPolicyKey(capability.id, c.id)] === 'trigger');
@@ -279,6 +307,7 @@ const ControlEditorPage: React.FC = () => {
             const channel = capability.channels.find(candidate => candidate.id === savedChannel.channelId);
             if (!channel) continue;
             const policy = savedChannel.policy as ControlPolicy;
+            if (!channel.supportedPolicies.includes(policy)) continue;
             if (channel.supportedPolicies.includes(policy)) {
                 nextPolicies[channelPolicyKey(capability.id, channel.id)] = policy;
                 try { ControlConfigurationStore.setChannelPolicy(capability.id, channel.id, policy); } catch (error) { console.error('Could not restore channel policy.', error); }
@@ -348,7 +377,7 @@ const ControlEditorPage: React.FC = () => {
     /** Request back. */
     const requestBack = () => {
         /** Leave. */
-        const leave = () => navigate(-1);
+        const leave = () => { editorActive.current = false; navigate(-1); };
         if (hasEditorChanges()) {
             setPendingLeave(() => leave);
             setLeaveAlertOpen(true);
@@ -364,9 +393,14 @@ const ControlEditorPage: React.FC = () => {
                 setLeaveError(validateTriggerRangeConfiguration(invalidTrigger[1]).message ?? 'Correct the trigger range before saving.');
                 return false;
             }
-            const thresholdError = validateThresholdConfigurations(ControlConfigurationStore.load(), thresholdSensors);
+            const thresholdError = validateThresholdConfigurations(ControlConfigurationStore.load(), thresholdSensors, (controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {});
             if (thresholdError) { setLeaveError(thresholdError); return false; }
+            const commandError=validateResourceValuePolicies(ControlConfigurationStore.load(),(controller?ResourceDraftStore.get(controller.deviceId):null)??route?.resources??{},(controller?FunctionDraftStore.get(controller.deviceId):null)??route?.functions??{});
+            if(commandError){setLeaveError(commandError);return false;}
+            validateEventPolicies(events,ControlConfigurationStore.load());
             ControlConfigurationStore.save();
+            editorBaseline.current = ControlConfigurationStore.getControlEditorSnapshot(capability.id);
+            editorActive.current = false;
             if (route?.controller?.deviceId) markLocalConfigurationPending(route.controller.deviceId);
             setLeaveAlertOpen(false);
             const action = pendingLeave;
@@ -381,9 +415,10 @@ const ControlEditorPage: React.FC = () => {
     /** Leave after discard. */
     const leaveAfterDiscard = () => {
         try {
-            if (capability && editorBaseline) {
-                ControlConfigurationStore.restoreControlEditorSnapshot(capability.id, editorBaseline);
+            if (capability && editorBaseline.current) {
+                ControlConfigurationStore.restoreControlEditorSnapshot(capability.id, editorBaseline.current);
             }
+            editorActive.current = false;
             setLeaveAlertOpen(false);
             const action = pendingLeave;
             setPendingLeave(null);
@@ -474,13 +509,13 @@ const ControlEditorPage: React.FC = () => {
             return <IonCard key={c.id}><IonCardContent>
                 <h2>{c.label}</h2>
                 <IonNote>{policy ? POLICY_LABELS[policy] : 'No control surface assigned in Control Settings'}</IonNote>
-                {policy && policy !== 'periodic_pulse' && <InlineChannelEditor capabilities={policy === 'threshold_rules' ? thresholdSensors : availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy={policy} unit={c.unit} min={c.min} max={c.max} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />}
+                {policy && policy !== 'periodic_pulse' && <InlineChannelEditor events={events} functions={(controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {}} resources={(controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {}} capabilities={policy === 'threshold_rules' ? thresholdSensors : availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy={policy} unit={c.unit} min={c.min} max={c.max} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />}
             </IonCardContent></IonCard>;
         })}
         {triggerChannels.map(c => <IonCard key={c.id}><IonCardContent>
             <h2>{c.label}</h2>
             <IonNote>{POLICY_LABELS.trigger}</IonNote>
-            <InlineChannelEditor capabilities={availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy="trigger" onInvoke={controller ? () => invokeManualOperation(capability.id, c.id) : undefined} onReadExecutionState={controller ? () => readExecutionState(capability.id, c.id) : undefined} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />
+            <InlineChannelEditor events={events} functions={(controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {}} resources={(controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {}} capabilities={availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy="trigger" onInvoke={controller ? () => invokeManualOperation(capability.id, c.id) : undefined} onReadExecutionState={controller ? () => readExecutionState(capability.id, c.id) : undefined} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />
         </IonCardContent></IonCard>)}
     </IonContent>
         <IonAlert isOpen={leaveAlertOpen} header="Unsaved changes" message={leaveError || "You have changes that have not been saved. What would you like to do?"} onDidDismiss={() => { setLeaveAlertOpen(false); setLeaveError(''); setPendingLeave(null); }} buttons={[

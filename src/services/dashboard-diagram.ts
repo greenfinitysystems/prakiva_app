@@ -1,3 +1,6 @@
+import { parseEvents } from './event-configuration';
+import { effectiveProcedures } from './procedure-configuration';
+import { productSensors, productActuators } from './product-definition';
 import type { ControllerCapabilitiesDocument } from './controller-api';
 import type { ControllerCapability } from '../config/controller-capabilities';
 import type { FunctionDefinitions } from './function-configuration';
@@ -6,10 +9,10 @@ import { parseSensorSources } from './sensor-source-configuration-store';
 import { parseRemoteActuators } from './remote-actuator-configuration-store';
 
 export type DashboardView = 'tiles' | 'list' | 'graph';
-export type DiagramKind = 'sensor' | 'actuator' | 'endpoint' | 'function';
+export type DiagramKind = 'sensor' | 'actuator' | 'endpoint' | 'function' | 'procedure' | 'event';
 export interface DiagramNode {
     id: string; kind: DiagramKind; label: string; reference: string; description: string;
-    capability?: ControllerCapability; resourceId?: string; functionId?: string;
+    eventId?: string; procedureId?: string; capability?: ControllerCapability; resourceId?: string; functionId?: string;
     direction?: string; unresolved?: boolean;
 }
 export interface DiagramEdge { id: string; source: string; target: string; label: string }
@@ -36,10 +39,15 @@ export function buildDashboardDiagram(discovery: ControllerCapabilitiesDocument,
             description: capability.kind === 'sensor' ? 'Sensor' : 'Actuator' });
         for (const channel of capability.channels) channels.set(`${capability.id}.${channel.id}`, id);
     }
-    for (const declaration of discovery.sensor_sources ?? []) if (nodes.has(`sensor:${declaration.capability_id}`)) sensorNodes.set(declaration.component_id, `sensor:${declaration.capability_id}`);
-    for (const declaration of discovery.remote_actuators ?? []) if (nodes.has(`actuator:${declaration.capability_id}`)) actuatorNodes.set(declaration.component_id, `actuator:${declaration.capability_id}`);
+    for (const declaration of productSensors(discovery) ?? []) if (nodes.has(`sensor:${declaration.capability_id}`)) sensorNodes.set(declaration.component_id, `sensor:${declaration.capability_id}`);
+    for (const capability of discovery.capabilities.filter(cap=>cap.kind==='actuator'))for(const channel of capability.channels)if(channel.binding?.component_id)actuatorNodes.set(channel.binding.component_id,`actuator:${capability.id}`);
+    for (const declaration of productActuators(discovery) ?? []) if (nodes.has(`actuator:${declaration.capability_id}`)) actuatorNodes.set(declaration.component_id, `actuator:${declaration.capability_id}`);
     for (const [id, declaration] of Object.entries(resources)) nodes.set(`endpoint:${id}`, { id: `endpoint:${id}`, kind: 'endpoint', resourceId: id, label: id.replace(/_/g, ' '), reference: id, direction: String(declaration.direction ?? ''), description: `${String(declaration.direction ?? '').toUpperCase()} · ${String(declaration.protocol ?? '').toUpperCase()}` });
     for (const [id, definition] of Object.entries(functions)) nodes.set(`function:${id}`, { id: `function:${id}`, kind: 'function', functionId: id, label: id.replace(/_/g, ' '), reference: id, description: `${Object.keys(definition.returns).length} named outputs` });
+    const events=parseEvents(configuration.events);
+    for(const [id,d] of Object.entries(events))nodes.set(`event:${id}`,{id:`event:${id}`,kind:'event',eventId:id,label:d.name||id.replace(/_/g,' '),reference:id,description:d.kind});
+    const procedures=effectiveProcedures(discovery,configuration.procedures);
+    for(const [id,d] of Object.entries(procedures))nodes.set(`procedure:${id}`,{id:`procedure:${id}`,kind:'procedure',procedureId:id,label:id.replace(/_/g,' '),reference:id,description:`${d.channels.length} owned channels`});
     const referenceNode = (kind: DiagramKind, reference: string): string => {
         const mapped = kind === 'sensor' ? sensorNodes.get(reference) : kind === 'actuator' ? actuatorNodes.get(reference) : undefined;
         if (mapped) return mapped;
@@ -51,7 +59,8 @@ export function buildDashboardDiagram(discovery: ControllerCapabilitiesDocument,
         const id = JSON.stringify([source, target, label]);
         edges.set(id, { id, source, target, label });
     };
-    for (const declaration of discovery.sensor_sources ?? []) {
+    for(const [id,d] of Object.entries(events)){if(d.kind==='threshold')edge(referenceNode(d.source.kind==='endpoint'?'endpoint':d.source.kind,d.source.id),`event:${id}`,d.source.field);else if(d.kind==='in_received')edge(referenceNode('endpoint',d.endpoint_id),`event:${id}`,'accepted call');}
+    for (const declaration of productSensors(discovery) ?? []) {
         const target = sensorNodes.get(declaration.component_id);
         const binding = sources[declaration.component_id] ?? declaration.default_source;
         if (!target || !binding?.resource_id) continue;
@@ -74,7 +83,7 @@ export function buildDashboardDiagram(discovery: ControllerCapabilitiesDocument,
         for (const dep of definition.actuator_dependencies) edge(referenceNode('actuator', dep), target, 'State input');
         for (const dep of definition.resource_dependencies) edge(referenceNode('endpoint', dep), target, 'Endpoint input');
     }
-    for (const declaration of discovery.remote_actuators ?? []) {
+    for (const declaration of productActuators(discovery) ?? []) {
         const source = actuatorNodes.get(declaration.component_id);
         const binding = bindings[declaration.component_id];
         if (source && binding?.resource_id) edge(source, referenceNode('endpoint', binding.resource_id), 'Command');
@@ -89,6 +98,12 @@ export function buildDashboardDiagram(discovery: ControllerCapabilitiesDocument,
         for (const [channelId, policy] of Object.entries(control.channelPolicies)) {
             const config = control.inlineConfigurations[channelId];
             if (!isRecord(config)) continue;
+            if(policy==='event_control'){for(const side of ['flip','flop'])if(typeof config[`${side}_event`]==='string'&&config[`${side}_event`])edge(referenceNode('event',String(config[`${side}_event`])),`actuator:${capability.id}`,`${channelId} · ${side}`);continue;}
+            if(policy==='resource_value'&&isRecord(config.source)&&typeof config.source.resource_id==='string'){const resource=config.source.resource_id;edge(referenceNode(resource.startsWith('function:')?'function':'endpoint',resource.startsWith('function:')?resource.slice(9):resource),`actuator:${capability.id}`,`${String(config.source.return_field??'')} command`);continue;}
+            if ((policy === 'threshold_rules') && typeof config.resource_id === 'string' && config.resource_id) {
+                edge(referenceNode('endpoint', config.resource_id), `actuator:${capability.id}`, `${String(config.return_field ?? '')} threshold`);
+                continue;
+            }
             const sensorId = policy === 'threshold_rules' ? config.sensorId : policy === 'trigger' && config.enabled !== false && config.source === 'sensor' && isRecord(config.sensor) ? config.sensor.sensorId : undefined;
             if (typeof sensorId !== 'string' || !sensorId) continue;
             const source = channels.get(sensorId);
@@ -96,6 +111,15 @@ export function buildDashboardDiagram(discovery: ControllerCapabilitiesDocument,
             else edge(referenceNode('sensor', sensorId), `actuator:${capability.id}`, `${channelId} · Policy input`);
         }
     }
+    for(const [id,d] of Object.entries(procedures)){
+        for(const source of d.sensor_dependencies)edge(referenceNode('sensor',source),`procedure:${id}`,'reads');
+        for(const target of d.endpoint_actions)edge(`procedure:${id}`,referenceNode('endpoint',target),'invokes');
+        for(const source of d.dependencies)edge(referenceNode('function',source),`procedure:${id}`,'reads');
+        for(const source of d.resource_dependencies)edge(referenceNode('endpoint',source),`procedure:${id}`,'reads');
+        for(const source of d.actuator_dependencies)edge(referenceNode('actuator',source),`procedure:${id}`,'reads');
+        for(const target of d.channels){const node=channels.get(`${target.capability_id}.${target.channel_id}`);edge(`procedure:${id}`,node??referenceNode('actuator',target.capability_id),'commands');}
+    }
+    for(const component of discovery.components)if(typeof component.procedure_id==='string'){const node=actuatorNodes.get(component.id);if(node)edge(node,referenceNode('procedure',component.procedure_id),'triggers');}
     return { nodes: [...nodes.values()], edges: [...edges.values()] };
 }
 

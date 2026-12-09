@@ -1,3 +1,10 @@
+import EventSection from '../components/controller-dashboard/EventSection';
+import { parseEvents, EventDraftStore } from '../services/event-configuration';
+import ProcedureSection from '../components/controller-dashboard/ProcedureSection';
+import { ControllerBiometricVault } from '../services/controller-biometric-vault';
+import { ProcedureDraftStore, effectiveProcedures } from '../services/procedure-configuration';
+import { productSensors, productActuators } from '../services/product-definition';
+import { effectiveSensorSources } from '../services/channel-contract';
 import { ResourceDraftStore } from '../services/resource-draft-store';
 import { UserComponentDraftStore } from '../services/user-component-configuration';
 import { FunctionDraftStore, parseFunctions } from '../services/function-configuration';
@@ -22,7 +29,7 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { logoutOwner, validateOwnerSession } from '../services/controller-api';
-import { applyAppConfigurationToController } from '../services/controller-configuration-adapter';
+import { applyAppConfigurationToController, previewAppConfigurationToController, type ConfigurationPreview } from '../services/controller-configuration-adapter';
 import { ControllerSynchronizationStore } from '../services/controller-synchronization-store';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import { RemoteActuatorConfigurationStore, parseRemoteActuators } from '../services/remote-actuator-configuration-store';
@@ -79,6 +86,7 @@ const ControllerDashboard: React.FC = () => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [policies, setPolicies] = useState<PolicyMap>({});
     const [configurationRebootRequired, setConfigurationRebootRequired] = useState(false);
+    const [configurationStartupFailed, setConfigurationStartupFailed] = useState(false);
     const [savedConfiguration, setSavedConfiguration] = useState<Record<string, unknown>>({});
     const [remoteDeclarations, setRemoteDeclarations] = useState<RemoteActuatorDeclaration[]>([]);
     const [sensorWidgets, setSensorWidgets] = useState<Record<string, SensorWidgetType>>({});
@@ -91,6 +99,7 @@ const ControllerDashboard: React.FC = () => {
     const [syncConflictOpen, setSyncConflictOpen] = useState(false);
     const [applyBusy, setApplyBusy] = useState(false);
     const [applyConfirmOpen, setApplyConfirmOpen] = useState(false);
+    const [applyPreview, setApplyPreview] = useState<ConfigurationPreview | null>(null);
     const [applyResultOpen, setApplyResultOpen] = useState(false);
     const [applyResultMessage, setApplyResultMessage] = useState('');
     const [saveError, setSaveError] = useState('');
@@ -204,8 +213,10 @@ const ControllerDashboard: React.FC = () => {
         setApplyBusy(true);
         setApplyRecord(markConfigurationApplying(controller.deviceId));
         try {
-            const result = await applyAppConfigurationToController(controller, sessionToken, document);
+            if(!applyPreview)throw new Error('Review the configuration before applying.');
+            const result = await applyAppConfigurationToController(controller, sessionToken, document, applyPreview);
             setSavedConfiguration(result.configuration); setConfigurationRebootRequired(result.rebootRequired);
+            setConfigurationStartupFailed(false);
             const configurationUpdatedAt = new Date(result.configurationTimestamp * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
             setResourceRevision(v=>v+1);
             setApplyRecord(markConfigurationApplied(controller.deviceId, configurationUpdatedAt));
@@ -218,6 +229,8 @@ const ControllerDashboard: React.FC = () => {
                         storage: 'littlefs',
                         configuration_exists: true,
                         configuration_timestamp: result.configurationTimestamp,
+                        configuration_revision:result.configurationRevision,
+                        active_configuration_revision:result.activeConfigurationRevision,
                         reboot_required: result.rebootRequired,
                         configuration: result.configuration,
                     },
@@ -228,7 +241,7 @@ const ControllerDashboard: React.FC = () => {
             const message = e instanceof Error ? e.message : 'Unknown error';
             setApplyRecord(markConfigurationApplyFailed(controller.deviceId, message));
             console.error('[Prakiva] Applying controller settings failed:', e);
-            setApplyResultMessage(`We couldn’t send your settings to the controller. Check the connection and try again. Details: ${message}`);
+            setApplyResultMessage(`Configuration could not be confirmed. Your local drafts were kept. ${message}`);
         } finally {
             setApplyBusy(false);
             setApplyResultOpen(true);
@@ -247,6 +260,8 @@ const ControllerDashboard: React.FC = () => {
             }
             ResourceDraftStore.clear(controller.deviceId);
             FunctionDraftStore.clear(controller.deviceId);
+            ProcedureDraftStore.clear(controller.deviceId);
+            EventDraftStore.clear(controller.deviceId);
             UserComponentDraftStore.clear(controller.deviceId);
             setResourceRevision(v=>v+1);
             replaceLocalFromController(remoteDocument);
@@ -272,12 +287,23 @@ const ControllerDashboard: React.FC = () => {
         setApplyResultOpen(true);
     };
 
+    const requestApplyPreview = async () => {
+        if(!controller||applyBusy)return;
+        setApplyBusy(true);setApplyPreview(null);
+        try {
+            if(ControlConfigurationStore.hasUnsavedChanges())throw new Error('Save or discard local edits before applying.');
+            const preview=await previewAppConfigurationToController(controller,sessionToken,ControlConfigurationStore.getSavedDocument());
+            setApplyPreview(preview);setApplyConfirmOpen(true);
+        } catch(error) {
+            setApplyResultMessage(`Could not prepare configuration. ${error instanceof Error?error.message:String(error)}`);setApplyResultOpen(true);
+        } finally {setApplyBusy(false);}
+    };
     /** Choose phone configuration. */
     const choosePhoneConfiguration = () => {
         if (!controller) return;
         setApplyRecord(markLocalConfigurationPending(controller.deviceId));
         setSyncConflictOpen(false);
-        setApplyConfirmOpen(true);
+        void requestApplyPreview();
     };
 
     /** Open apply action. */
@@ -288,7 +314,7 @@ const ControllerDashboard: React.FC = () => {
             setApplyResultOpen(true);
             return;
         }
-        setApplyConfirmOpen(true);
+        void requestApplyPreview();
     };
 
     useEffect(() => {
@@ -301,10 +327,13 @@ const ControllerDashboard: React.FC = () => {
             try {
                 const session = await ControllerSessionStore.load(controller.deviceId);
                 if (!session) { navigate('/controller-login', { replace: true, state: { controller } }); return; }
+                if (!ControllerSessionStore.isUnlocked(controller.deviceId, session.sessionToken) && await ControllerBiometricVault.has(controller.deviceId)) {
+                    navigate('/controller-login', { replace: true, state: { controller } }); return;
+                }
                 const valid = await validateOwnerSession(controller.address, controller.httpPort, session.sessionToken);
                 if (!active) return;
                 if (!valid) {
-                    await ControllerSessionStore.clear(controller.deviceId);
+                    await ControllerSessionStore.clearIfMatching(controller.deviceId, session.sessionToken);
                     navigate('/controller-login', { replace: true, state: { controller } });
                     return;
                 }
@@ -320,10 +349,10 @@ const ControllerDashboard: React.FC = () => {
                     setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);
                     setFunctionsSupported(snapshot.capabilities.operations?.get_functions === true && snapshot.capabilities.function_capabilities !== undefined);
                     setResourceInvokeSupported(snapshot.capabilities.operations?.invoke_resource === true);
-                    setVirtualDeclarations(snapshot.capabilities.sensor_sources ?? []);
-                    setRemoteDeclarations(snapshot.capabilities.remote_actuators ?? []);
+                    setVirtualDeclarations(productSensors(snapshot.capabilities) ?? []);
+                    setRemoteDeclarations(productActuators(snapshot.capabilities) ?? []);
                     setSavedConfiguration(snapshot.configuration.configuration ?? {});
-                    setConfigurationRebootRequired(snapshot.configuration.reboot_required === true);
+                    setConfigurationRebootRequired(snapshot.configuration.reboot_required === true);setConfigurationStartupFailed(snapshot.configuration.activation_state === 'startup_failed');
                     const exists = snapshot.configuration.configuration_exists;
                     const unixTimestamp = snapshot.configuration.configuration_timestamp;
                     const timestamp = exists && typeof unixTimestamp === 'number' && unixTimestamp > 0
@@ -360,12 +389,12 @@ const ControllerDashboard: React.FC = () => {
     const resources = controller ? (ResourceDraftStore.get(controller.deviceId) ?? resourceDeclarations(savedConfiguration.user_resources)) : {};
     const functions = controller ? (FunctionDraftStore.get(controller.deviceId) ?? parseFunctions(savedConfiguration.functions)) : {};
     const remoteBindings = { ...parseRemoteActuators(savedConfiguration.remote_actuators), ...(controller ? RemoteActuatorConfigurationStore.getAll(controller.deviceId) : {}) };
-    const sensorSources = { ...parseSensorSources(savedConfiguration.sensor_sources), ...(controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {}) };
+    const sensorSources = effectiveSensorSources(sensorDeclarations,parseSensorSources(savedConfiguration.sensor_sources),controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {});
     const savedResources = resourceDeclarations(savedConfiguration.user_resources);
     const savedFunctions = parseFunctions(savedConfiguration.functions);
     const savedDiscovery = discovery ? projectUserComponents(discovery, parseUserComponents(savedConfiguration)) : null;
     const phoneDiscovery = discovery ? projectUserComponents(discovery, (controller ? UserComponentDraftStore.get(controller.deviceId) : null) ?? parseUserComponents(savedConfiguration)) : null;
-    const phoneConfiguration = { ...savedConfiguration, user_resources: resources, sensor_sources: sensorSources, remote_actuators: remoteBindings,
+    const phoneConfiguration = { ...savedConfiguration, events: controller ? EventDraftStore.get(controller.deviceId) ?? savedConfiguration.events ?? {} : {}, procedures: controller ? ProcedureDraftStore.get(controller.deviceId) ?? savedConfiguration.procedures ?? {} : {}, user_resources: resources, sensor_sources: sensorSources, remote_actuators: remoteBindings,
         app_configuration: { controls: Object.fromEntries((phoneDiscovery?.capabilities ?? []).map(capability => [capability.id, ControlConfigurationStore.getControl(capability.id)])) } };
     const phoneDiagram = phoneDiscovery ? buildDashboardDiagram(phoneDiscovery, phoneConfiguration, functions, labels) : { nodes: [], edges: [] };
     const savedLabels = isRecord(savedConfiguration.app_configuration) && isRecord(savedConfiguration.app_configuration.presentation) && isRecord(savedConfiguration.app_configuration.presentation.capabilityLabels)
@@ -416,7 +445,7 @@ const ControllerDashboard: React.FC = () => {
 
     const openDiagramNode = (node: DiagramNode, source: DiagramSource) => {
         if (node.capability && node.kind === 'actuator') {
-            navigate(`/control-editor/${encodeURIComponent(node.capability.id)}`, { state: { controller, capability: { ...node.capability, name: node.label }, capabilities: phoneDiscovery?.capabilities ?? capabilities, sensorDeclarations: phoneDiscovery?.sensor_sources ?? sensorDeclarations, resources, sensorSources, functions } });
+            navigate(`/control-editor/${encodeURIComponent(node.capability.id)}`, { state: { controller, capability: { ...node.capability, name: node.label }, capabilities: phoneDiscovery?.capabilities ?? capabilities, sensorDeclarations: productSensors(phoneDiscovery) ?? sensorDeclarations, resources, sensorSources, functions } });
             return;
         }
         if (node.capability && node.kind === 'sensor' && node.capability.channels[0]) {
@@ -426,6 +455,8 @@ const ControllerDashboard: React.FC = () => {
         }
         setDiagramSelection({ node, source });
     };
+    const selectedEvent = diagramSelection?.node.eventId;
+    const selectedProcedure = diagramSelection?.node.procedureId;
     const selectedFunction = diagramSelection?.node.functionId;
     const selectedFunctions = diagramSelection?.source === 'controller' ? savedFunctions : functions;
     const selectedResource = diagramSelection?.node.resourceId;
@@ -482,6 +513,7 @@ const ControllerDashboard: React.FC = () => {
             }}
         />
         <IonContent className="prakiva-home ion-padding capability-dashboard">
+            {configurationStartupFailed && <IonText color="danger"><p role="alert">Controller startup reported a runtime failure. Saved settings may not be fully active. Check Diagnostics before operating equipment.</p></IonText>}
             {configurationRebootRequired && <IonText color="primary"><p role="status">Saved component or endpoint changes are pending. Reboot from Maintenance to activate them; the remaining active topology is still running. Retiring actuator destinations attempt their safe commands.</p></IonText>}
             {error && <IonText color="danger"><p>{error}</p></IonText>}
             {saveError && <IonText color="danger"><p>{saveError}</p></IonText>}
@@ -528,20 +560,25 @@ const ControllerDashboard: React.FC = () => {
             </IonGrid>
             {resourcesSupported && !checking && sessionToken && <ResourceSection savedResources={savedConfiguration.user_resources} invokeSupported={resourceInvokeSupported} key={`${controller.deviceId}:${sessionToken}`} address={controller.address} port={controller.httpPort} token={sessionToken} deviceId={controller.deviceId} revisionKey={resourceRevision} disabled={applyBusy} />}
             {functionsSupported && !checking && sessionToken && <FunctionSection definitions={functions} saved={parseFunctions(savedConfiguration.functions)} address={controller.address} port={controller.httpPort} token={sessionToken} disabled={applyBusy}/>}
+            {!checking && sessionToken && <EventSection definitions={parseEvents(phoneConfiguration.events)} saved={parseEvents(savedConfiguration.events)} address={controller!.address} port={controller!.httpPort} token={sessionToken} disabled={applyBusy}/>}
+            {!checking && sessionToken && <ProcedureSection definitions={controller ? effectiveProcedures(discovery,ProcedureDraftStore.get(controller.deviceId) ?? savedConfiguration.procedures) : {}} saved={effectiveProcedures(discovery,savedConfiguration.procedures)} address={controller!.address} port={controller!.httpPort} token={sessionToken} disabled={applyBusy}/>}
             </DashboardViews>}
             {checking && <div className="dashboard-status dashboard-status-footer"><IonText color="medium">Checking controller session…</IonText></div>}
         </IonContent>
 
+        {selectedEvent && sessionToken && controller && <EventSection key={selectedEvent} initialSelection={selectedEvent} onClose={()=>setDiagramSelection(null)} definitions={parseEvents(diagramSelection?.source==='controller'?savedConfiguration.events:phoneConfiguration.events)} saved={parseEvents(savedConfiguration.events)} address={controller.address} port={controller.httpPort} token={sessionToken} disabled={applyBusy}/>}
+        {selectedProcedure && sessionToken && controller && <ProcedureSection key={selectedProcedure} initialSelection={selectedProcedure} onClose={()=>setDiagramSelection(null)} definitions={diagramSelection?.source==='controller'?effectiveProcedures(discovery,savedConfiguration.procedures):effectiveProcedures(discovery,ProcedureDraftStore.get(controller.deviceId)??savedConfiguration.procedures)} saved={effectiveProcedures(discovery,savedConfiguration.procedures)} address={controller.address} port={controller.httpPort} token={sessionToken} disabled={applyBusy}/>}
         {selectedFunction && selectedFunctions[selectedFunction] && <FunctionDetails key={selectedFunction} id={selectedFunction} definition={selectedFunctions[selectedFunction]}
             changed={JSON.stringify(selectedFunctions[selectedFunction]) !== JSON.stringify(savedFunctions[selectedFunction])} address={controller.address} port={controller.httpPort} token={sessionToken} onClose={() => setDiagramSelection(null)}/>}
         {selectedResource && <ResourceDetails key={selectedResource} id={selectedResource} savedDeclaration={savedResources[selectedResource]} declaration={selectedResources[selectedResource]}
             address={controller.address} port={controller.httpPort} token={sessionToken} invokeSupported={false} disabled={applyBusy} onClose={() => setDiagramSelection(null)}/>}
-        {diagramSelection && !selectedFunction && !selectedResource && <IonModal className="settings-page" isOpen onDidDismiss={() => setDiagramSelection(null)}><IonHeader><IonToolbar><IonTitle>Declared reference</IonTitle><IonButtons slot="end"><IonButton onClick={() => setDiagramSelection(null)}>Close</IonButton></IonButtons></IonToolbar></IonHeader>
+        {diagramSelection && !selectedEvent && !selectedProcedure && !selectedFunction && !selectedResource && <IonModal className="settings-page" isOpen onDidDismiss={() => setDiagramSelection(null)}><IonHeader><IonToolbar><IonTitle>Declared reference</IonTitle><IonButtons slot="end"><IonButton onClick={() => setDiagramSelection(null)}>Close</IonButton></IonButtons></IonToolbar></IonHeader>
             <IonContent className="ion-padding"><h2 style={{ fontSize: '1.1rem', overflowWrap: 'anywhere' }}>{diagramSelection.node.reference}</h2><p>{diagramSelection.node.description}</p><p>{diagramSelection.node.unresolved ? 'This reference is preserved exactly as declared. The controller does not publish a matching capability mapping, or the declaration is missing from this configuration. It has not been linked by guessing its name.' : 'This is a raw local acquisition source. Its selected return field supplies the connected sensor before calibration. It has no separate endpoint configuration.'}</p></IonContent></IonModal>}
 
         <DashboardDialogs
             controllerName={controller.name}
             applyConfirmOpen={applyConfirmOpen}
+            applyPreviewMessage={applyPreview?.summary.join('<br>')}
             onApplyConfirmDismiss={() => setApplyConfirmOpen(false)}
             onApplyConfirm={beginApply}
             syncConflictOpen={syncConflictOpen}

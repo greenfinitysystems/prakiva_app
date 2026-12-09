@@ -22,7 +22,7 @@ export const ControllerBiometricVault = {
     return (await vault.isAvailable()).available;
   },
   /** Has using deviceId. */
-  async has(deviceId: string) { return (await vault.hasCredentials({ deviceId })).saved; },
+  async has(deviceId: string) { if (Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable('PrakivaBiometricVault')) return false; return (await vault.hasCredentials({ deviceId })).saved; },
   /** Save using deviceId, credentials. */
   async save(deviceId: string, credentials: Credentials) { await vault.saveCredentials({ deviceId, ...credentials }); },
   /** Get using deviceId. */

@@ -5,14 +5,14 @@
 import { useEffect, useState } from 'react';
 import {
     IonBackButton, IonButton, IonButtons, IonCard, IonCardContent,
-    IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList,
+    IonContent, IonHeader, IonIcon,
     IonPage, IonSpinner, IonText, IonTitle, IonToolbar,
 } from '@ionic/react';
-import { checkmarkCircleOutline, hardwareChipOutline } from 'ionicons/icons';
+import { hardwareChipOutline } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { getSetupStatus } from '../services/controller-api';
-import '../theme/skins/default/styles/pages/Home.css';
+import '../theme/skins/default/styles/pages/ControllerAccess.css';
 
 /** Data contract for details state. */
 interface DetailsState {
@@ -36,7 +36,10 @@ const ControllerDetails: React.FC = () => {
     const deviceId = controller?.deviceId;
     const address = controller?.address;
     const httpPort = controller?.httpPort;
-    const info = state.deviceInfo ?? {};
+    const metadata=state.deviceInfo??{};
+    const productName=typeof metadata.product==='string'?metadata.product:controller?.product;
+    const firmwareVersion=typeof metadata.firmware_version==='string'?metadata.firmware_version:controller?.firmwareVersion;
+    const hardwareFamily=typeof metadata.hardware_family==='string'?metadata.hardware_family:controller?.hardwareFamily;
 
     const [setupStatus, setSetupStatus] = useState<SetupStatus | null>(null);
     const [setupError, setSetupError] = useState('');
@@ -138,19 +141,10 @@ const ControllerDetails: React.FC = () => {
         );
     }
 
-    const details = {
-        device_id: controller.deviceId,
-        product: controller.product,
-        firmware_version: controller.firmwareVersion,
-        hardware_family: controller.hardwareFamily,
-        protocol_version: controller.protocolVersion,
-        ...info,
-    };
-
     const actionLabel =
         setupStatus?.setup_state === 'claimed' &&
         setupStatus.setup_required === false
-            ? 'Login'
+            ? 'Continue to sign in'
             : 'Begin Setup';
 
     const knownStatus =
@@ -159,106 +153,18 @@ const ControllerDetails: React.FC = () => {
         (setupStatus?.setup_state === 'claimed' &&
             setupStatus.setup_required === false);
 
-    return (
-        <IonPage>
-            <IonHeader>
-                <IonToolbar>
-                    <IonButtons slot="start">
-                        <IonBackButton defaultHref="/home" />
-                    </IonButtons>
-                    <IonTitle>Controller details</IonTitle>
-                </IonToolbar>
-            </IonHeader>
-            <IonContent className="prakiva-home ion-padding">
-                <IonCard className="prakiva-card">
-                    <IonCardContent>
-                        <div className="prakiva-details-success">
-                            <IonIcon icon={checkmarkCircleOutline} />
-                            <h1>Controller saved</h1>
-                        </div>
-
-                        <IonList lines="none">
-                            <IonItem>
-                                <IonIcon slot="start" icon={hardwareChipOutline} color="primary" />
-                                <IonLabel>
-                                    <p>Name</p>
-                                    <h2>{controller.name}</h2>
-                                </IonLabel>
-                            </IonItem>
-                            <IonItem>
-                                <IonLabel className="ion-text-wrap">
-                                    <p>Permanent device ID</p>
-                                    <h3>{controller.deviceId}</h3>
-                                </IonLabel>
-                            </IonItem>
-                            <IonItem>
-                                <IonLabel>
-                                    <p>Network address</p>
-                                    <h3>{controller.address}:{controller.httpPort}</h3>
-                                </IonLabel>
-                            </IonItem>
-                        </IonList>
-
-                        <h2 className="prakiva-subheading">Device information</h2>
-                        <pre className="prakiva-json">{JSON.stringify(details, null, 2)}</pre>
-
-                        <h2 className="prakiva-subheading">Controller status</h2>
-                        {setupLoading && (
-                            <div className="prakiva-loading">
-                                <IonSpinner name="crescent" />
-                                <p className="prakiva-muted">Checking controller setup status…</p>
-                            </div>
-                        )}
-                        {!setupLoading && setupError && (
-                            <IonText color="danger"><p>{setupError}</p></IonText>
-                        )}
-                        {!setupLoading && !setupError && setupStatus && (
-                            <p className="prakiva-muted">
-                                {setupStatus.setup_state === 'claimed'
-                                    ? 'Controller is claimed. Sign in to continue.'
-                                    : setupStatus.setup_state === 'unclaimed'
-                                        ? 'Controller has not been claimed. Initial setup is required.'
-                                        : 'Controller status is unknown.'}
-                            </p>
-                        )}
-
-                        <p className="prakiva-muted">
-                            The controller is saved locally on this phone. Its permanent device ID is its identity; the IP address is only the last known network address. Login credentials are not stored.
-                        </p>
-
-                        <IonButton
-                            expand="block"
-                            onClick={openNextStep}
-                            disabled={setupLoading || !!setupError || !knownStatus}
-                        >
-                            {setupLoading ? 'Checking controller…' : actionLabel}
-                        </IonButton>
-
-                        <IonButton
-                            expand="block"
-                            color="danger"
-                            fill="outline"
-                            onClick={() => navigate('/controller-reset', { state: { controller } })}
-                        >
-                            Reset Controller
-                        </IonButton>
-
-                        <IonButton
-                            expand="block"
-                            fill="clear"
-                            color="medium"
-                            onClick={() => navigate('/home', {
-                                replace: true,
-                                state: { refresh: Date.now() },
-                            })}
-                        >
-                            Done
-                        </IonButton>
-                    </IonCardContent>
-                </IonCard>
-            </IonContent>
-        </IonPage>
-    );
+    return <IonPage>
+      <IonHeader><IonToolbar><IonButtons slot="start"><IonBackButton defaultHref="/home"/></IonButtons><IonTitle>Connect to controller</IonTitle></IonToolbar></IonHeader>
+      <IonContent className="controller-access ion-padding"><div className="controller-access-shell"><IonCard className="controller-access-card"><IonCardContent>
+        <div className="controller-access-symbol"><IonIcon icon={hardwareChipOutline}/></div><p className="controller-access-eyebrow">PRAKIVA</p><h1>{controller.name}</h1><p className="controller-access-subtitle">{productName || 'Your controller, ready when you are.'}</p>
+        {setupLoading&&<div className="controller-access-progress"><IonSpinner name="crescent"/><span>Checking connection...</span></div>}
+        {setupError&&<IonText color="danger"><p role="alert">{setupError}</p></IonText>}
+        {!setupLoading&&!setupError&&<p>{setupStatus?.setup_state==='claimed'?'Sign in securely to view and manage your controller.':'A short setup will secure your controller and connect your account.'}</p>}
+        <IonButton expand="block" disabled={setupLoading||!!setupError||!knownStatus} onClick={openNextStep}>{setupLoading?'Connecting...':actionLabel}</IonButton>
+        <details className="controller-access-details"><summary>Controller information</summary><dl><dt>Network</dt><dd>{controller.address}:{controller.httpPort}</dd><dt>Firmware</dt><dd>{firmwareVersion}</dd><dt>Hardware</dt><dd>{hardwareFamily}</dd><dt>Device ID</dt><dd>{controller.deviceId}</dd></dl></details>
+        <details className="controller-access-details"><summary>Need help connecting?</summary><p>Keep your phone and controller on the same Wi-Fi network. Use reset only when you need to recover access.</p><IonButton expand="block" fill="outline" color="danger" onClick={()=>navigate('/controller-reset',{state:{controller}})}>Reset controller</IonButton></details>
+        <IonButton expand="block" fill="clear" onClick={()=>navigate('/home',{replace:true})}>Choose another controller</IonButton><p className="controller-access-footnote">Your controller keeps running while you are signed out.</p>
+      </IonCardContent></IonCard></div></IonContent>
+    </IonPage>;
 };
-
 export default ControllerDetails;

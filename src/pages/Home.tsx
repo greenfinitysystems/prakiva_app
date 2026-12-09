@@ -62,7 +62,7 @@ const Home: React.FC = () => {
                             validateOwnerSession(controller.address, controller.httpPort, session.sessionToken), 3500,
                         );
                         status = valid ? 'ready' : 'action';
-                        if (!valid) await ControllerSessionStore.clear(controller.deviceId);
+                        if (!valid) await ControllerSessionStore.clearIfMatching(controller.deviceId, session.sessionToken);
                     }
                 }
             } catch {
@@ -106,10 +106,11 @@ const Home: React.FC = () => {
                 try {
                     const valid = await withTimeout(validateOwnerSession(controller.address, controller.httpPort, session.sessionToken), 3500);
                     if (valid) {
-                        navigate('/controller-dashboard', { state: { controller } });
+                        navigate(ControllerSessionStore.isUnlocked(controller.deviceId, session.sessionToken)
+                            ? '/controller-dashboard' : '/controller-login', { state: { controller } });
                         return;
                     }
-                    await ControllerSessionStore.clear(controller.deviceId);
+                    await ControllerSessionStore.clearIfMatching(controller.deviceId, session.sessionToken);
                 } catch {
                     // Keep the saved controller. On click, offer discovery/recovery for reachability.
                 }

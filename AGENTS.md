@@ -1,3 +1,60 @@
+## Storage and loop diagnostics (2026-12-09)
+
+Read firmware `docs/system-diagnostics.md`. System diagnostics report LittleFS byte
+capacity/usage, NVS available entries (not invented free bytes), and app-slot roles,
+capacity and metadata image length. Unknown counters remain null. Do not hash/verify
+firmware, initialize/erase NVS or mount/format storage when collecting diagnostics;
+skip inactive-slot metadata while OTA is active. Main-loop timing uses fixed RAM and
+64-bit elapsed time, retaining the peak iteration/uptime/stage breakdown and latest
+100-ms-or-longer iteration. It includes waits and yields, excludes setup(), and is
+not a CPU-usage or controller-cycle measurement. App Refresh is on demand. Keep the
+wire parser, unit conversions and both repositories' diagnostics checks synchronized.
+
+## Sampled events (2026-12-09)
+
+Read firmware `docs/events.md` (from the app: `../prakiva_firmware/docs/events.md`).
+`configuration.events` contains at most 24 threshold/rearm, IN-received, cycle-interval
+or weekly schedule declarations. Evaluate once after the complete dependency-ordered
+sensor/function snapshot and before policies. Flags are shared, read-only and last one
+CC; do not implement consumable events, occurrence queues or procedure emission.
+`event_control` binds flip and optional flop to normalized channel values; flop wins.
+State destinations latch desired commands; trigger destinations skip busy requests and
+never replay them. Preserve unchanged event/latch RAM state across Apply. Sources and
+references are checked against proposed declarations. Existing threshold rules retain
+failure/grace/safe behavior; new threshold policies use reusable events. OUT periodic
+acquisition is queued only at CC boundaries; cache reads remain passive. Keep worker
+pacing, IN flood control and procedure servicing asynchronous. Topology still requires
+an explicit reboot. Resources owns event editing; dashboard details are read-only and
+fetch on demand. Update both firmware and app, validation and backup/draft paths together.
+
+## Shared product v3 and procedures (2026-12-08)
+
+This supersedes older dual-projection, legacy-slot and unavailable-procedure notes below.
+The prototype intentionally requires matching app/firmware; no old public product contract
+is supported. Read firmware `docs/product-definition.md` and `docs/procedures.md`.
+One immutable PSRAM `ProductDefinition` serves runtime and discovery. Channels bind once
+through `binding.component_id`; no mappings/destination copies or derived declaration lists
+are sent. App selectors read components/bindings. Procedures use bounded Lua resumes,
+explicit channel ownership, wait/set/fail and permissioned OUT invoke; no returns or live
+acquisition. Apply/OTA reject while active; safe cleanup retains ownership until accepted.
+Native C++ and user Lua procedures share this runtime; read firmware `docs/native-procedures.md`.
+Product-native declarations are read-only, excluded from user configuration/backups and
+cannot be overridden. ProcedureActuatorDriver is the only trigger adapter; the
+virtual-actuator interface/private dependency bindings are retired.
+A fresh app run must require enrolled biometrics before reusing a saved session.
+After authentication, a memory-only device/token unlock allows ordinary Home/theme
+navigation without another prompt or configuration resynchronization. Logout, token
+replacement and server invalidation revoke that unlock. Password fallback remains available;
+never force enrollment. Cached inactive login pages must not auto-prompt.
+
+## Stabilization contract
+
+Read `../prakiva_firmware/docs/stabilization.md` before changing control/configuration paths. Configuration contract v2 requires expected_revision, prepares Lua/policies before persistence and reports saved/active revisions. Scheduler and Lua share one completed image. Sensor replies include coherent raw values and monotonic sample metadata. Preserve explicit threshold failure grace/safe settings (legacy absence holds), asynchronous safe recovery/reassertion and deferred safe commands on policy removal. Never restore over a concurrent update. Validate using firmware tools/validate.py --with-app or app npm.cmd run validate. Pinned dependencies and CI peer settings are documented there.
+
+## Current channel command contract (2026-12-07)
+
+Read `../prakiva_firmware/docs/actuator-channels.md`; it supersedes older slave/Follow endpoint descriptions below. `channel_command_version:1` uses per-channel normalized float commands, clipping to 0-1 and binary positive-ON; physical scaling occurs once in the dispatcher. `resource_value` selects declared float endpoint/function fields with normalized safe fallback. Bool/int sources need explicit Lua conversion. Preserve actuator function execution roots, proposed-declaration deletion/type guards, graph edges and migration parity. Built-in sensor sources and actuator destinations are published read-only; retain locked legacy sensor overrides. User OUT bindings stay component/channel mapped. Procedures are supported; preserve their ownership and cleanup contract. Keep both repositories and backup migrations synchronized.
+
 # PRAKIVA app
 
 Read `../AGENTS.md` for the shared protocol and resource-binding verification status. Inspect the working tree before editing; preserve existing changes.
@@ -14,9 +71,11 @@ Read `../AGENTS.md` for the shared protocol and resource-binding verification st
 - `android/`: native Gradle project; custom Java biometric vault/document saver plugins under `app/src/main/java/com/prakiva/app/`. Capacitor web output is `dist/`; app ID is `com.prakiva.app`.
 
 ## Conventions and boundaries
+- Lua `status.endpoints.<id>.received/valid/busy/state` shares the existing endpoint dependency selector. Include action-only endpoints for status dependencies while keeping them excluded from numeric source pickers. Reference examples must guard business reads with valid; only endpoint status is currently implemented under status. Keep firmware admission, deletion guards and backup validation aligned.
+- Endpoint contract v2 is in sibling firmware `docs/endpoints.md`. IN/OUT describes the caller, not source/sink eligibility. Both directions expose declared cached business fields; interaction-only endpoints cannot be selected as sources. OUT has typed required arguments, optional command argument, request mappings/headers and an explicit acquisition schedule; IN owns a local path and key. Authentication never belongs to actuator policies. The `slave` policy ID is labelled Follow endpoint and selects a numeric/bool field plus safe value; threshold rules can also select endpoint fields. Keep declaration normalization, legacy receiver/sender/draft migration, deletion references, graph edges, backup preparation and readback synchronized. Backups include endpoint integration keys/headers, not owner passwords. Run `npm.cmd run check:endpoints` in addition to existing checks. Reconnect after the matching firmware update; do not guess semantics from unversioned directions.
 - Dashboard Tiles/List/Graph are app-only presentations. `dashboard-diagram.ts` derives data/command edges from declarations; never infer component/capability mappings from similar names. Keep native acquisition separate from calibrated sensor values. Phone drafts and last synchronized controller declarations are explicitly labelled; neither proves the active runtime topology. Node positions/view preferences are local, keyed by permanent device ID, and excluded from controller configuration. Graph connections cannot be edited. Keep runtime status reads on demand in existing details. Run `npm.cmd run check:dashboard` for graph/mapping/layout/storage checks.
 - User component declarations use `user-component-configuration.ts` and the Controls tabs (8 sensors + 8 actuators). Validate proposed declarations, never resident topology. Save/Apply topology changes await an explicit reboot; retiring OUT destinations attempt safe commands. Read firmware `docs/user-components.md` and `docs/scripting.md`; keep candidate projection, deletion users, draft migration, backup preparation and readback checks aligned.
-- Resource editing belongs exclusively to Settings > Resources (`ResourcesPage.tsx`): Endpoints and Functions tabs plus the future Procedures placeholder. Dashboard tiles open status/inspection only, with no add/edit/delete actions. Editors share the resource modal shell and Accept Changes action; page Save stages drafts and dashboard Apply sends them. Pair code/JSON backgrounds and text through the settings palette across all themes.
+- Resource editing belongs exclusively to Settings > Resources (`ResourcesPage.tsx`): Endpoints and Functions tabs and Procedures. Dashboard tiles open status/inspection only, with no add/edit/delete actions. Editors share the resource modal shell and Accept Changes action; page Save stages drafts and dashboard Apply sends them. Pair code/JSON backgrounds and text through the settings palette across all themes.
 - All sensors use `sensor-source-configuration-store.ts` and `SensorSourceEditor.tsx`, with exactly `{resource_id,return_field}` in `configuration.sensor_sources`. IDs select local/function/endpoint resources; native defaults and local catalogues come from discovery. There is no virtual-sensor parameter editor. Functions remain independent definitions with constants in Lua. Read sibling firmware `docs/sensor-resources.md` before changing migration, source/threshold eligibility, Apply, preparation or backup verification.
 - Run `npm.cmd run check:unused` after adding/removing modules. TypeScript also enforces unused local/parameter checks. Keep required migrations and native Capacitor plugins; lack of a JS import alone does not prove a native plugin has no behavior.
 - Follow nearby formatting (usually four spaces, single quotes, semicolons), functional React components, hooks, PascalCase component files and kebab-case service files. Use explicit types and validate external JSON from `unknown`; keep TypeScript strict mode enabled.
@@ -25,10 +84,13 @@ Read `../AGENTS.md` for the shared protocol and resource-binding verification st
 - Preserve the distinction between local draft, local Save, Apply Configuration, and explicit restore from controller. Preserve unrelated firmware sections when applying. Key controller-specific state by permanent `device_id`, and verify device identity during synchronization.
 - Remote component settings are lean resource bindings; transport settings belong to user resources. Keep declaration parsing, editors, stores, adapter, eligibility/threshold validation and backup/restore in sync. Do not reintroduce `actuator_channels`, per-component protocol selection or HTTP settings. Run `node tools/check-resource-bindings.mjs` for contract regression checks; it uses the sibling firmware product specification and a mocked controller.
 - Keep skin styling scoped through the existing theme mechanism; presentation changes must not change controller configuration or sensor acquisition.
+- Sensor display freshness uses `sensor-freshness.ts`: compare timestamp progress with local monotonic elapsed time, never subtract controller Unix time from the phone clock. Read the controller cycle and allow two cycles plus polling margin (minimum 15 s). Repeated successful polls of a frozen timestamp must still become stale; zero/missing timestamps use receipt freshness. Stale gauges retain the last value with a warning; invalid/unavailable measurements remain distinct. Run `node tools/check-sensor-freshness.mjs` after changes.
 - Edit native source when needed, but do not hand-edit generated `android/app/src/main/assets`, `capacitor.build.gradle`, `capacitor.settings.gradle`, `dist/` or `node_modules/`.
 
+Product schema v3: discovery remains expanded; optional channel `command` is `state` or `trigger` and must agree with valueType. Procedures are supported. Binding checks run the sibling firmware Python normalizer; Python 3 is required (`PRAKIVA_PYTHON` can select its executable). See firmware `docs/product-definition.md`.
+
 ## Windows PowerShell commands
-Prerequisites: Node 22.12+ (satisfies installed Vite/Capacitor engines), npm, and for Android, Android Studio with JDK 21 and SDK platform 36. The local SDK is configured in ignored `android/local.properties`.
+Prerequisites: Python 3 for cross-repository contract checks; Node 22.12+ (satisfies installed Vite/Capacitor engines), npm, and for Android, Android Studio with JDK 21 and SDK platform 36. The local SDK is configured in ignored `android/local.properties`.
 
 ```powershell
 Set-Location 'C:\Users\Bibhas\Documents\Projects\prakiva\prakiva_app'

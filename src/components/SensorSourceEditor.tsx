@@ -27,7 +27,7 @@ const SensorSourceEditor: React.FC<Props> = ({ isOpen, initial, resources, funct
     }, [isOpen, initial.resource_id, initial.return_field]);
     const eligible: [string, Record<string, unknown>][] = [
         ...localResources.map((source): [string, Record<string, unknown>] => [source.id, { returns: source.returns }]),
-        ...Object.entries(resources).filter(([, resource]) => resource.direction === 'in' && numericReturnFields(resource).length > 0).map(([id, resource]): [string, Record<string, unknown>] => [id, resource]),
+        ...Object.entries(resources).filter(([, resource]) => numericReturnFields(resource).length > 0).map(([id, resource]): [string, Record<string, unknown>] => [id, resource]),
         ...Object.entries(functions).filter(([, definition]) => numericReturnFields({ returns: definition.returns }).length > 0).map(([id, definition]): [string, Record<string, unknown>] => [`function:${id}`, { returns: definition.returns }]),
     ];
     const fields = numericReturnFields(eligible.find(([id]) => id === resourceId)?.[1] ?? {});

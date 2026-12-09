@@ -16,22 +16,22 @@ type Timing = {
     controller_cycle_seconds: number;
     minimum_seconds: number;
     maximum_seconds: number;
-    remote_sensor_interval_seconds?: number;
-    remote_actuator_interval_seconds?: number;
-    remote_interval_minimum_seconds?: number;
-    remote_interval_maximum_seconds?: number;
+    out_endpoint_flood_control_seconds?: number;
+    in_endpoint_flood_control_seconds?: number;
+    endpoint_interval_minimum_seconds?: number;
+    endpoint_interval_maximum_seconds?: number;
 };
 /** Data contract for draft. */
-type Draft = { cycle: number; sensor: number; actuator: number };
+type Draft = { cycle: number; outgoing: number; incoming: number };
 /** From timing using t. */
-const fromTiming = (t: Timing): Draft => ({ cycle: t.controller_cycle_seconds, sensor: t.remote_sensor_interval_seconds ?? 5, actuator: t.remote_actuator_interval_seconds ?? 5 });
+const fromTiming = (t: Timing): Draft => ({ cycle: t.controller_cycle_seconds, outgoing: t.out_endpoint_flood_control_seconds ?? 5, incoming: t.in_endpoint_flood_control_seconds ?? 1 });
 
 /** Render system timing page using the supplied properties and local state. */
 const SystemTimingPage: React.FC = () => {
     const navigate = useNavigate();
     const controller = (useLocation().state as { controller?: SavedController } | null)?.controller;
     const [timing, setTiming] = useState<Timing | null>(null);
-    const [draft, setDraft] = useState<Draft>({ cycle: 1, sensor: 5, actuator: 5 });
+    const [draft, setDraft] = useState<Draft>({ cycle: 1, outgoing: 5, incoming: 1 });
     const [baseline, setBaseline] = useState<Draft | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -48,8 +48,8 @@ const SystemTimingPage: React.FC = () => {
     const load = useCallback(async () => {
         const result = await request('get_system_timing');
         const t = result.data as unknown as Timing;
-        if (!t || !Number.isInteger(t.controller_cycle_seconds) || !Number.isInteger(t.minimum_seconds) || !Number.isInteger(t.maximum_seconds)) {
-            throw new Error('Controller returned invalid system timing settings.');
+        if (!t || !Number.isInteger(t.controller_cycle_seconds) || !Number.isInteger(t.minimum_seconds) || !Number.isInteger(t.maximum_seconds) || !Number.isInteger(t.out_endpoint_flood_control_seconds) || !Number.isInteger(t.in_endpoint_flood_control_seconds)) {
+            throw new Error('Controller timing is unavailable or uses the older endpoint model. Update the firmware and reconnect.');
         }
         if (active.current) { const values = fromTiming(t); setTiming(t); setDraft(values); setBaseline(values); }
     }, [request]);
@@ -57,16 +57,16 @@ const SystemTimingPage: React.FC = () => {
         active.current = true;
         setTiming(null); setBaseline(null); setError(''); setNotice('');
         void load().catch(e => { if (active.current) setError(e instanceof Error ? e.message : 'Could not read system timing.'); });
-    });
+    }, [load]);
     useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-    const minHttp = timing?.remote_interval_minimum_seconds ?? 1;
-    const maxHttp = timing?.remote_interval_maximum_seconds ?? 3600;
+    const minHttp = timing?.endpoint_interval_minimum_seconds ?? 1;
+    const maxHttp = timing?.endpoint_interval_maximum_seconds ?? 3600;
     const minCycle = Math.max(1, timing?.minimum_seconds ?? 1);
     const maxCycle = Math.min(60, timing?.maximum_seconds ?? 60);
     const validCycle = Number.isInteger(draft.cycle) && draft.cycle >= minCycle && draft.cycle <= maxCycle;
     const valid = timing !== null && validCycle &&
-        Number.isInteger(draft.sensor) && draft.sensor >= minHttp && draft.sensor <= maxHttp &&
-        Number.isInteger(draft.actuator) && draft.actuator >= minHttp && draft.actuator <= maxHttp;
+        Number.isInteger(draft.outgoing) && draft.outgoing >= minHttp && draft.outgoing <= maxHttp &&
+        Number.isInteger(draft.incoming) && draft.incoming >= minHttp && draft.incoming <= maxHttp;
     /** Leave. */
     const leave = () => { setLeaveOpen(false); navigate('/controller-dashboard', { state: { controller } }); };
     /** Apply using leaveAfter. */
@@ -76,8 +76,8 @@ const SystemTimingPage: React.FC = () => {
         try {
             await request('set_system_timing', {
                 controller_cycle_seconds: draft.cycle,
-                remote_sensor_interval_seconds: draft.sensor,
-                remote_actuator_interval_seconds: draft.actuator,
+                out_endpoint_flood_control_seconds: draft.outgoing,
+                in_endpoint_flood_control_seconds: draft.incoming,
             });
             const result = await request('get_system_timing');
             const verified = result.data as unknown as Timing;
@@ -103,17 +103,17 @@ const SystemTimingPage: React.FC = () => {
             {timing && <>
                 <SettingsSummary compact items={[
                     { label: 'Controller cycle', value: `${baseline?.cycle ?? timing.controller_cycle_seconds} s`, icon: pulseOutline },
-                    { label: 'Sensor polling', value: `${baseline?.sensor ?? 5} s`, icon: gitNetworkOutline },
-                    { label: 'Actuator spacing', value: `${baseline?.actuator ?? 5} s`, icon: timerOutline },
+                    { label: 'OUT flood control', value: `${baseline?.outgoing ?? 5} s`, icon: gitNetworkOutline },
+                    { label: 'IN flood control', value: `${baseline?.incoming ?? 1} s`, icon: timerOutline },
                 ]}/>
                 <div className="settings-stack">
                     <SettingsSection title="Automation cycle" description="How often controller policies are evaluated" icon={pulseOutline}>
                         <div className="settings-form"><div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">Controller cycle (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minCycle)} max={String(maxCycle)} step="1" value={draft.cycle} onIonInput={e => setDraft(p => ({ ...p, cycle: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Choose a whole number from {minCycle} to {maxCycle} seconds.</p></div></div>
                     </SettingsSection>
-                    <SettingsSection title="Remote communication" description="Polling frequency and command pacing" icon={gitNetworkOutline} collapsible initialOpen>
+                    <SettingsSection title="Endpoint flood control" description="Protect external services and this controller from request bursts" icon={gitNetworkOutline} collapsible initialOpen>
                         <div className="settings-form">
-                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">Sensor polling interval (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.sensor} onIonInput={e => setDraft(p => ({ ...p, sensor: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Time between remote sensor requests. Range: {minHttp}–{maxHttp} seconds.</p></div>
-                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">Actuator dispatch spacing (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.actuator} onIonInput={e => setDraft(p => ({ ...p, actuator: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Minimum spacing between remote commands. Range: {minHttp}–{maxHttp} seconds.</p></div>
+                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">OUT endpoint flood control (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.outgoing} onIonInput={e => setDraft(p => ({ ...p, outgoing: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Minimum spacing between all outgoing exchanges, also the per-endpoint cooldown floor. Cache reads never initiate requests. Range: {minHttp}–{maxHttp} seconds.</p></div>
+                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">IN endpoint flood control (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.incoming} onIonInput={e => setDraft(p => ({ ...p, incoming: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Minimum spacing between incoming endpoint attempts. Excess requests receive HTTP 429 with Retry-After. Range: {minHttp}–{maxHttp} seconds.</p></div>
                         </div>
                     </SettingsSection>
                 </div>

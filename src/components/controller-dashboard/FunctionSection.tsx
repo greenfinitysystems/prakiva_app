@@ -3,7 +3,7 @@ import { IonButton, IonButtons, IonCard, IonCardContent, IonCol, IonContent, Ion
 import { listOutline, gitNetworkOutline, codeSlashOutline, pulseOutline } from 'ionicons/icons';
 import type { FunctionDefinitions } from '../../services/function-configuration';
 import { controllerRequest } from '../../services/controller-api';
-import { isRecord } from '../../services/resource-bindings';
+import { parseFunctionRuntimeStatus, type FunctionRuntimeStatus } from '../../services/function-runtime-status';
 import { SettingsNotice, SettingsRows, SettingsSection } from '../settings/SettingsLayout';
 import { ComponentIcon, FunctionIcon } from './ComponentIcon';
 import '../../theme/skins/default/styles/pages/ResourcesPage.css';
@@ -12,12 +12,11 @@ interface Props {
     definitions: FunctionDefinitions; saved: FunctionDefinitions;
     address: string; port: number; token: string; disabled: boolean;
 }
-interface Status { state: string; error: string; duration: number; values?: Record<string, unknown> }
 export function FunctionDetails({ id, definition, changed, address, port, token, onClose }: {
     id: string; definition: FunctionDefinitions[string]; changed: boolean;
     address: string; port: number; token: string; onClose: () => void;
 }) {
-    const [status, setStatus] = useState<Status | null>(null);
+    const [status, setStatus] = useState<FunctionRuntimeStatus | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const [pendingReboot, setPendingReboot] = useState(false);
@@ -29,11 +28,9 @@ export function FunctionDetails({ id, definition, changed, address, port, token,
         void controllerRequest(address, port, 'get_functions', { session_token: token }).then(response => {
             if (!active) return;
             setSample(new Date().toLocaleTimeString()); setPendingReboot(response.data.reboot_required === true);
-            if (!Array.isArray(response.data.functions)) throw new Error('Invalid function status response.');
-            const item: unknown = response.data.functions.find((entry: unknown) => isRecord(entry) && entry.id === id);
+            const item = parseFunctionRuntimeStatus(response.data.functions).find(entry => entry.id === id);
             if (item === undefined) { setStatus(null); return; }
-            if (!isRecord(item) || !['DORMANT', 'PENDING', 'OK', 'ERROR'].includes(String(item.state)) || typeof item.error !== 'string' || typeof item.duration_us !== 'number' || !Number.isFinite(item.duration_us) || (item.values !== undefined && !isRecord(item.values))) throw new Error('Invalid function status response.');
-            setStatus({ state: String(item.state), error: item.error, duration: item.duration_us, values: isRecord(item.values) ? item.values : undefined });
+            setStatus(item);
         }).catch(failure => { if (active) setError(failure instanceof Error ? failure.message : 'Could not read function status.'); }).finally(() => { if (active) setBusy(false); });
         return () => { active = false; };
     }, [address, port, token, id, revision]);
@@ -55,9 +52,11 @@ export function FunctionDetails({ id, definition, changed, address, port, token,
             {error && <SettingsNotice tone="error">{error} Previous results, if shown, are from an earlier snapshot.</SettingsNotice>}
             {!busy && !error && !status && !pendingReboot && <SettingsNotice>This function is not active on the controller. Save and Apply Configuration to send it.</SettingsNotice>}
             {status && <><SettingsRows rows={[
-                ['State', status.state], ['Execution time', `${(status.duration / 1000).toFixed(2)} ms`],
+                ['State', status.state], ['Execution time', `${(status.duration_us / 1000).toFixed(2)} ms`],
+                ['Last successful evaluation', status.last_successful_image_id ? `Snapshot ${status.last_successful_image_id}` : status.last_successful_image_id === 0 ? 'None since activation' : 'Not reported'],
             ]}/>{status.error && <SettingsNotice tone="error">{status.error}</SettingsNotice>}
             {status.values && <SettingsRows rows={Object.entries(status.values).map(([name, value]) => [name, String(value)] as const)}/>}</>}
+            {status?.last_valid_values && <><SettingsNotice tone="warning">Last successful values below are historical; the current evaluation is invalid.</SettingsNotice><SettingsRows rows={Object.entries(status.last_valid_values).map(([name,value])=>[name,String(value)] as const)}/></>}
             </SettingsSection>
         </div></IonContent>
     </IonModal>;

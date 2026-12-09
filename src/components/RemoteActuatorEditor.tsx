@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonItem, IonLabel, IonModal, IonSelect, IonSelectOption, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import type { ResourceDeclarations } from '../services/resource-draft-store';
 import { actuatorBindingValid, type RemoteActuatorBinding } from '../services/resource-bindings';
+import { SettingsNotice } from './settings/SettingsLayout';
 
 interface Props {
     isOpen: boolean;
@@ -24,9 +25,11 @@ const RemoteActuatorEditor: React.FC<Props> = ({ isOpen, initial, resources, oth
         onSave({ resource_id: resourceId });
     };
     return <IonModal className="resource-editor-modal settings-page" isOpen={isOpen} onDidDismiss={onDismiss}>
-        <IonHeader><IonToolbar><IonTitle>Actuator endpoint</IonTitle><IonButtons slot="end"><IonButton onClick={onDismiss}>Cancel</IonButton></IonButtons></IonToolbar></IonHeader>
+        <IonHeader><IonToolbar><IonTitle>Channel destination</IonTitle><IonButtons slot="end"><IonButton onClick={onDismiss}>Cancel</IonButton></IonButtons></IonToolbar></IonHeader>
         <IonContent className="ion-padding resource-editor">
+            <SettingsNotice>This binary or analog actuator sends state commands to an OUT endpoint. To run a procedure instead, edit the actuator in Controls, choose Value type → Trigger procedure, then select its procedure.</SettingsNotice>
             <IonText color="medium"><p>Select an OUT resource with a numeric command field. Manage its transport under Settings &gt; Resources. Accept Changes updates Controls; Save there, then Apply Configuration and reboot separately to activate the binding.</p></IonText>
+            <SettingsNotice tone="warning">Choose a state-setting endpoint that is safe to call again. Recovery may resend the desired command; one-shot dispensing and other non-idempotent actions should not be bound as continuous actuator destinations.</SettingsNotice>
             {!eligible.length && <IonText><p>No eligible OUT resources. Add an OUT endpoint with a command field under Settings &gt; Resources first.</p></IonText>}
             <IonItem><IonLabel position="stacked">Resource</IonLabel><IonSelect value={resourceId} onIonChange={e => { setResourceId(String(e.detail.value ?? '')); setError(''); }}>
                 <IonSelectOption value="">Not bound</IonSelectOption>
