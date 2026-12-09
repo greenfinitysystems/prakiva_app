@@ -5,6 +5,7 @@
 import { isRejectedSession, reportSessionInvalidation } from './controller-session-events';
 import { CapacitorHttp } from '@capacitor/core';
 import { builtinProcedures } from './procedure-configuration';
+import { awaitOwnerAuthentication } from './authentication-flow';
 import type { SavedController } from '../models/saved-controller';
 import { isControllerCapability, type ControllerCapability } from '../config/controller-capabilities';
 
@@ -438,9 +439,11 @@ export async function authenticateOwner(
     httpPort: number,
     userId: string,
     password: string,
+    options: {signal?:AbortSignal} = {},
 ): Promise<Record<string, unknown>> {
     if (!userId.trim()) throw new ControllerApiError('Enter your owner user ID.');
     if (password.length < 1) throw new ControllerApiError('Enter your owner password.');
+    if(options.signal?.aborted)throw new ControllerApiError('Sign-in cancelled.',{code:'AUTHENTICATION_CANCELLED'});
 
     const response = await controllerRequest(
         address,
@@ -449,11 +452,9 @@ export async function authenticateOwner(
         { user_id: userId.trim(), password },
     );
 
-    if (response.data.authenticated !== true) {
-        throw new ControllerApiError('The controller did not confirm authentication.');
-    }
-
-    return response.data;
+    return awaitOwnerAuthentication(response.data,async authenticationId=>{
+        const result=await controllerRequest(address,httpPort,'get_authentication_result',{authentication_id:authenticationId});return result.data;
+    },{signal:options.signal,error:(message,code)=>new ControllerApiError(message,{code})});
 }
 
 /** Reset controller using address, httpPort, pin. */

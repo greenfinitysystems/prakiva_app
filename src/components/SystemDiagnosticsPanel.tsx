@@ -7,6 +7,7 @@ import { getControllerSystemDiagnostics, type MemoryDiagnostics, type SystemDiag
 import DiagnosticsSection, { DiagnosticRows } from './diagnostics/DiagnosticsSection';
 import StorageDiagnosticsPanel from './diagnostics/StorageDiagnosticsPanel';
 import LoopDiagnosticsPanel from './diagnostics/LoopDiagnosticsPanel';
+import AuthenticationDiagnosticsPanel from './diagnostics/AuthenticationDiagnosticsPanel';
 
 function bytes(value: number | null): string {
     if (value === null) return 'Not available';
@@ -92,6 +93,7 @@ const SystemDiagnosticsPanel: React.FC<{ controller: SavedController }> = ({ con
                     <div className="diagnostics-panel-grid"><TimingPanel title="Control processing" timing={snapshot.control_processing}/><TimingPanel title="Main loop" timing={snapshot.main_loop}/></div>
                     <LoopDiagnosticsPanel timing={snapshot.main_loop}/>
                 </DiagnosticsSection>
+                <AuthenticationDiagnosticsPanel worker={snapshot.authentication_worker}/>
                 <DiagnosticsSection title="Resource workers" description="Request counters and execution timing" icon={gitNetworkOutline} meta={String(snapshot.resources.length)}>
                     {!snapshot.resources.length ? <p className="diagnostics-muted">No active resource workers.</p> : <div className="diagnostics-worker-list">{snapshot.resources.map(resource => <DiagnosticsSection key={resource.id} className="diagnostics-worker" title={resource.id} icon={gitNetworkOutline}
                         description={resource.sample_available ? `${resource.attempts.toLocaleString()} attempts · ${resource.failures.toLocaleString()} failures since boot` : 'Snapshot unavailable'}>

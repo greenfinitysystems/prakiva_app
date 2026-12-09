@@ -43,10 +43,13 @@ const ControllerLogin: React.FC = () => {
   const autoPrompted = useRef('');
   const manualChoice = useRef(false);
   const [pendingSessionToken, setPendingSessionToken] = useState('');
+  const signInAbort=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{signInAbort.current?.abort();},[isLoginRoute,controller?.deviceId]);
 
-  const synchronizeAndContinue = useCallback(async (token: string) => {
+  const synchronizeAndContinue = useCallback(async (token: string,signal?:AbortSignal) => {
     if (!controller) throw new Error('Controller details are missing.');
     const snapshot = await synchronizeControllerAfterLogin(controller, token);
+    if(signal?.aborted)return;
     const remoteAppConfiguration = snapshot.configuration.configuration?.app_configuration;
     if (snapshot.configuration.configuration_exists && isControlConfigurationDocument(remoteAppConfiguration)) {
       // The controller is authoritative for a previously applied app configuration.
@@ -137,11 +140,13 @@ const ControllerLogin: React.FC = () => {
     if (!biometric && (!userId.trim() || !password)) { setMessage('Enter your owner user ID and password.'); return; }
     operation.current = true;
     setBusy(true);
+    const abort=new AbortController();signInAbort.current=abort;
     try {
       let credentials = { userId: userId.trim(), password };
       if (biometric) {
         try { credentials = await ControllerBiometricVault.get(controller.deviceId); }
         catch (error) {
+          if(abort.signal.aborted)return;
           if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'KEY_INVALID') {
             await ControllerBiometricVault.remove(controller.deviceId);
             setBiometricSaved(false);
@@ -151,7 +156,9 @@ const ControllerLogin: React.FC = () => {
           return;
         }
       }
-      const result = await authenticateOwner(controller.address, controller.httpPort, credentials.userId, credentials.password).catch(async (error: unknown) => {
+      if(abort.signal.aborted)return;
+      const result = await authenticateOwner(controller.address, controller.httpPort, credentials.userId, credentials.password,{signal:abort.signal}).catch(async (error: unknown) => {
+        if(abort.signal.aborted)throw error;
         if (biometric && error instanceof ControllerApiError &&
             ['INVALID_CREDENTIALS', 'AUTHENTICATION_FAILED', 'UNAUTHENTICATED'].includes(error.code ?? '')) {
           await ControllerBiometricVault.remove(controller.deviceId);
@@ -160,11 +167,13 @@ const ControllerLogin: React.FC = () => {
         }
         throw error;
       });
+      if(abort.signal.aborted)return;
       const token = result.session_token;
       if (typeof token !== 'string' || token.length !== 64 || result.device_id !== controller.deviceId) {
         throw new Error('The controller returned an invalid session or unexpected device identity.');
       }
       await ControllerSessionStore.save({ deviceId: controller.deviceId, sessionToken: token, ownerUserId: credentials.userId });
+      if(abort.signal.aborted){await ControllerSessionStore.clearIfMatching(controller.deviceId,token);return;}
       setPendingSessionToken(token);
       setPassword('');
       if (!biometric && biometricAvailable && enableBiometric) {
@@ -173,12 +182,15 @@ const ControllerLogin: React.FC = () => {
           setBiometricSaved(true);
         } catch { /* Enrollment is optional; successful password login continues. */ }
       }
-      await synchronizeAndContinue(token);
+      if(abort.signal.aborted)return;
+      await synchronizeAndContinue(token,abort.signal);
     } catch (error) {
+      if(abort.signal.aborted)return;
+      if(error instanceof ControllerApiError&&['AUTHENTICATION_BUSY','AUTHENTICATION_EXPIRED','AUTHENTICATION_NO_MEMORY','AUTHENTICATION_TIMEOUT'].includes(error.code??'')){setMessage(error.message);return;}
       if(error instanceof ControllerApiError && error.code==='UNSUPPORTED_PRODUCT_CONTRACT'){setMessage(error.message);return;}
       setMessage('We couldn’t sign you in. Check your details and controller connection, then try again.');
-    } finally { operation.current = false; setBusy(false); }
-  }, [controller, busy, checkingSession, userId, password, biometricAvailable, enableBiometric, biometricSaved, synchronizeAndContinue]);
+    } finally { if(signInAbort.current===abort)signInAbort.current=null;operation.current = false; setBusy(false); }
+  }, [controller, busy, checkingSession, userId, password, biometricAvailable, enableBiometric, synchronizeAndContinue]);
 
   /** Retry synchronization. */
   const retrySynchronization = async () => {

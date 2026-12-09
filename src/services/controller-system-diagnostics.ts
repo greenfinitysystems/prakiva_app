@@ -21,6 +21,13 @@ export interface TimingDiagnostics {
 export interface LoopIteration {
     sample: number; start_uptime_ms: number; duration_us: number;
     slowest_stage: string; slowest_stage_us: number; stages_us: Record<string,number>;
+    network?: NetworkDiagnostics;
+}
+export interface NetworkDiagnostics {
+    handler:string;handler_entered:boolean;operation:string;
+    maintenance_us:number;http_server_us:number;api_processing_us:number;response_send_us:number;
+    discovery_us:number;password_hash_us:number;password_hash_calls:number;
+    handler_us:number;before_handler_us:number;after_handler_us:number;
 }
 export interface StorageDiagnostics {
     flash_bytes: number;
@@ -50,7 +57,14 @@ export interface SystemDiagnostics {
     loop_stack_min_free_bytes: number | null;
     resources: ResourceDiagnostics[];
     storage?: StorageDiagnostics;
+    authentication_worker?: AuthenticationDiagnostics;
 }
+export type AuthenticationDiagnostics = {created:boolean;sample_available:false} | {
+    created:boolean;sample_available:true;busy:boolean;state:'IDLE'|'HASHING'|'RESULT_READY'|'FAILED';
+    started:number;completed:number;failed:number;cancelled:number;
+    last_duration_us:number;max_duration_us:number;max_batch_us:number;
+    iterations:number;batch_rounds:number;stack_bytes:number;core:number;stack_min_free_bytes:number|null;
+};
 const counter = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const nullableCounter = (value: unknown): value is number | null => value === null || counter(value);
 function memory(value: unknown): value is MemoryDiagnostics {
@@ -62,7 +76,10 @@ function timing(value: unknown): value is TimingDiagnostics {
         ['max_iteration','last_slow_iteration'].every(key=>value[key]===undefined||value[key]===null||iteration(value[key]));
 }
 function iteration(value:unknown):value is LoopIteration {
-    return isRecord(value)&&['sample','start_uptime_ms','duration_us','slowest_stage_us'].every(key=>counter(value[key]))&&Number(value.sample)>0&&typeof value.slowest_stage==='string'&&isRecord(value.stages_us)&&Object.values(value.stages_us).every(counter);
+    return isRecord(value)&&['sample','start_uptime_ms','duration_us','slowest_stage_us'].every(key=>counter(value[key]))&&Number(value.sample)>0&&typeof value.slowest_stage==='string'&&isRecord(value.stages_us)&&Object.values(value.stages_us).every(counter)&&(value.network===undefined||network(value.network));
+}
+function network(value:unknown):value is NetworkDiagnostics {
+    return isRecord(value)&&typeof value.handler==='string'&&typeof value.handler_entered==='boolean'&&typeof value.operation==='string'&&['maintenance_us','http_server_us','api_processing_us','response_send_us','discovery_us','password_hash_us','password_hash_calls','handler_us','before_handler_us','after_handler_us'].every(key=>counter(value[key]));
 }
 function storage(value:unknown):value is StorageDiagnostics {
     if(!isRecord(value)||!counter(value.flash_bytes)||!isRecord(value.filesystem)||!isRecord(value.nvs)||!Array.isArray(value.firmware_slots))return false;
@@ -80,12 +97,19 @@ function resource(value: unknown): value is ResourceDiagnostics {
     if (!value.sample_available) return true;
     return ['attempts', 'successes', 'failures', 'timeouts', 'last_duration_ms', 'max_duration_ms'].every(key => counter(value[key])) && nullableCounter(value.stack_min_free_bytes);
 }
+function authentication(value:unknown):value is AuthenticationDiagnostics {
+    if(!isRecord(value)||typeof value.created!=='boolean'||typeof value.sample_available!=='boolean')return false;
+    if(!value.sample_available)return true;
+    return typeof value.busy==='boolean'&&['IDLE','HASHING','RESULT_READY','FAILED'].includes(String(value.state))&&
+        ['started','completed','failed','cancelled','last_duration_us','max_duration_us','max_batch_us','iterations','batch_rounds','stack_bytes','core'].every(k=>counter(value[k]))&&nullableCounter(value.stack_min_free_bytes);
+}
 export function parseSystemDiagnostics(value: unknown): SystemDiagnostics {
     if (!isRecord(value) || !counter(value.uptime_ms) || typeof value.reset_reason !== 'string' ||
         !counter(value.reset_reason_code) || !memory(value.internal_heap) || !memory(value.psram) ||
         !timing(value.control_processing) || !timing(value.main_loop) || !nullableCounter(value.loop_stack_min_free_bytes) ||
         !Array.isArray(value.resources) || !value.resources.every(resource) ||
-        (value.storage!==undefined&&!storage(value.storage))) {
+        (value.storage!==undefined&&!storage(value.storage)) ||
+        (value.authentication_worker!==undefined&&!authentication(value.authentication_worker))) {
         throw new ControllerApiError('Controller returned invalid system diagnostics.');
     }
     return value as unknown as SystemDiagnostics;

@@ -8,6 +8,7 @@
         "build": "tsc && vite build",
         "preview": "vite preview",
         "lint": "eslint",
+        "check:authentication": "node tools/check-authentication.mjs",
         "check:diagnostics": "node tools/check-system-diagnostics.mjs",
         "check:events": "node tools/check-events.mjs",
         "check:unused": "node tools/check-unused-modules.mjs",
@@ -16,7 +17,7 @@
         "check:bindings": "node tools/check-resource-bindings.mjs",
         "check:freshness": "node tools/check-sensor-freshness.mjs",
         "check:navigation": "node tools/check-settings-navigation.mjs && node tools/check-control-editor-navigation.mjs && node tools/check-session-unlock.mjs",
-        "validate": "npm run build && npm run lint && npm run check:unused && npm run check:events && npm run check:diagnostics && npm run check:endpoints && npm run check:dashboard && npm run check:bindings && npm run check:freshness && npm run check:navigation"
+        "validate": "npm run build && npm run lint && npm run check:unused && npm run check:authentication && npm run check:events && npm run check:diagnostics && npm run check:endpoints && npm run check:dashboard && npm run check:bindings && npm run check:freshness && npm run check:navigation"
     },
     "dependencies": {
         "@capacitor/android": "^8.5.3",
