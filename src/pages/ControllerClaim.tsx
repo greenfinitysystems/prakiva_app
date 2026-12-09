@@ -6,7 +6,7 @@ import { IonBackButton, IonButton, IonButtons, IonCard, IonCardContent, IonConte
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
-import '../theme/skins/default/styles/pages/Home.css';
+import '../theme/styles/pages/Home.css';
 import { claimController } from '../services/controller-api';
 
 /** Data contract for claim location state. */

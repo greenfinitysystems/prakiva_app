@@ -1,7 +1,4 @@
-/**
- * PRAKIVA — CurveEditor
- * Styles for curve editor; keep selectors and cascade order intact when extending this skin.
- */
+/* CurveEditor styles. */
 .curve-editor {
     min-width: 0;
 }
@@ -108,7 +105,6 @@
     }
 }
 
-
 .curve-editor-point-tools {
     display: flex;
     align-items: center;
@@ -153,7 +149,6 @@
         flex-basis: auto;
     }
 }
-
 
 /* Point selection and insertion preview */
 .curve-editor-point.selected {

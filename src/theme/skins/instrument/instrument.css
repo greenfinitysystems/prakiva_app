@@ -1,7 +1,4 @@
-/**
- * PRAKIVA — instrument
- * Styles for instrument; keep selectors and cascade order intact when extending this skin.
- */
+/* instrument styles. */
 /* PRAKIVA Instrument skin — scoped, reversible, no controller logic. */
 html[data-prakiva-skin="instrument"] {
   color-scheme: light;
@@ -69,8 +66,7 @@ html[data-prakiva-skin="instrument"] ion-item {
   html[data-prakiva-skin="instrument"] * { scroll-behavior: auto; }
 }
 
-
-/* Batch 02 — dashboard console treatment.
+/* dashboard console treatment.
    Entirely scoped to Instrument; no component or controller logic changes. */
 html[data-prakiva-skin="instrument"] .capability-dashboard {
   --capability-tile-radius: 14px;
@@ -78,38 +74,15 @@ html[data-prakiva-skin="instrument"] .capability-dashboard {
   background-image: repeating-linear-gradient(90deg, transparent 0 5px, rgba(95, 70, 35, .012) 5px 6px);
 }
 
-
-
 html[data-prakiva-skin="instrument"] .capability-dashboard .capability-grid ion-col {
   padding: 6px;
 }
 html[data-prakiva-skin="instrument"] .capability-dashboard .capability-tile {
-  min-height: 104px;
-  border: 2px solid #89662f;
-  border-radius: 12px;
-  background: linear-gradient(155deg, #fff6de, #f1dfb8 55%, #ddbf84);
-  box-shadow: inset 0 2px 1px rgba(255,255,255,.94), inset 0 -3px 4px rgba(95,62,22,.16), 0 3px 5px rgba(50,34,14,.24);
   transition: transform 130ms ease, box-shadow 130ms ease;
-}
-html[data-prakiva-skin="instrument"] .capability-dashboard .capability-tile:active {
-  transform: translateY(2px) scale(.99);
-  box-shadow: inset 0 2px 6px rgba(71,48,20,.25), 0 1px 2px rgba(50,34,14,.15);
 }
 html[data-prakiva-skin="instrument"] .capability-dashboard .capability-tile:focus-visible {
   outline: 3px solid #356f46;
   outline-offset: 2px;
-}
-html[data-prakiva-skin="instrument"] .capability-dashboard .capability-tile-content {
-  min-height: 100px;
-  padding: 14px 8px;
-}
-html[data-prakiva-skin="instrument"] .capability-dashboard .capability-name {
-  color: #3b2c18;
-  font-family: "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
-  font-size: .84rem;
-  font-weight: 800;
-  letter-spacing: .075em;
-  text-shadow: 0 1px rgba(255,255,255,.65);
 }
 html[data-prakiva-skin="instrument"] .capability-dashboard .capability-meta {
   color: #685234;
@@ -122,11 +95,8 @@ html[data-prakiva-skin="instrument"] .capability-dashboard .dashboard-status {
   border-radius: 9px;
   background: #f6e9ca;
 }
-@media (prefers-reduced-motion: reduce) {
-  html[data-prakiva-skin="instrument"] .capability-dashboard .capability-tile { transition: none; }
-}
 
-/* Batch 03 — instrument-style sensor displays and phosphor history.
+/* instrument-style sensor displays and phosphor history.
    Existing SVG geometry, calibration, polling and history remain unchanged. */
 html[data-prakiva-skin="instrument"] .sensor-gauge-card,
 html[data-prakiva-skin="instrument"] .sensor-history-card {
@@ -138,11 +108,7 @@ html[data-prakiva-skin="instrument"] .sensor-history-card {
 html[data-prakiva-skin="instrument"] .sensor-gauge-card ion-card-content { padding: 18px 14px 16px; }
 html[data-prakiva-skin="instrument"] .sensor-history-heading { padding: 2px 4px 10px; border-bottom: 1px solid #b89b68; }
 
-html[data-prakiva-skin="instrument"] .sensor-history-period,
 html[data-prakiva-skin="instrument"] .sensor-history-range-control select { color: #3b2b16; background: #f5e6c2; border: 1px solid #a8844c; }
-
-
-
 
 html[data-prakiva-skin="instrument"] .sensor-history-axis-label,
 html[data-prakiva-skin="instrument"] .sensor-history-unit {  font-family: "Courier New", monospace; }
@@ -156,10 +122,9 @@ html[data-prakiva-skin="instrument"] .sensor-history-message { color: #c1ecae; }
   html[data-prakiva-skin="instrument"] .sensor-history-chart-wrap { padding: 8px 3px 5px; }
 }
 
-/* Batch 04 — original square vintage gauge, independent of Default. */
-html[data-prakiva-skin="instrument"] .prakiva-vintage-gauge .prakiva-instrument { width: min(100%, 480px); }
+/* original square vintage gauge, independent of Default. */
 html[data-prakiva-skin="instrument"] .prakiva-instrument-shell { width: 100%; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
-html[data-prakiva-skin="instrument"] .prakiva-instrument { width: min(100%, 440px); margin: 0 auto; }
+html[data-prakiva-skin="instrument"] .prakiva-instrument { margin: 0 auto; }
 html[data-prakiva-skin="instrument"] .prakiva-instrument-bezel { position: relative;  border-radius: 50%;   }
 html[data-prakiva-skin="instrument"] .prakiva-instrument-rim { position: relative;  border-radius: 50%;   }
 html[data-prakiva-skin="instrument"] .prakiva-instrument-dial { display: block; width: 100%; height: auto; overflow: visible; border-radius: 50%; }
@@ -198,48 +163,23 @@ html[data-prakiva-skin="instrument"] .prakiva-instrument-raw-needle {
  html[data-prakiva-skin="instrument"] .prakiva-instrument-needle { transition: none; }
 }
 
-
-
-/* Batch 05H: single source of truth for the integrated sensor instrument.
+/* single source of truth for the integrated sensor instrument.
    All selectors are scoped to Instrument; Default keeps its original cards. */
 .sensor-instrument-enclosure { display: contents; }
-.sensor-instrument-enclosure > .instrument-panel-screw,
 .instrument-history-selector,
 .instrument-history-pulse,
 .instrument-rotary-scale { display: none; }
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure {
-  display: flex;
-  flex-direction: column;
   position: relative;
   isolation: isolate;
-  gap: 0;
-  padding: 16px 24px 58px;
-  border: 2px solid #a77d3d;
-  border-radius: 22px;
-  background: radial-gradient(ellipse at 45% 18%, #fff9eb 0%, #f6e8c9 74%, #e6cfa0 100%);
-  box-shadow: inset 0 0 0 2px #fff9e8, inset 0 0 0 4px rgba(125,86,32,.38),
-              inset 0 8px 18px rgba(255,255,255,.3), 0 4px 6px rgba(70,45,16,.28),
-              0 10px 17px rgba(70,45,16,.14);
 }
-
-
-
-
-
 
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .prakiva-vintage-gauge { width: 100%; min-width: 0; }
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-history-card {
-  margin: 0; border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none;
-  overflow: visible;
-}
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-history-card ion-card-content { padding: 0; }
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-history-heading {
-  display: flex; align-items: center; 
-  gap: 8px;   
-    
+  display: flex; align-items: center;
+  gap: 8px;
+
 }
-html[data-prakiva-skin="instrument"] .sensor-history-title,
-html[data-prakiva-skin="instrument"] .sensor-history-subtitle,
 html[data-prakiva-skin="instrument"] .sensor-history-range-control,
 html[data-prakiva-skin="instrument"] .instrument-history-selector-label { display: none; }
 html[data-prakiva-skin="instrument"] .sensor-history-caption { flex: 1 1 auto; min-width: 30px; }
@@ -307,10 +247,6 @@ html[data-prakiva-skin="instrument"] .sensor-history-line {
 @media (max-width: 600px) {
   html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure { padding: 12px 18px 48px; border-radius: 18px; }
 
-
-
-
-
   html[data-prakiva-skin="instrument"] .instrument-history-selector { transform: scale(.83); transform-origin: right center; margin-left: -36px; }
   html[data-prakiva-skin="instrument"] .instrument-history-pulse { width: 38px; margin-left: 0; }
 }
@@ -318,10 +254,10 @@ html[data-prakiva-skin="instrument"] .sensor-history-line {
   html[data-prakiva-skin="instrument"] .instrument-rotary-knob-face { transition: none; }
 }
 
-/* Batch 05J — move history rotary into its own footer below the oscilloscope.
+/* move history rotary into its own footer below the oscilloscope.
    This is Instrument-only; Default uses the original select control. */
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-history-heading {
-    
+
   justify-content: flex-start;
 }
 html[data-prakiva-skin="instrument"] .instrument-history-pulse {
@@ -331,7 +267,7 @@ html[data-prakiva-skin="instrument"] .instrument-history-pulse {
 
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-history-selector {
   display: flex;    height: 170px;
-  
+
 }
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-rotary-station {
   width: 230px; height: 170px;
@@ -342,19 +278,13 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-rota
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-rotary-knob {
   top: 67px; left: 69px;
 }
-
-
-
-
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure { padding-bottom: 48px; }
 @media (max-width: 600px) {
-  html[data-prakiva-skin="instrument"] .instrument-history-footer { padding-right: 0; }
   html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-history-selector {
     transform: scale(.83); transform-origin: right center; margin-left: -36px;
   }
 }
 
-/* Batch 05K: precision rotary scale and smooth charcoal-metal bezel.
+/* precision rotary scale and smooth charcoal-metal bezel.
    The knob centre is (115,113) in the 230x160 station. Four detents are
    -65, -22, +22, +65 degrees, matching ROTARY_ANGLES exactly. */
 
@@ -363,7 +293,7 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-rota
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-rotary-choice-24h { top: 22px; right: 69px; }
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-rotary-choice-all { top: 72px; right: 16px; }
 
-/* Batch 05L — restore machined charcoal bezel, heartbeat proportions, and
+/* restore machined charcoal bezel, heartbeat proportions, and
    relocate the sensor pilot lamp from the dial to the enclosure footer. */
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-rotary-knob {
   background: linear-gradient(135deg, #585955 0%, #292b29 15%, #111311 40%, #282b29 72%, #0a0b0a 100%);
@@ -383,19 +313,6 @@ html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .instrument-hi
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-history-caption {
     flex: 0 0 auto; min-width: 70px;
 }
-
-
-
-
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure > .instrument-panel-status-lamp-stale,
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure > .instrument-panel-status-lamp-loading {
-  background: radial-gradient(circle at 35% 30%, #fff2ae, #d59b2c 60%, #8e601c);
-}
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure > .instrument-panel-status-lamp-error,
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure > .instrument-panel-status-lamp-invalid,
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure > .instrument-panel-status-lamp-unavailable {
-  background: radial-gradient(circle at 35% 30%, #ffb19c, #c93c28 60%, #76221a);
-}
 @media (max-width: 600px) {
   html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .instrument-history-pulse {
     width: 58px; min-width: 58px; height: 32px; margin-left: 14px;
@@ -403,48 +320,9 @@ html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure > .instrument-
 
 }
 
-/* Batch 05M: self-contained lower instrument control panel. */
-
-html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate {
-  position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center;
-  min-width: 0;   
-  
-  
-  
-   
-  font-family: Georgia, serif; text-align: center; line-height: 1.2;
-}
-html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate::before,
-html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate::after {
-  content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%; top: 5px;
-  background: radial-gradient(circle at 30% 25%,#f8e2a6,#6b461d 80%); box-shadow: 0 1px 1px #3b2819;
-}
-html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate::before { left: 5px; }
-html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate::after { right: 5px; }
-
-
-
-html[data-prakiva-skin="instrument"] .instrument-pilot-assembly {
-  display: flex; flex-direction: column; align-items: center; gap: 7px;
-  color: #413624; font: 700 9px Arial,sans-serif; letter-spacing: .4px;
-}
-html[data-prakiva-skin="instrument"] .instrument-pilot-lens {
-  width: 14px; height: 14px; border: 2px solid #776139; border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%,#fff1ac,#d69c32 60%,#785019);
-  box-shadow: 0 0 0 2px #cfb47d, 0 2px 4px #503c2488;
-}
-html[data-prakiva-skin="instrument"] .instrument-pilot-lens-valid { background: radial-gradient(circle at 30% 25%,#d7ffad,#48e42b 55%,#187c16); box-shadow: 0 0 0 2px #cfb47d,0 0 8px #52e53188; }
-html[data-prakiva-skin="instrument"] .instrument-pilot-lens-error,
-html[data-prakiva-skin="instrument"] .instrument-pilot-lens-invalid,
-html[data-prakiva-skin="instrument"] .instrument-pilot-lens-unavailable { background: radial-gradient(circle at 30% 25%,#ffc6a2,#e34d32 60%,#772a1a); }
+/* self-contained lower instrument control panel. */
 html[data-prakiva-skin="instrument"] .instrument-pushbutton-bank { display: flex;  align-items: center; justify-content: center; }
 html[data-prakiva-skin="instrument"] .instrument-pushbutton-unit { display: flex; flex-direction: column; align-items: center; gap: 7px; font: 700 9px Arial,sans-serif; color: #433824; letter-spacing: .4px; }
-html[data-prakiva-skin="instrument"] .instrument-pushbutton {
-      cursor: pointer;
-  
-  
-  transition: transform 80ms ease,box-shadow 80ms ease;
-}
 
 html[data-prakiva-skin="instrument"] .instrument-pushbutton:focus-visible { outline: 3px solid #167a47; outline-offset: 3px; }
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-history-selector { width: 170px;  transform: scale(.74); transform-origin: center; margin: 0 -30px; }
@@ -462,22 +340,18 @@ html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-histor
 }
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure svg.instrument-history-pulse {
   display: block; width: 64px; height: 32px; min-width: 64px; min-height: 32px;
-  overflow: visible; flex-shrink: 0; margin-left: 14px; 
+  overflow: visible; flex-shrink: 0;
 }
 @media(max-width:600px) {
-  html[data-prakiva-skin="instrument"] .instrument-history-footer {
-    grid-template-columns: minmax(82px,1fr) 35px minmax(40px,.65fr) 135px;
-    gap: 4px; padding: 4px 2px 0; height: 140px; min-height: 140px;
+  html[data-prakiva-skin="instrument"] .instrument-history-footer { padding: 4px 2px 0; height: 140px; min-height: 140px;
   }
-  html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate strong { font-size: 12px; }
-  html[data-prakiva-skin="instrument"] .instrument-plate-overline { font-size: 6px; }
   html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-history-selector {
     transform: scale(.62); transform-origin: center; margin: 0 -44px;
   }
   html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure svg.instrument-history-pulse { width: 64px; height: 32px; margin-left: 10px; }
 }
 
-/* Batch 05N — coherent vintage lower instrument assembly.
+/* coherent vintage lower instrument assembly.
    Restore the pilot indicator to its original dial position, keep the working
    history selector untouched, and use compact round momentary buttons. */
 html[data-prakiva-skin="instrument"] .prakiva-instrument-dial .prakiva-status-lamp {
@@ -485,32 +359,14 @@ html[data-prakiva-skin="instrument"] .prakiva-instrument-dial .prakiva-status-la
 }
 html[data-prakiva-skin="instrument"] .instrument-history-footer {
   grid-template-columns: minmax(115px, 1fr) auto 170px;
-  column-gap: 20px;
-}
-html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate {
-  min-height: 62px;
-  border-radius: 3px;
-  border: 2px ridge #6e4b24;
-  background: linear-gradient(160deg,#cda45c 0%,#b48743 20%,#94662f 55%,#b98c4a 85%,#d7b36e 100%);
-  box-shadow: inset 0 0 0 2px #d8b877, inset 0 0 0 4px #855b2e,
-              inset 0 1px 8px #e9ce8b77, 0 3px 4px #4a351b66;
-  color: #382714;
-  text-shadow: 0 1px 0 #f0d18a88, 0 -1px 0 #4b321b66;
-  padding: 10px 12px;
-}
-html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate strong {
-  font-family: Georgia,serif; font-size: 17px; letter-spacing: 1.7px;
-}
-html[data-prakiva-skin="instrument"] .instrument-plate-overline {
-  font-size: 8px; letter-spacing: .45px;
-}
-html[data-prakiva-skin="instrument"] .instrument-plate-underline {
-  font-size: 9px; letter-spacing: 1px;
 }
 html[data-prakiva-skin="instrument"] .instrument-pushbutton-bank {
   gap: 13px;
 }
 html[data-prakiva-skin="instrument"] .instrument-pushbutton {
+      cursor: pointer;
+
+  transition: transform 80ms ease,box-shadow 80ms ease;
   width: 32px; height: 32px; border-radius: 50%;
   border: 2px solid #252724;
   background: radial-gradient(circle at 32% 24%, #64645e 0%,#373936 22%,#1c1e1c 60%,#090b0a 100%);
@@ -526,16 +382,10 @@ html[data-prakiva-skin="instrument"] .instrument-pushbutton:active {
     grid-template-columns: minmax(110px,1fr) auto 135px;
     gap: 8px;
   }
-  html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate {
-    padding: 8px 6px;
-  }
-  html[data-prakiva-skin="instrument"] .instrument-manufacturer-plate strong { font-size: 13px; }
-  html[data-prakiva-skin="instrument"] .instrument-plate-overline { font-size: 6px; }
-  html[data-prakiva-skin="instrument"] .instrument-plate-underline { font-size: 7px; }
   html[data-prakiva-skin="instrument"] .instrument-pushbutton { width: 30px; height: 30px; }
 }
 
-/* Batch 05O — minimal lower instrument controls, instrument skin only.
+/* minimal lower instrument controls, instrument skin only.
    Remove plate; pair momentary button(s) with the existing range knob.
    Preserve rotary geometry, dial lamp, oscilloscope, and bottom screw clearance. */
 html[data-prakiva-skin="instrument"] .instrument-history-footer {
@@ -543,10 +393,9 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer {
   justify-content: flex-end;
   align-items: center;
   gap: 22px;
-  
-  
+
   padding: 0 14px 0;
-  
+
 }
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-pushbutton-bank {
   display: flex;
@@ -578,10 +427,7 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-hist
 @media (max-width: 600px) {
   html[data-prakiva-skin="instrument"] .instrument-history-footer {
     gap: 9px;
-    height: 108px;
-    min-height: 108px;
     padding: 0 6px;
-    margin-top: -8px;
   }
   html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-pushbutton-bank { gap: 8px; }
   html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-pushbutton {
@@ -593,17 +439,10 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-hist
   }
 }
 
-/* Batch 05P — align the CAL/PARAM pushbutton centres with the
+/* align the CAL/PARAM pushbutton centres with the
    rotary knob centre, without moving the selector scale or chart. */
 
-@media (max-width: 600px) {
-  html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-pushbutton-bank {
-    transform: translateY(28px);
-  }
-}
-
-/* Batch 05Q — final lower-control alignment and label clearance. */
-
+/* final lower-control alignment and label clearance. */
 
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-pushbutton-unit {
   position: relative;
@@ -611,22 +450,12 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-push
 }
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-pushbutton-unit > span {
   position: absolute;
-  
-  
-  
+
   white-space: nowrap;
-  
-}
-@media (max-width: 600px) {
-  html[data-prakiva-skin="instrument"] .instrument-history-footer {
-    margin-top: -16px;
-  }
-  html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-pushbutton-bank {
-    transform: translateY(33px);
-  }
+
 }
 
-/* Batch 05R: correct only the CAL/PARAM bank vertical alignment.
+/* correct only the CAL/PARAM bank vertical alignment.
    Keep the rotary and entire panel at the 05Q positions. */
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-pushbutton-bank {
   transform: translateY(24px);
@@ -638,7 +467,7 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-push
   }
 }
 
-/* Batch 05S: align the complete rotary station with the CAL pushbutton.
+/* align the complete rotary station with the CAL pushbutton.
    Offset the selector as a unit so its arc, labels and knob stay registered.
    The CAL legend is positioned above the button, not beneath it. */
 html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-history-selector {
@@ -654,18 +483,15 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer .instrument-push
   visibility: visible;
 }
 
-/* Batch 05T — lift the complete lower control assembly as one unit.
+/* lift the complete lower control assembly as one unit.
    Both controls and rotary markings retain their mutual alignment; moving
    the parent avoids clipping at the bottom of the control row. */
-html[data-prakiva-skin="instrument"] .instrument-history-footer {
-  position: relative;
-  
-}
 
-/* Batch 05U — allocate real vertical space for the complete control assembly.
+/* allocate real vertical space for the complete control assembly.
    Avoid moving the footer over the oscilloscope: the 05T top offset clipped
    the upper arc and CAL legend. Retain the 05S relative control alignment. */
 html[data-prakiva-skin="instrument"] .instrument-history-footer {
+  position: relative;
   top: 0;
   height: 166px;
   min-height: 166px;
@@ -684,24 +510,17 @@ html[data-prakiva-skin="instrument"] .instrument-history-footer {
   }
 }
 
-/* Batch 05V — extend the instrument enclosure to the bottom of the usable
+/* extend the instrument enclosure to the bottom of the usable
    viewport when its content is shorter. Natural content height still wins.
    Ionic's header occupies 56px plus the platform top safe-area; IonContent
    has 16px padding on each side from ion-padding. */
 html[data-prakiva-skin="instrument"] ion-content.sensor-detail-page .sensor-instrument-enclosure {
   box-sizing: border-box;
-  min-height: calc(100vh - 56px - var(--ion-safe-area-top, 0px) - var(--ion-safe-area-bottom, 0px) - 32px);
-  min-height: calc(100dvh - 56px - var(--ion-safe-area-top, 0px) - var(--ion-safe-area-bottom, 0px) - 32px);
 }
 
-/* Stage 3: separate controls DOM card, visually integrated into the antique enclosure.
+/* separate controls DOM card, visually integrated into the antique enclosure.
    Existing rotary and pushbutton geometry remains unchanged. */
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card {
-  margin: 0; padding: 0; border: 0; border-radius: 0;
-  background: transparent; box-shadow: none; overflow: visible;
-}
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card ion-card-content {
-  padding: 0; overflow: visible;
+html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card ion-card-content { overflow: visible;
 }
 
 /* Three independent ivory enamel instrument plates, no enclosing chassis. */
@@ -738,21 +557,13 @@ html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-contro
 }
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-history-chart-wrap { margin: 0; }
 
+/* true panel-mounted fasteners and matched controls geometry. */
 
-/* Stage 9: true panel-mounted fasteners and matched controls geometry. */
+/* restrained meter finish and common instrument proportions. */
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-panel-fastener {
   --panel-screw-edge: #71501e;
   --panel-screw-face: radial-gradient(circle at 30% 24%,#fff4bb 0%,#dfb75d 35%,#a87932 75%,#62401c 100%);
   --panel-screw-shadow: inset 0 1px 1px #fff6d1,inset 0 -2px 2px #6a431c,0 1px 2px #866538;
-}
-
-
-@media (max-width: 390px) {
- html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card .instrument-pushbutton-bank { gap: 25px; }
-}
-
-/* Stage 10 — restrained meter finish and common instrument proportions. */
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-panel-fastener {
   --panel-screw-slot: #4c3519;
   --panel-screw-slot-highlight: rgba(255,247,208,.6);
 }
@@ -788,14 +599,12 @@ html[data-prakiva-skin="instrument"] .sensor-linear-face {
   stroke: #303431;
   stroke-width: 1.8;
 }
-html[data-prakiva-skin="instrument"] .sensor-linear-brand,
 html[data-prakiva-skin="instrument"] .sensor-linear-label { fill: #242824; }
 html[data-prakiva-skin="instrument"] .sensor-linear-tick-major,
 html[data-prakiva-skin="instrument"] .sensor-linear-tick { stroke: #262b28; }
-html[data-prakiva-skin="instrument"] .sensor-linear-reading { fill: #514021; }
 
-/* Stage 11: use the same centred control-row mathematics as Default.
-   Retire accumulated legacy offsets from the earlier integrated enclosure. */
+/* use the same centred control-row mathematics as Default.
+   Keep the face and hardware aligned within the enclosure. */
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card .instrument-history-footer {
   position: relative; top: 0; margin: 0; padding: 0 24px;
   width: 100%; height: 132px; min-height: 132px;
@@ -805,26 +614,22 @@ html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-contro
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card .instrument-pushbutton-bank {
   transform: none; margin: 0; align-self: center; gap: 35px;
 }
-html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card .instrument-history-selector {
-  position: relative;  margin: 0; align-self: center;
-}
 @media (max-width: 390px) {
   html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card .instrument-pushbutton-bank { gap: 25px; }
 }
 
-/* Stage 12 — align rotary knob centre with the pushbutton centre.
+/* align rotary knob centre with the pushbutton centre.
    The rotary's 230x160 SVG station has its knob below its own midpoint;
    moving the whole selector (rather than the knob alone) preserves the
    detent arc, labels and pointer registration. The controls row and button
    positions remain shared with Default. */
 html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-controls-card .instrument-history-selector {
+  position: relative;  margin: 0; align-self: center;
   top: -22px;
 }
 
 /* Dashboard navigation: recessed black momentary pushbuttons with pilot-lamp lettering.
    Actuator = warm ruby, sensor = green phosphor. No operational state implied. */
-
-
 
 html[data-prakiva-skin="instrument"] .capability-dashboard .capability-tile {
   --background: #171a19;
@@ -860,7 +665,7 @@ html[data-prakiva-skin="instrument"] .capability-dashboard .capability-tile:acti
   html[data-prakiva-skin="instrument"] .capability-dashboard .capability-tile { transition: none; }
 }
 
-/* Stage 19: open console dashboard. The buttons sit directly on the ivory chassis;
+/* open console dashboard. The buttons sit directly on the ivory chassis;
    headings are engraved-style category symbols, not raised bars. */
 html[data-prakiva-skin="instrument"] .capability-dashboard .capability-grid {
   margin: 0 0 18px;

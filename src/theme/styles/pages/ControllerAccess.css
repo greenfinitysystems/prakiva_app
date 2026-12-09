@@ -12,6 +12,15 @@
 .controller-access-fields ion-item { --background: transparent; --color: var(--ion-text-color); --padding-start: 0; margin: 12px 0; }
 .controller-access-card ion-button { --border-radius: 12px; min-height: 44px; margin-top: 12px; text-transform: none; letter-spacing: normal; }
 .controller-access-progress { display: flex; align-items: center; gap: 12px; padding: 24px 0; }
+.controller-signin-progress { padding:18px; margin:20px 0; border:1px solid rgba(var(--ion-color-primary-rgb),.3); border-radius:14px; color:var(--ion-text-color); background:rgba(var(--ion-color-primary-rgb),.06); }
+.controller-signin-progress-heading { display:flex; align-items:center; gap:14px; }
+.controller-signin-progress-heading ion-spinner { flex:none; color:var(--ion-color-primary); width:28px; height:28px; }
+.controller-signin-progress-heading strong { display:block; font-size:.95rem; font-weight:600; line-height:1.4; }
+.controller-signin-progress-heading span { display:block; font-size:.8rem; margin-top:4px; line-height:1.5; }
+.controller-signin-progress-track { height:3px; border-radius:3px; background:rgba(var(--ion-color-primary-rgb),.15); overflow:hidden; margin-top:16px; }
+.controller-signin-progress-track span { display:block; height:100%; width:40%; background:var(--ion-color-primary); border-radius:inherit; animation:controller-signin-progress 1.7s ease-in-out infinite; }
+@keyframes controller-signin-progress { from { transform:translateX(-110%); } to { transform:translateX(360%); } }
+@media(prefers-reduced-motion:reduce) { .controller-signin-progress-track span { animation:none; margin:auto; } }
 .controller-access-details { border-top: 1px solid var(--ion-color-step-150, #8884); padding: 16px 0; margin: 12px 0; }
 .controller-access-details summary { cursor: pointer; font-weight: 600; color: var(--ion-text-color); }
 .controller-access-details dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; }

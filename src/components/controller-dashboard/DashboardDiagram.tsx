@@ -4,7 +4,7 @@ import { IonIcon } from '@ionic/react';
 import { addOutline, removeOutline, scanOutline, gitNetworkOutline } from 'ionicons/icons';
 import { ComponentIcon } from './ComponentIcon';
 import { NODE_HEIGHT, NODE_WIDTH, type DashboardDiagram as Diagram, type DiagramNode, type DiagramPositions, type DiagramPoint } from '../../services/dashboard-diagram';
-import '../../theme/skins/default/styles/pages/DashboardViews.css';
+import '../../theme/styles/pages/DashboardViews.css';
 
 interface Props {
     diagram: Diagram; positions: DiagramPositions; onPositionsChange: (positions: DiagramPositions) => void;

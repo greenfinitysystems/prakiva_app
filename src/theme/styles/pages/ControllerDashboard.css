@@ -1,8 +1,4 @@
-/**
- * PRAKIVA — ControllerDashboard
- * Styles for controller dashboard; keep selectors and cascade order intact when extending this skin.
- */
-.capability-dashboard { --capability-tile-radius: 16px; }
+/* ControllerDashboard styles. */
 .capability-section-title {
     margin: 22px 4px 8px;
     font-size: 1.05rem;
@@ -107,7 +103,7 @@
 .capability-dashboard .function-tile .resource-tile-labels { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; max-width: 100%; gap: 4px; font-size: .75rem; overflow-wrap: anywhere; }
 .capability-dashboard .resource-tile .capability-name { width: 100%; letter-spacing: .015em; }
 /* Shared icon geometry and category colours; skins override tokens only. */
-.capability-dashboard { --component-input-color: #39765b; --component-output-color: #376a9a; }
+.capability-dashboard { --capability-tile-radius: 16px; --component-input-color: #39765b; --component-output-color: #376a9a; }
 .capability-dashboard .capability-component-icon { display: block; flex: 0 0 auto; font-size: 1.75rem; color: var(--component-output-color); }
 .capability-dashboard .component-icon-sensor,
 .capability-dashboard .component-icon-resource-in { color: var(--component-input-color); }
@@ -145,3 +141,4 @@ ion-content.resource-details-content { --padding-bottom: 20px; }
 
 /* Fixed dialog footer, independent of scrollable diagnostics. */
 .resource-details-footer .resource-details-endcap { height: 12px; background: var(--ion-toolbar-background, var(--ion-background-color)); border-top: 1px solid var(--ion-color-step-150, #8884); }
+.dashboard-apply-confirmation .alert-message { white-space: pre-line; }

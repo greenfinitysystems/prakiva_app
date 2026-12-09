@@ -32,6 +32,7 @@ interface Draft {
     policies: PolicyMap;
     labels: Record<string, string>;
     sensorWidgets: WidgetMap;
+    sensorPrecision: Record<string,number>;
     remoteDrafts: Record<string, RemoteActuatorDraft>;
     sensorDrafts: SensorSourceConfiguration;
 }
@@ -51,6 +52,7 @@ const ControlsConfigurationPage: React.FC = () => {
     const [policies, setPolicies] = useState<PolicyMap>({});
     const [labels, setLabels] = useState<Record<string, string>>({});
     const [sensorWidgets, setSensorWidgets] = useState<WidgetMap>({});
+    const [sensorPrecision, setSensorPrecision] = useState<Record<string,number>>({});
     const [error, setError] = useState('');
     const [previousParameters, setPreviousParameters] = useState<Record<string, Record<string, unknown>>>({});
     const [localResources, setLocalResources] = useState<import('../services/controller-api').LocalSourceResource[]>([]);
@@ -65,7 +67,7 @@ const ControlsConfigurationPage: React.FC = () => {
     const [entryRevision, setEntryRevision] = useState(0);
     useIonViewDidEnter(() => { setReady(false); setEntryRevision(previous => previous + 1); });
     const baseline = useRef('');
-    const draftFingerprint = () => JSON.stringify({ definitions, policies, labels, sensorWidgets, remoteDrafts, sensorDrafts });
+    const draftFingerprint = () => JSON.stringify({ definitions, policies, labels, sensorWidgets, sensorPrecision, remoteDrafts, sensorDrafts });
     const isDirty = ready && draftFingerprint() !== baseline.current;
     const controllerId = controller?.deviceId;
 
@@ -88,19 +90,21 @@ const ControlsConfigurationPage: React.FC = () => {
             setControllerCapabilities(catalogue);
             setResources(ResourceDraftStore.get(controllerId) ?? resourceDeclarations(config?.user_resources));
             const widgets: WidgetMap = {};
+            const precision: Record<string,number> = {};
             for (const capability of catalogue.filter(item => item.kind === 'sensor')) {
                 const configured = ControlConfigurationStore.getControl(capability.id).sensorWidgets ?? {};
-                for (const channel of capability.channels) widgets[`${capability.id}:${channel.id}`] = configured[channel.id] ?? 'none';
+                for (const channel of capability.channels) { widgets[`${capability.id}:${channel.id}`] = configured[channel.id] ?? 'none'; precision[`${capability.id}:${channel.id}`] = ControlConfigurationStore.getControl(capability.id).sensorPrecision?.[channel.id] ?? 1; }
             }
             const initial: Draft = {
                 definitions: userComponents,
                 policies: ControlConfigurationStore.getChannelPolicies(),
                 labels: ControlConfigurationStore.getCapabilityLabels(),
                 sensorWidgets: widgets,
+                sensorPrecision: precision,
                 remoteDrafts: Object.fromEntries(Object.entries({ ...parseRemoteActuators(config?.remote_actuators), ...RemoteActuatorConfigurationStore.getAll(controllerId) }).filter(([id]) => productActuators(projected)?.some(actuator => actuator.component_id === id))),
                 sensorDrafts: Object.fromEntries(Object.entries(effectiveSensorSources(productSensors(projected) ?? [], parseSensorSources(config?.sensor_sources), SensorSourceConfigurationStore.getAll(controllerId))).filter(([id]) => productSensors(projected)?.some(sensor => sensor.component_id === id))),
             };
-            setPolicies(initial.policies); setLabels(initial.labels); setSensorWidgets(initial.sensorWidgets);
+            setPolicies(initial.policies); setLabels(initial.labels); setSensorWidgets(initial.sensorWidgets); setSensorPrecision(initial.sensorPrecision);
             setRemoteDrafts(initial.remoteDrafts); setSensorDrafts(initial.sensorDrafts);
             setError(''); baseline.current = JSON.stringify(initial); setReady(true);
         }).catch(e => { if (active) setError(e instanceof Error ? e.message : 'Could not load controller configuration.'); });
@@ -111,7 +115,7 @@ const ControlsConfigurationPage: React.FC = () => {
     const discard = () => {
         if (baseline.current) {
             const original = JSON.parse(baseline.current) as Draft;
-            setDefinitions(original.definitions); setPolicies(original.policies); setLabels(original.labels); setSensorWidgets(original.sensorWidgets);
+            setDefinitions(original.definitions); setPolicies(original.policies); setLabels(original.labels); setSensorWidgets(original.sensorWidgets); setSensorPrecision(original.sensorPrecision);
             setRemoteDrafts(original.remoteDrafts); setSensorDrafts(original.sensorDrafts);
         }
         setActuatorEditor(null); setSensorEditor(null);
@@ -144,6 +148,7 @@ const ControlsConfigurationPage: React.FC = () => {
                         const key = `${capability.id}:${channel.id}`;
                         const existing = ControlConfigurationStore.getControl(capability.id).sensorWidgets?.[channel.id] ?? 'none';
                         if (existing !== (sensorWidgets[key] ?? 'none')) ControlConfigurationStore.setSensorWidget(capability.id, channel.id, sensorWidgets[key] ?? 'none');
+                        if ((ControlConfigurationStore.getControl(capability.id).sensorPrecision?.[channel.id] ?? 1) !== (sensorPrecision[key] ?? 1)) ControlConfigurationStore.setSensorPrecision(capability.id, channel.id, sensorPrecision[key] ?? 1);
                     }
                 }
                 if ((ControlConfigurationStore.getCapabilityLabels()[capability.id] ?? '') !== (labels[capability.id] ?? '')) ControlConfigurationStore.setCapabilityLabel(capability.id, labels[capability.id] ?? '');
@@ -189,7 +194,7 @@ const ControlsConfigurationPage: React.FC = () => {
             <IonContent className="settings-content"><div className="settings-shell">
             <SettingsHero controller={controller.name} title="Controls" description="Configure how equipment operates and how sensors appear." icon={optionsOutline}/>
             {error && <SettingsNotice tone="error">{error}</SettingsNotice>}
-            {!ready && !error && <SettingsNotice loading>Loading controller capabilitiesâ€¦</SettingsNotice>}
+            {!ready && !error && <SettingsNotice loading>Loading controller capabilities...</SettingsNotice>}
             {ready && <>
                 <SettingsSummary compact items={[
                     { label: 'Actuators', value: capabilities.filter(capability => capability.kind === 'actuator').length, icon: settingsOutline },
@@ -205,6 +210,7 @@ const ControlsConfigurationPage: React.FC = () => {
             {ready && <SettingsNotice>New, changed or deleted user components take effect after Save, Apply Configuration and a separate reboot. Built-in hardware components remain developer-managed.</SettingsNotice>}
             {ready && <ControlsConfigurationModal key={entryRevision}
                 capabilities={capabilities} labels={labels} policies={policies} sensorWidgets={sensorWidgets}
+                sensorPrecision={sensorPrecision} onChangeSensorPrecision={(key,precision)=>setSensorPrecision(previous=>({...previous,[key]:precision}))}
                 sensorDeclarations={sensorDeclarations} sensorSources={sensorDrafts} actuatorBindings={remoteDrafts} resources={resources} pendingChanges={isDirty}
                 onEditPolicy={(capability,channelId)=>{if(save(false))navigate(`/control-editor/${encodeURIComponent(capability.id)}`,{state:{controller,capability,capabilities,sensorDeclarations,resources,sensorSources:sensorDrafts,functions,focusChannel:channelId}});}}
                 remoteActuators={remoteDeclarations}

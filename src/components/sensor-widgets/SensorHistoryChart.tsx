@@ -8,7 +8,7 @@ import { HISTORY_RANGES, type HistoryRange } from './SensorHistoryRanges';
 import { PanelFasteners } from './PanelFasteners';
 import { IonCard, IonCardContent, IonSpinner, IonText } from '@ionic/react';
 import type { SensorHistoryPoint } from '../../services/capability-operations';
-import '../../theme/skins/default/styles/components/sensor-widgets/sensor-widgets.css';
+import '../../theme/styles/components/sensor-widgets/sensor-widgets.css';
 
 /** Data contract for sensor history chart props. */
 export interface SensorHistoryChartProps {

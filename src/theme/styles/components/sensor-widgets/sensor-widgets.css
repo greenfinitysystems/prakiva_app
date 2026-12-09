@@ -1,36 +1,17 @@
-/**
- * PRAKIVA — sensor-widgets
- * Styles for sensor widgets; keep selectors and cascade order intact when extending this skin.
- */
+/* sensor widgets styles. */
 /* Shared sensor widget foundations */
 .sensor-widget-card { margin: 0; border: 1px solid var(--ion-color-step-150, #dce2dd); border-radius: 14px; box-shadow: 0 2px 8px rgba(25, 40, 30, .06); background: var(--ion-card-background, #fff); }
 .sensor-widget-card ion-card-content { padding: 14px; }
 
 .sensor-widget-title { color: var(--ion-text-color); font-size: .95rem; font-weight: 650; }
 
-.sensor-status-valid { color: var(--ion-color-success); }
-.sensor-status-invalid, .sensor-status-unavailable, .sensor-status-error { color: var(--ion-color-danger); }
-.sensor-status-stale { color: var(--ion-color-warning-shade); }
-
 /* Contemporary 270-degree gauge. No animated arc or progress transition. */
 .sensor-gauge-card { width: 100%; }
-
-
-.sensor-gauge-status-online { background: var(--ion-color-success); }
-.sensor-gauge-status-warning { background: var(--ion-color-warning); }
-.sensor-gauge-status-error { background: var(--ion-color-danger); }
-
-
-
-
-
 
 /* Contemporary sensor history chart — follows the standard Prakiva/Ionic cards. */
 .sensor-history-card { margin: 16px 0 0; border: 1px solid var(--ion-color-step-150, #dce2dd); border-radius: 14px; box-shadow: 0 2px 8px rgba(25, 40, 30, .06); background: var(--ion-card-background, #fff); }
 .sensor-history-card ion-card-content { padding: 14px 12px 10px; }
 .sensor-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 10px; }
-
-
 
 .sensor-history-chart-wrap { width: 100%; overflow: hidden; }
 .sensor-history-chart { display: block; width: 100%; height: auto; overflow: visible; }
@@ -45,7 +26,6 @@
 .sensor-history-line { fill: none; stroke: var(--ion-color-primary, #39765b); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sensor-history-message { margin: 18px 4px 12px; color: var(--ion-color-medium); font-size: .84rem; text-align: center; }
 
-
 /* Secondary raw sensor needle: the existing calibrated gauge remains unchanged. */
 
 /* History time-range selector (local filtering of controller-returned samples). */
@@ -57,15 +37,12 @@
 .sensor-linear-card { width: 100%; }
 .sensor-linear-svg { display:block; width:min(100%, 560px); height:auto; margin:10px auto 0; }
 .sensor-linear-face { fill:var(--ion-card-background, #fff); stroke:var(--ion-color-step-150, #dce3dc); stroke-width:1.4; }
-.sensor-linear-brand { fill:var(--ion-text-color, #202820); font-size:11px; font-weight:750; letter-spacing:2px; }
 .sensor-linear-tick { stroke:var(--ion-color-medium, #929b94); stroke-width:1; }
 .sensor-linear-tick-major { stroke:var(--ion-text-color, #202820); stroke-width:2; }
 .sensor-linear-label { fill:var(--ion-text-color, #202820); font-size:9px; font-weight:650; }
-.sensor-linear-pointer { stroke:var(--ion-color-primary, #39765b); stroke-width:3.5; stroke-linecap:round; }
 .sensor-linear-raw { stroke:#8d9b9d; stroke-width:2; opacity:.7; }
-.sensor-linear-reading { fill:var(--ion-color-primary, #39765b); font-size:12px; font-weight:750; }
 
-/* Stage 2: same history controls and geometry as Instrument, modern flat finish.
+/* same history controls and geometry as Instrument, modern flat finish.
    Deliberately scoped to Default; Instrument CSS and control logic are untouched. */
 html[data-prakiva-skin="default"] .sensor-history-range-control { display: none; }
 html[data-prakiva-skin="default"] .instrument-history-footer {
@@ -150,7 +127,7 @@ html[data-prakiva-skin="default"] .instrument-rotary-choice:focus-visible {
   html[data-prakiva-skin="default"] .instrument-rotary-station { transform: translate(-50%, -50%) scale(.62); }
 }
 
-/* Stage 3: history plot and instrument controls are sibling cards. */
+/* history plot and instrument controls are sibling cards. */
 .sensor-controls-card {
   margin: 12px 0 0;
   border: 1px solid var(--ion-color-step-150, #dce2dd);
@@ -161,7 +138,6 @@ html[data-prakiva-skin="default"] .instrument-rotary-choice:focus-visible {
 .sensor-controls-card ion-card-content {
   padding: 12px 14px;
 }
-
 
 /* Default sensor panel: status is an LED inside the linear meter face. */
 .sensor-linear-status-led { fill: var(--ion-color-danger, #c74949); }
@@ -177,38 +153,11 @@ html:not([data-prakiva-skin="instrument"]) .instrument-history-pulse {
 /* Shared three-panel instrument construction. Fasteners are CSS-only and skinable. */
 .sensor-instrument-enclosure { display: flex; flex-direction: column; gap: 16px; }
 .sensor-fastened-panel, .prakiva-vintage-gauge.sensor-widget-card { position: relative; overflow: visible; }
-.sensor-fastened-panel::before, .sensor-fastened-panel::after,
-.sensor-fastened-panel > ion-card-content::before, .sensor-fastened-panel > ion-card-content::after,
-.prakiva-vintage-gauge.sensor-widget-card::before, .prakiva-vintage-gauge.sensor-widget-card::after,
-.prakiva-vintage-gauge.sensor-widget-card > .prakiva-instrument-shell::before,
-.prakiva-vintage-gauge.sensor-widget-card > .prakiva-instrument-shell::after {
-   position: absolute; z-index: 4; pointer-events: none;
-  width: 15px; height: 15px; border-radius: 50%; box-sizing: border-box;
-  border: 1px solid var(--panel-screw-edge, transparent);
-  background: var(--panel-screw-face, transparent);
-  box-shadow: var(--panel-screw-shadow, none);
-}
-.sensor-fastened-panel::before, .prakiva-vintage-gauge.sensor-widget-card::before { top: 15px; left: 15px; }
-.sensor-fastened-panel::after, .prakiva-vintage-gauge.sensor-widget-card::after { top: 15px; right: 15px; }
-.sensor-fastened-panel > ion-card-content::before,
-.prakiva-vintage-gauge.sensor-widget-card > .prakiva-instrument-shell::before { bottom: 15px; left: 15px; }
-.sensor-fastened-panel > ion-card-content::after,
-.prakiva-vintage-gauge.sensor-widget-card > .prakiva-instrument-shell::after { bottom: 15px; right: 15px; }
 .sensor-fastened-panel > ion-card-content { position: relative; }
-.sensor-fastened-panel-two > ion-card-content::before,
-.sensor-fastened-panel-two > ion-card-content::after { display: none; }
-.sensor-fastened-panel-two::before { top: 50%; left: 16px; transform: translateY(-50%); }
-.sensor-fastened-panel-two::after { top: 50%; right: 16px; transform: translateY(-50%); }
 .sensor-history-heading { padding-left: 30px; }
 
-
-/* Stage 9: fasteners anchored to the panel box (not the IonCardContent box).
+/* fasteners anchored to the panel box (not the IonCardContent box).
    A shared DOM element prevents bottom screws drifting into the scope. */
-.sensor-fastened-panel::before, .sensor-fastened-panel::after,
-.sensor-fastened-panel > ion-card-content::before, .sensor-fastened-panel > ion-card-content::after,
-.prakiva-vintage-gauge.sensor-widget-card::before, .prakiva-vintage-gauge.sensor-widget-card::after,
-.prakiva-vintage-gauge.sensor-widget-card > .prakiva-instrument-shell::before,
-.prakiva-vintage-gauge.sensor-widget-card > .prakiva-instrument-shell::after { content: none !important; display: none !important; }
 .sensor-panel-fastener {
   position: absolute; z-index: 5; pointer-events: none;
   width: 15px; height: 15px; border-radius: 50%; box-sizing: border-box;
@@ -224,7 +173,7 @@ html:not([data-prakiva-skin="instrument"]) .instrument-history-pulse {
 .sensor-panel-fastener-mr { top: 50%; right: 16px; transform: translateY(-50%); }
 /* Unified controls: compact, centred; spacing is between the actual button stations. */
 html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-footer {
-  display: flex; justify-content: center; align-items: center; 
+  display: flex; justify-content: center; align-items: center;
   width: 100%; padding: 0 24px; box-sizing: border-box;
 }
 html[data-prakiva-skin="default"] .sensor-controls-card .instrument-pushbutton-bank { gap: 35px; }
@@ -235,8 +184,8 @@ html[data-prakiva-skin="default"] .sensor-controls-card .instrument-pushbutton-b
 html[data-prakiva-skin="default"] .prakiva-vintage-gauge { padding: 14px; }
 html[data-prakiva-skin="default"] .prakiva-instrument-shell { width: 100%; margin: 0; padding: 0; background: transparent; }
 html[data-prakiva-skin="default"] .prakiva-instrument { width: min(100%, 440px); margin: 0 auto; }
-html[data-prakiva-skin="default"] .prakiva-instrument-bezel { position: relative; padding: 3.3%; border-radius: 50%; background: #e2e8e2; box-shadow: none; }
-html[data-prakiva-skin="default"] .prakiva-instrument-rim { position: relative; padding: 1.4%; border-radius: 50%; background: #f7faf7; box-shadow: none; }
+html[data-prakiva-skin="default"] .prakiva-instrument-bezel { position: relative; padding: 3.3%; border-radius: 50%; }
+html[data-prakiva-skin="default"] .prakiva-instrument-rim { position: relative; padding: 1.4%; border-radius: 50%; }
 html[data-prakiva-skin="default"] .prakiva-instrument-dial { display: block; width: 100%; height: auto; border-radius: 50%; }
 html[data-prakiva-skin="default"] .prakiva-dial-shadow {   stroke-width: 2; }
 html[data-prakiva-skin="default"] .prakiva-dial-face { fill: #ffffff; stroke: #dfe6df; stroke-width: 1.5; }
@@ -262,7 +211,7 @@ html[data-prakiva-skin="default"] .prakiva-status-lamp-error { fill: #c74949; }
 html[data-prakiva-skin="default"] .prakiva-overrange-caption { fill: #a52e24; font: 700 6px Arial,sans-serif; }
 html[data-prakiva-skin="default"] .prakiva-bezel-screw { display: none; }
 
-/* Stage 10 — common instrument geometry and engraved panel fasteners. */
+/* common instrument geometry and engraved panel fasteners. */
 .sensor-panel-fastener::after {
   content: ""; position: absolute; left: 19%; right: 19%; top: calc(50% - 1px);
   height: 2px; border-radius: 1px; transform: rotate(-38deg);
@@ -274,14 +223,12 @@ html[data-prakiva-skin="default"] .prakiva-vintage-gauge .prakiva-instrument {
   width: min(100%, 420px);
 }
 /* Reserve the rotary selector's visual footprint consistently across skins. */
-html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-footer {
-  gap: 12px;
-}
 html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-selector {
   flex: 0 0 145px; width: 145px;
 }
 /* Reduce the dead space while retaining room for the control labels. */
 html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-footer {
+  gap: 12px;
   min-height: 132px;
 }
 @media (max-width: 390px) {
@@ -290,7 +237,7 @@ html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-foot
   }
 }
 
-/* Stage 11: flatten the dial's concentric housing into the white card.
+/* flatten the dial's concentric housing into the white card.
    Preserve the exact shared dial geometry and its internal scale rings. */
 html[data-prakiva-skin="default"] .prakiva-instrument-bezel,
 html[data-prakiva-skin="default"] .prakiva-instrument-rim {

@@ -1,7 +1,4 @@
-/**
- * PRAKIVA — FixedValueKnob
- * Styles for fixed value knob; keep selectors and cascade order intact when extending this skin.
- */
+/* FixedValueKnob styles. */
 .prakiva-fixed-knob-panel { display:flex; flex-wrap:wrap; justify-content:space-evenly; gap:14px; }
 .prakiva-fixed-knob-unit { width:230px; min-height:208px; display:flex; flex-direction:column; align-items:center; }
 .prakiva-fixed-knob-station { position:relative !important; flex:none; width:230px !important; height:160px !important; transform:none !important; left:auto !important; top:auto !important; margin:0 !important; }

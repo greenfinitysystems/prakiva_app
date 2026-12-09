@@ -16,7 +16,7 @@ import type { SavedController } from '../models/saved-controller';
 import { ControllerStore } from '../services/controller-store';
 import { getDeviceInfo, validateOwnerSession } from '../services/controller-api';
 import { ControllerSessionStore } from '../services/controller-session-store';
-import '../theme/skins/default/styles/pages/Home.css';
+import '../theme/styles/pages/Home.css';
 
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';

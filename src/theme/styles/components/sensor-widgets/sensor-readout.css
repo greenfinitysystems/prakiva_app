@@ -1,0 +1,46 @@
+.sensor-readout-card { --readout-text:var(--ion-text-color); width:100%; color:var(--readout-text); }
+html[data-prakiva-skin="instrument"] .sensor-readout-card { --readout-text:#30271a; }
+html[data-prakiva-skin="digital"] .sensor-readout-card { --readout-text:#e7f4ff; }
+.sensor-readout-card ion-card-content { padding:26px 24px 22px; }
+/* Override the enclosure's more specific 10px content padding. Its outer frame
+   adds another 12px, leaving the glass clearly below the screw heads. */
+html[data-prakiva-skin="instrument"] .sensor-instrument-enclosure .sensor-readout-card.sensor-widget-card ion-card-content { padding-top:32px; }
+.sensor-lcd-screen { --lcd-bg:#e5eddf; --lcd-ink:#263b2c; border:1px solid #a3b59c; border-radius:10px; background:var(--lcd-bg); color:var(--lcd-ink); width:100%; max-width:504px; box-sizing:border-box; margin-inline:auto; padding:18px 18px 16px; box-shadow:inset 0 2px 5px #00000018; }
+.sensor-lcd-digits { display:block; width:100%; height:clamp(54px,12vw,90px); fill:var(--lcd-ink); overflow:visible; }
+.sensor-lcd-digits .segment-off { opacity:.065; }
+.sensor-lcd-fallback { text-align:center; font:500 clamp(2rem,8vw,4rem)/1.3 monospace; overflow-wrap:anywhere; }
+.sensor-led-bar { display:grid; grid-template-columns:repeat(25,minmax(0,1fr)); gap:clamp(2px,.7vw,5px); height:26px; }
+.sensor-led-bar span { border-radius:2px; background:var(--lcd-ink); opacity:.08; }
+.sensor-led-bar .led-on { opacity:1; box-shadow:0 0 5px color-mix(in srgb,var(--lcd-ink) 25%,transparent); }
+.sensor-percent-scale { display:flex; justify-content:space-between; margin-top:8px; font-size:.7rem; font-variant-numeric:tabular-nums; }
+.sensor-readout-status { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:14px; color:var(--readout-text); font-size:.78rem; }
+.sensor-readout-led { width:8px; height:8px; flex:none; border-radius:50%; background:var(--ion-color-danger); box-shadow:0 0 0 3px color-mix(in srgb,var(--ion-color-danger) 15%,transparent); }
+.sensor-readout-led.status-valid { background:var(--ion-color-success); box-shadow:0 0 0 3px color-mix(in srgb,var(--ion-color-success) 15%,transparent); }
+.sensor-readout-led.status-loading,.sensor-readout-led.status-stale { background:var(--ion-color-warning); box-shadow:0 0 0 3px color-mix(in srgb,var(--ion-color-warning) 15%,transparent); }
+html.ion-palette-dark .sensor-lcd-screen { --lcd-bg:#1e3027; --lcd-ink:#d0ead2; border-color:#526857; }
+html[data-prakiva-skin="instrument"] .sensor-lcd-screen { --lcd-bg:#210e0c; --lcd-ink:#ff7565; border-color:#604038; border-radius:4px; box-shadow:inset 0 3px 8px #0004,0 1px 0 #ffffff50; }
+html[data-prakiva-skin="digital"] .sensor-lcd-screen { --lcd-bg:#0c2234; --lcd-ink:#79d7ff; border-color:#29516a; border-radius:14px; box-shadow:none; }
+@media(max-width:420px) { .sensor-readout-card ion-card-content { padding:24px 18px 20px; } .sensor-lcd-screen { padding:18px 14px 14px; } }
+
+.sensor-display-value { display:flex; align-items:center; justify-content:center; gap:10px; min-width:0; }
+.sensor-segment-value { width:100%; min-width:0; }
+.sensor-oled-value { display:none; }
+.sensor-display-percent { flex:none; font:500 clamp(1.25rem,4.5vw,2rem)/1 ui-monospace,monospace; }
+.sensor-percent-card .sensor-display-value { max-width:260px; margin:0 auto 16px; }
+.sensor-percent-card .sensor-segment-value { width:auto; max-width:calc(100% - 36px); }
+.sensor-percent-card .sensor-lcd-digits { width:auto; max-width:100%; height:clamp(52px,11vw,76px); }
+.sensor-display-footer { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:16px; font-size:.8rem; line-height:1.4; }
+.sensor-display-brand { font-size:.65rem; font-weight:650; letter-spacing:.24em; }
+.sensor-display-unit { font-weight:500; overflow-wrap:anywhere; }
+html[data-prakiva-skin="instrument"] .sensor-lit-segments {
+  fill:#ff876f;
+  /* Independent red spill layers surround an unblurred, uniformly lit core. */
+  filter:var(--led-bloom);
+}
+html[data-prakiva-skin="instrument"] .sensor-lcd-digits .segment-off { opacity:.10; }
+html[data-prakiva-skin="instrument"] .sensor-led-bar span:not(.led-on) { opacity:.11; }
+html[data-prakiva-skin="instrument"] .sensor-led-bar .led-on { box-shadow:0 0 6px #ff493b66; }
+html[data-prakiva-skin="digital"] .sensor-segment-value { display:none; }
+html[data-prakiva-skin="digital"] .sensor-oled-value { display:block; min-width:0; overflow-wrap:anywhere; font:500 clamp(2rem,7vw,3.75rem)/1.35 ui-sans-serif,system-ui,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.01em; }
+html[data-prakiva-skin="digital"] .sensor-display-value { min-height:clamp(54px,12vw,90px); }
+html[data-prakiva-skin="digital"] .sensor-display-brand { font-weight:600; letter-spacing:.3em; }

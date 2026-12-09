@@ -1,7 +1,4 @@
-/**
- * PRAKIVA — digital
- * Styles for digital; keep selectors and cascade order intact when extending this skin.
- */
+/* digital styles. */
 /* Digital: modern HMI skin. Shared structure and interactions remain unchanged. */
 html[data-prakiva-skin="digital"] {
   color-scheme: dark;
@@ -119,7 +116,7 @@ html[data-prakiva-skin="digital"] .sensor-controls-card {
   border: 1px solid #2b4964; border-radius: 16px;
   box-shadow: inset 0 1px rgba(180,225,255,.09), 0 5px 14px rgba(0,0,0,.25);
 }
-html[data-prakiva-skin="digital"] .prakiva-dial-face { fill: #15273b; stroke: #3d637d; }
+html[data-prakiva-skin="digital"] .prakiva-dial-face { fill: #15273b; }
 html[data-prakiva-skin="digital"] .prakiva-dial-number,
 html[data-prakiva-skin="digital"] .prakiva-dial-measurement-label { fill: #c9e9f4; }
 html[data-prakiva-skin="digital"] .prakiva-dial-brand-wordmark,
@@ -129,13 +126,11 @@ html[data-prakiva-skin="digital"] .prakiva-dial-inner-ring { stroke: #2d5c73; }
 html[data-prakiva-skin="digital"] .prakiva-digital-window { fill: #07121c; stroke: #37617a; }
 html[data-prakiva-skin="digital"] .prakiva-digital-reading { fill: #55e6f6; }
 html[data-prakiva-skin="digital"] .sensor-history-chart-wrap { background: #081826; border-radius: 12px; }
-html[data-prakiva-skin="digital"] .instrument-panel-screw { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html[data-prakiva-skin="digital"] .capability-tile { transition: none; }
 }
 
-
-/* Stage 21: Digital sensor instruments — shared geometry, HMI materials. */
+/* Digital sensor instruments — shared geometry, HMI materials. */
 html[data-prakiva-skin="digital"] .prakiva-vintage-gauge .prakiva-instrument,
 html[data-prakiva-skin="digital"] .prakiva-instrument {
   width: min(100%, 420px);
@@ -149,26 +144,17 @@ html[data-prakiva-skin="digital"] .prakiva-instrument-shell {
 }
 html[data-prakiva-skin="digital"] .prakiva-instrument-bezel {
   position: relative;
-  padding: 3.3%;
   border-radius: 50%;
-  background: #07111d;
-  box-shadow: inset 0 0 0 2px #294963;
 }
 html[data-prakiva-skin="digital"] .prakiva-instrument-rim {
   position: relative;
-  padding: 1.4%;
   border-radius: 50%;
-  background: #12283e;
 }
 html[data-prakiva-skin="digital"] .prakiva-instrument-dial {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 50%;
-}
-html[data-prakiva-skin="digital"] .prakiva-dial-shadow {
-  fill: #091420;
-  stroke: #31546d;
 }
 html[data-prakiva-skin="digital"] .prakiva-instrument-needle {
   stroke: #42e3fa;
@@ -192,7 +178,7 @@ html[data-prakiva-skin="digital"] .prakiva-needle-hub-brass {
 html[data-prakiva-skin="digital"] .prakiva-needle-hub-pin { fill: #d8faff; }
 html[data-prakiva-skin="digital"] .prakiva-dial-index { fill: #38d7f3; }
 
-/* The common controls component was previously hidden outside Default/Analog. */
+/* Shared controls remain visible in the Digital skin. */
 html[data-prakiva-skin="digital"] .sensor-controls-card .instrument-history-footer {
   display: flex;
   align-items: center;
@@ -235,26 +221,10 @@ html[data-prakiva-skin="digital"] .instrument-pushbutton:active {
   box-shadow: inset 0 2px 6px #020a11;
 }
 html[data-prakiva-skin="digital"] .instrument-history-selector {
-  display: block;
   position: relative;
-  flex: 0 0 145px;
-  width: 145px;
-  height: 130px;
 }
 html[data-prakiva-skin="digital"] .instrument-history-selector-label { display: none; }
-html[data-prakiva-skin="digital"] .instrument-rotary-station {
-  position: absolute;
-  width: 230px;
-  height: 160px;
-  left: 50%;
-  top: calc(50% - 14px);
-  transform: translate(-50%, -50%) scale(.72);
-  transform-origin: center;
-}
 html[data-prakiva-skin="digital"] .instrument-rotary-scale {
-  display: block;
-  width: 230px;
-  height: 160px;
   overflow: visible;
   color: #80b5cb;
 }
@@ -266,20 +236,6 @@ html[data-prakiva-skin="digital"] .instrument-rotary-choice.is-selected {
   fill: #48e0f4;
   color: #48e0f4;
 }
-html[data-prakiva-skin="digital"] .instrument-rotary-knob {
-  cursor: pointer;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #345b72, #0b1d2d);
-  box-shadow: inset 0 1px 2px #b1ecf266, 0 3px 9px #0009;
-}
-html[data-prakiva-skin="digital"] .instrument-rotary-knob-face {
-  background: radial-gradient(circle at 35% 28%, #466c83, #132d43 70%);
-  border-radius: 50%;
-}
-html[data-prakiva-skin="digital"] .instrument-rotary-pointer {
-  background: #43e4f4;
-  box-shadow: 0 0 5px #43e4f4;
-}
 html[data-prakiva-skin="digital"] .sensor-history-range-control { display: none; }
 
 /* Digital linear meter and raw/calibrated pointers. */
@@ -287,13 +243,10 @@ html[data-prakiva-skin="digital"] .sensor-linear-face {
   fill: #102237;
   stroke: #6ab6d2;
 }
-html[data-prakiva-skin="digital"] .sensor-linear-brand,
 html[data-prakiva-skin="digital"] .sensor-linear-label { fill: #d4eefa; }
 html[data-prakiva-skin="digital"] .sensor-linear-tick,
 html[data-prakiva-skin="digital"] .sensor-linear-tick-major { stroke: #9ccde1; }
-html[data-prakiva-skin="digital"] .sensor-linear-pointer { stroke: #48e2f6; }
 html[data-prakiva-skin="digital"] .sensor-linear-raw { stroke: #f5ac52; opacity: .85; }
-html[data-prakiva-skin="digital"] .sensor-linear-reading { fill: #4de3f5; }
 
 /* Curve editor's preview hint must not inherit a light background in Digital. */
 html[data-prakiva-skin="digital"] .curve-editor-add-preview {
@@ -304,14 +257,9 @@ html[data-prakiva-skin="digital"] .curve-editor-add-preview {
 @media (max-width: 390px) {
   html[data-prakiva-skin="digital"] .instrument-pushbutton-bank { gap: 12px; }
   html[data-prakiva-skin="digital"] .instrument-pushbutton { width: 55px; height: 55px; }
-  html[data-prakiva-skin="digital"] .instrument-history-selector { flex-basis: 120px; width: 120px; }
-  html[data-prakiva-skin="digital"] .instrument-rotary-station {
-    transform: translate(-50%, -50%) scale(.62);
-  }
 }
 
-
-/* Stage 22 — compact electronic dial, explicit pilot lamp and complete rotary geometry. */
+/* compact electronic dial, explicit pilot lamp and complete rotary geometry. */
 html[data-prakiva-skin="digital"] .sensor-gauge-card .prakiva-instrument {
   width: min(100%, 380px);
   max-width: 380px;
@@ -456,7 +404,7 @@ html[data-prakiva-skin="digital"] .instrument-rotary-pointer {
   html[data-prakiva-skin="digital"] .instrument-rotary-knob-face { transition: none; }
 }
 
-/* Stage 23 — final Digital polish: one clean dial rim, aligned control centers. */
+/* final Digital polish: one clean dial rim, aligned control centers. */
 html[data-prakiva-skin="digital"] .sensor-gauge-card .prakiva-instrument-bezel {
   padding: 2px;
   border: 1px solid #35647b;
@@ -492,19 +440,6 @@ html[data-prakiva-skin="digital"] .capability-mapping .mapping-card ion-select::
 }
 
 /* Ionic renders select option alerts in an overlay outside IonModal. */
-html[data-prakiva-skin="digital"] ion-alert.prakiva-controls-choice-alert {
-  --background: #0b1b2a;
-  --color: #e7f4ff;
-}
-html[data-prakiva-skin="digital"] ion-alert.prakiva-controls-choice-alert .alert-radio-label {
-  color: #e7f4ff !important;
-}
-html[data-prakiva-skin="digital"] ion-alert.prakiva-controls-choice-alert .alert-radio-button[aria-checked="true"] .alert-radio-label {
-  color: #7ee7f3 !important;
-}
-html[data-prakiva-skin="digital"] ion-alert.prakiva-controls-choice-alert .alert-button {
-  color: #6ee5f2;
-}
 
 /* All Ionic select/confirmation alerts are global overlays, not descendants
    of the page that opened them. Use the skin scope rather than a per-dialog

@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import '../theme/skins/default/styles/components/CurveEditor.css';
+import '../theme/styles/components/CurveEditor.css';
 
 /** Data contract for curve mode. */
 export type CurveMode = 'analog' | 'binary';

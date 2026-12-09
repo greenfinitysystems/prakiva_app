@@ -1,7 +1,4 @@
-/**
- * PRAKIVA — variables
- * Styles for variables; keep selectors and cascade order intact when extending this skin.
- */
+/* variables styles. */
 /* Prakiva theme translated from the Flutter Material 3 AppTheme. */
 :root {
   --ion-color-primary: #39765b;

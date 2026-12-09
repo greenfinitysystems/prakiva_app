@@ -1,3 +1,18 @@
+## Product customization boundary (2026-12-09)
+
+Firmware developers start at `product/START_HERE.md`. `product/product.json`, custom
+`product/drivers/`, native `product/procedures/` and `product/registration.cpp` are
+product-owned. DHT11/DS18B20/simulators live there; never reintroduce concrete product
+sensor names into the platform initializer. `IComponent::configure()` receives
+borrowed `ComponentConfiguration` before begin(); copy needed settings, validate
+resources and keep hardware work bounded. Product sources compile via
+`scripts/build_product.py`; examples are excluded. Preserve the existing wire IDs
+and expanded product definition when reorganizing. Root release metadata/board
+settings and public trust anchor `config/ota_public.pem` stay outside product.
+The signer is `product/prakiva_sign_release.py` (explicit user-requested placement),
+with external private keys and verified P-256 signatures. No automatic key generation
+or rotation. Keep firmware and sibling app contract-check paths synchronized.
+
 ## Login performance correction (2026-12-09)
 
 Read firmware `docs/authentication.md` and `docs/performance-tuning.md`. Measured login
@@ -82,7 +97,7 @@ Read `../AGENTS.md` for the shared protocol and resource-binding verification st
 - `src/components/`: dashboard tiles/resource editor, reusable `control-editors/`, remote binding editors, calibration and `sensor-widgets/`.
 - `src/config/`: capability types, policy definitions, editor registry and curve/threshold/trigger validation; `src/models/`: app models.
 - `src/services/`: HTTP/discovery boundary, configuration adapter, local drafts, session/synchronization stores, backup/restore and OTA delivery. Inspect these before changing a wire payload.
-- `src/theme/skins/`: shared default styles plus `instrument` and `digital`; registration in `skin-registry.ts`, selection via `theme-preferences.ts` and `data-prakiva-skin` on the document root.
+- `src/theme/base.css` and `src/theme/styles/`: shared styles; `src/theme/skins/`: default palette plus `instrument` and `digital`; registration in `skin-registry.ts`, selection via `theme-preferences.ts` and `data-prakiva-skin` on the document root.
 - `src/assets/seed/`, `public/`, `resources/`: seed profiles, web assets, native artwork.
 - `android/`: native Gradle project; custom Java biometric vault/document saver plugins under `app/src/main/java/com/prakiva/app/`. Capacitor web output is `dist/`; app ID is `com.prakiva.app`.
 

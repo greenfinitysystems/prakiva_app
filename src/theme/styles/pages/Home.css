@@ -1,7 +1,4 @@
-/**
- * PRAKIVA — Home
- * Styles for home; keep selectors and cascade order intact when extending this skin.
- */
+/* Home styles. */
 .prakiva-home {
     --background: var(--ion-background-color);
 }
@@ -29,14 +26,6 @@
     padding: 10px 4px 14px;
     width: 100%;
     box-sizing: border-box;
-}
-
-.prakiva-hero-icon {
-    display: block;
-    color: var(--ion-color-primary);
-    font-size: 52px;
-    margin: 0 auto 20px;
-    flex-shrink: 0;
 }
 
 .prakiva-hero h1 {

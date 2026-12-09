@@ -1,0 +1,43 @@
+.sensor-linear-card {
+    --edgewise-body-top:#eef2ef; --edgewise-body-bottom:#dbe3dd; --edgewise-frame:#b8c5bc;
+    --edgewise-scale-top:#fff; --edgewise-scale-bottom:#f0f4ef;
+    --edgewise-guide-light:#c8d0c9; --edgewise-guide-dark:#89988c;
+    --edgewise-slit:#33453a; --edgewise-lip:#a3b0a6; --edgewise-label:var(--ion-text-color);
+    --edgewise-readout:var(--ion-color-primary); --edgewise-needle:var(--ion-color-primary);
+}
+.edgewise-case-highlight { fill:none; stroke:#fff; stroke-width:.6; opacity:.5; }
+.edgewise-brand { fill:var(--edgewise-label); font-size:9px; font-weight:750; letter-spacing:1.9px; }
+.edgewise-window-border { fill:var(--edgewise-frame); }
+.edgewise-recess-shadow { fill:none; stroke:#000; stroke-width:2; opacity:.13; }
+.edgewise-guide-slit { fill:var(--edgewise-slit); }
+.edgewise-guide-lip { fill:var(--edgewise-lip); }
+.edgewise-guide-edge { fill:none; stroke:var(--edgewise-guide-light); stroke-width:.65; }
+.edgewise-needle-shadow { fill:#000; opacity:.22; }
+.edgewise-needle-blade { fill:var(--edgewise-needle); }
+.edgewise-needle-highlight { fill:none; stroke:#fff; stroke-width:.35; opacity:.6; }
+.edgewise-glass { pointer-events:none; opacity:.35; }
+.edgewise-reading { fill:var(--edgewise-readout); font-size:11px; font-weight:650; }
+.edgewise-status-socket { fill:var(--edgewise-slit); stroke:var(--edgewise-guide-light); stroke-width:.6; }
+html.ion-palette-dark[data-prakiva-skin="default"] .sensor-linear-card {
+    --edgewise-body-top:#2d3b33; --edgewise-body-bottom:#17271e; --edgewise-frame:#64796a;
+    --edgewise-scale-top:#24392d; --edgewise-scale-bottom:#17291e;
+    --edgewise-guide-light:#6b7b6f; --edgewise-guide-dark:#303d33;
+    --edgewise-slit:#0e1b13; --edgewise-lip:#3a4a3e;
+}
+html[data-prakiva-skin="instrument"] .sensor-linear-card {
+    --edgewise-body-top:#50544b; --edgewise-body-bottom:#242a22; --edgewise-frame:#191e17;
+    --edgewise-scale-top:#faf5e6; --edgewise-scale-bottom:#ded8c0;
+    --edgewise-guide-light:#92917c; --edgewise-guide-dark:#454b3d;
+    --edgewise-slit:#1b2117; --edgewise-lip:#5b6151;
+    --edgewise-label:#eeeadd; --edgewise-readout:#eeeadd; --edgewise-needle:#bd3223;
+}
+html[data-prakiva-skin="instrument"] .edgewise-case-highlight { opacity:.35; }
+html[data-prakiva-skin="instrument"] .edgewise-glass { opacity:.65; }
+html[data-prakiva-skin="digital"] .sensor-linear-card {
+    --edgewise-body-top:#1b354b; --edgewise-body-bottom:#0b1b2b; --edgewise-frame:#47748a;
+    --edgewise-scale-top:#122c40; --edgewise-scale-bottom:#0a1b2a;
+    --edgewise-guide-light:#496a7f; --edgewise-guide-dark:#1d3447;
+    --edgewise-slit:#040f1b; --edgewise-lip:#243e52;
+    --edgewise-label:#d4eefa; --edgewise-readout:#4de3f5; --edgewise-needle:#48e2f6;
+}
+html[data-prakiva-skin="digital"] .edgewise-case-highlight { opacity:.12; }

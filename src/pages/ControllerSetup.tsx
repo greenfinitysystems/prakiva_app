@@ -12,7 +12,7 @@ import { checkmarkCircleOutline, hardwareChipOutline, shieldCheckmarkOutline, wi
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { getSetupStatus } from '../services/controller-api';
-import '../theme/skins/default/styles/pages/Home.css';
+import '../theme/styles/pages/Home.css';
 
 /** Data contract for setup location state. */
 interface SetupLocationState { controller?: SavedController }

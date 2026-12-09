@@ -10,7 +10,7 @@ import {
 } from '@ionic/react';
 import { applyAppTheme, loadAppTheme, saveAppTheme } from '../services/theme-preferences';
 import { SKINS, isSkinId, type SkinId } from '../theme/skin-registry';
-import '../theme/skins/default/styles/pages/Home.css';
+import '../theme/styles/pages/Home.css';
 
 /** Render settings using the supplied properties and local state. */
 const Settings: React.FC = () => {

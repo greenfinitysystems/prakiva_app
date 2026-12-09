@@ -6,7 +6,7 @@ import { controllerRequest } from '../../services/controller-api';
 import { parseFunctionRuntimeStatus, type FunctionRuntimeStatus } from '../../services/function-runtime-status';
 import { SettingsNotice, SettingsRows, SettingsSection } from '../settings/SettingsLayout';
 import { ComponentIcon, FunctionIcon } from './ComponentIcon';
-import '../../theme/skins/default/styles/pages/ResourcesPage.css';
+import '../../theme/styles/pages/ResourcesPage.css';
 
 interface Props {
     definitions: FunctionDefinitions; saved: FunctionDefinitions;

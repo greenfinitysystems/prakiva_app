@@ -14,7 +14,7 @@ import type { SavedController } from '../models/saved-controller';
 import { ControllerStore } from '../services/controller-store';
 import { getDeviceInfo, savedControllerFromDevice } from '../services/controller-api';
 import { discoverControllers, type DiscoveredController } from '../services/controller-discovery';
-import '../theme/skins/default/styles/pages/Home.css';
+import '../theme/styles/pages/Home.css';
 
 /** Data contract for route state. */
 interface RouteState { targetDeviceId?: string }

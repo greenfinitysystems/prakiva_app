@@ -111,9 +111,6 @@
 .settings-tabs { padding: 4px; margin: 0 0 19px; border: 1px solid var(--settings-border); border-radius: 13px; background: var(--settings-surface); }
 .settings-tabs ion-segment-button { --color: var(--settings-muted); --color-checked: var(--settings-accent); --background-checked: var(--settings-soft); --indicator-color: var(--settings-accent); --indicator-height: 2px; min-height: 46px; min-width: 0; font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .settings-tabs ion-label { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.settings-channel { margin-top: 16px; padding: 16px; border: 1px solid var(--settings-border); border-radius: 11px; background: var(--settings-soft); }
-.settings-channel h3 { margin: 0 0 13px; color: var(--settings-text); font-size: .82rem; font-weight: 650; }
-.settings-channel .settings-form ion-item { --background: var(--settings-surface); }
 .settings-save-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px; margin-bottom: 18px; border: 1px solid var(--settings-border); border-radius: 12px; background: var(--settings-soft); font-size: .77rem; line-height: 1.5; }
 .settings-save-banner strong { display: block; color: var(--settings-text); }
 .settings-save-banner span { color: var(--settings-muted); }

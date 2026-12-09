@@ -20,6 +20,7 @@ export interface StoredControlConfiguration {
     channelPolicies: Record<string, ControlPolicy>;
     /** Per-sensor-channel dashboard presentation; absent in older saved documents. */
     sensorWidgets: Record<string, SensorWidgetType>;
+    sensorPrecision?: Record<string, number>;
     curves: unknown[];
     inlineConfigurations: Record<string, Record<string, unknown>>;
     workspace: Record<string, unknown> | null;
@@ -140,7 +141,8 @@ const isValidDocument = (value: unknown): value is ControlConfigurationDocument 
     for (const [capabilityId, control] of Object.entries(value.controls)) {
         if (!isRecord(control) || control.capabilityId !== capabilityId) return false;
         if (!isRecord(control.channelPolicies) ||
-            !(control.sensorWidgets === undefined || (isRecord(control.sensorWidgets) && Object.values(control.sensorWidgets).every(value => ['none', 'text', 'gauge', 'linear'].includes(String(value))))) ||
+            !(control.sensorWidgets === undefined || (isRecord(control.sensorWidgets) && Object.values(control.sensorWidgets).every(value => ['none', 'text', 'gauge', 'linear', 'percentage'].includes(String(value))))) ||
+            !(control.sensorPrecision === undefined || (isRecord(control.sensorPrecision) && Object.values(control.sensorPrecision).every(value => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6))) ||
             !Array.isArray(control.curves) || !isRecord(control.inlineConfigurations) || !(control.profilesByControlId === undefined || isRecord(control.profilesByControlId)) ||
             !(control.workspace === null || isRecord(control.workspace))) return false;
     }
@@ -414,6 +416,12 @@ export class ControlConfigurationStore {
     }
 
     /** Set sensor widget using capabilityId, channelId, widget. */
+    static setSensorPrecision(capabilityId: string, channelId: string, precision: number): ControlConfigurationDocument {
+        if (!Number.isInteger(precision) || precision < 0 || precision > 6) throw new Error('Decimal places must be between 0 and 6.');
+        const current = this.getControl(capabilityId);
+        return this.updateControl(capabilityId, {sensorPrecision: {...current.sensorPrecision, [channelId]: precision}});
+    }
+
     static setSensorWidget(capabilityId: string, channelId: string, widget: SensorWidgetType): ControlConfigurationDocument {
         const current = this.getControl(capabilityId);
         const sensorWidgets = { ...(current.sensorWidgets ?? {}) };

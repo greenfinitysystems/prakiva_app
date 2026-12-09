@@ -9,7 +9,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import type { ControllerCapability, CapabilityChannel, SensorWidgetType } from '../config/controller-capabilities';
 import { ControlConfigurationStore } from '../services/control-configuration-store';
-import '../theme/skins/default/styles/pages/SensorDetailPage.css';
+import '../theme/styles/pages/SensorDetailPage.css';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import { controllerRequest } from '../services/controller-api';
 import { observeSensorSample, sensorSampleStale, type SensorFreshness } from '../services/sensor-freshness';
@@ -302,7 +302,7 @@ const SensorDetailPage: React.FC = () => {
                 unit={channel.unit ?? reading?.result?.unit ?? ''}
                 min={channel.min}
                 max={channel.max}
-                precision={1}
+                precision={ControlConfigurationStore.getControl(capability.id).sensorPrecision?.[channel.id] ?? 1}
                 status={status}
                 statusText={reading?.error && reading.result ? 'Refresh failed' : undefined}
                 updatedAt={timestamp}

@@ -1583,7 +1583,7 @@
           "configuration": {
             "curve": {
               "id": "output",
-              "label": "CO₂ Solenoid",
+              "label": "CO2 Solenoid",
               "color": "#22c55e",
               "points": [
                 {
@@ -1627,7 +1627,7 @@
           "configuration": {
             "curve": {
               "id": "output",
-              "label": "CO₂ Solenoid",
+              "label": "CO2 Solenoid",
               "color": "#22c55e",
               "points": [
                 {
@@ -1671,7 +1671,7 @@
           "configuration": {
             "curve": {
               "id": "output",
-              "label": "CO₂ Solenoid",
+              "label": "CO2 Solenoid",
               "color": "#22c55e",
               "points": [
                 {
@@ -1715,7 +1715,7 @@
           "configuration": {
             "curve": {
               "id": "output",
-              "label": "CO₂ Solenoid",
+              "label": "CO2 Solenoid",
               "color": "#22c55e",
               "points": [
                 {

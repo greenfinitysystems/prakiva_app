@@ -1,7 +1,4 @@
-/**
- * PRAKIVA — SensorDetailPage
- * Styles for sensor detail page; keep selectors and cascade order intact when extending this skin.
- */
+/* SensorDetailPage styles. */
 .virtual-sensor-configuration-notice {
     margin: 8px 4px 14px;
     padding: 10px 12px;

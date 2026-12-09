@@ -51,8 +51,8 @@ import ControllerMenu from '../components/controller-dashboard/ControllerMenu';
 import { collectControllerAlerts } from '../services/controller-alert-archive';
 import DashboardDialogs from '../components/controller-dashboard/DashboardDialogs';
 import { useDashboardNavigationGuard } from '../hooks/controller-dashboard/useDashboardNavigationGuard';
-import '../theme/skins/default/styles/pages/Home.css';
-import '../theme/skins/default/styles/pages/ControllerDashboard.css';
+import '../theme/styles/pages/Home.css';
+import '../theme/styles/pages/ControllerDashboard.css';
 
 /** Data contract for dashboard state. */
 interface DashboardState { controller?: SavedController }
@@ -578,7 +578,7 @@ const ControllerDashboard: React.FC = () => {
         <DashboardDialogs
             controllerName={controller.name}
             applyConfirmOpen={applyConfirmOpen}
-            applyPreviewMessage={applyPreview?.summary.join('<br>')}
+            applyPreviewMessage={applyPreview?.summary.join('\n\n')}
             onApplyConfirmDismiss={() => setApplyConfirmOpen(false)}
             onApplyConfirm={beginApply}
             syncConflictOpen={syncConflictOpen}

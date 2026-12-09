@@ -9,7 +9,7 @@ import ts from 'typescript';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const firmware = path.resolve(app, '../prakiva_firmware');
-const spec = JSON.parse(execFileSync(process.env.PRAKIVA_PYTHON || 'python', [path.join(firmware, 'scripts/product_spec.py'), path.join(firmware, 'product_specs/aquarium_controller.json')], { encoding: 'utf8' }));
+const spec = JSON.parse(execFileSync(process.env.PRAKIVA_PYTHON || 'python', [path.join(firmware, 'scripts/product_spec.py'), path.join(firmware, 'tools/tests/fixtures/aquarium-product.json')], { encoding: 'utf8' }));
 const deviceId = 'a'.repeat(32);
 const capabilities = {
     device_id: deviceId, controller: { product: 'Prakiva Aquarium Controller', firmware_version: '0.1.0', hardware_family: 'ESP32-S3', flash_mb: 16, psram_mb: 8 },

@@ -12,7 +12,7 @@ import { hardwareChipOutline } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { getSetupStatus } from '../services/controller-api';
-import '../theme/skins/default/styles/pages/ControllerAccess.css';
+import '../theme/styles/pages/ControllerAccess.css';
 
 /** Data contract for details state. */
 interface DetailsState {

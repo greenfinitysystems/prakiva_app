@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonItem, IonLabel, IonModal, IonSelect, IonSelectOption, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import { pulseOutline, gitNetworkOutline } from 'ionicons/icons';
 import { SettingsHero, SettingsSection, SettingsNotice } from './settings/SettingsLayout';
-import '../theme/skins/default/styles/pages/SensorDetailPage.css';
+import '../theme/styles/pages/SensorDetailPage.css';
 import type { ResourceDeclarations } from '../services/resource-draft-store';
 import { numericReturnFields, sensorBindingValid, type RemoteSensorBinding } from '../services/resource-bindings';
 import type { LocalSourceResource } from '../services/controller-api';

@@ -4,7 +4,7 @@
  */
 import { useRef } from 'react';
 import type { PointerEvent, KeyboardEvent } from 'react';
-import '../../theme/skins/default/styles/components/FixedValueKnob.css';
+import '../../theme/styles/components/FixedValueKnob.css';
 
 /** Data contract for props. */
 interface Props {

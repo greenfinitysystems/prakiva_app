@@ -16,7 +16,7 @@ import { ControllerSessionStore } from '../services/controller-session-store';
 import { synchronizeControllerAfterLogin } from '../services/controller-synchronization';
 import { ControlConfigurationStore, isControlConfigurationDocument } from '../services/control-configuration-store';
 import { ControllerBiometricVault } from '../services/controller-biometric-vault';
-import '../theme/skins/default/styles/pages/ControllerAccess.css';
+import '../theme/styles/pages/ControllerAccess.css';
 
 /** Data contract for login state. */
 interface LoginState { controller?: SavedController; returnTo?: string }
@@ -32,6 +32,7 @@ const ControllerLogin: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progressMessage, setProgressMessage] = useState('');
   const [message, setMessage] = useState('');
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricSaved, setBiometricSaved] = useState(false);
@@ -48,6 +49,7 @@ const ControllerLogin: React.FC = () => {
 
   const synchronizeAndContinue = useCallback(async (token: string,signal?:AbortSignal) => {
     if (!controller) throw new Error('Controller details are missing.');
+    setProgressMessage('Preparing your dashboard…');
     const snapshot = await synchronizeControllerAfterLogin(controller, token);
     if(signal?.aborted)return;
     const remoteAppConfiguration = snapshot.configuration.configuration?.app_configuration;
@@ -93,7 +95,7 @@ const ControllerLogin: React.FC = () => {
       } catch (error) {
         if (active) { console.error('[Prakiva] Controller refresh failed:', error); setMessage('You’re signed in, but your controller information could not be refreshed. Check the connection and try again.'); }
       } finally {
-        if (active) { setBusy(false); setCheckingSession(false); }
+        if (active) { setBusy(false); setCheckingSession(false); setProgressMessage(''); }
       }
     };
     void checkExisting();
@@ -141,6 +143,7 @@ const ControllerLogin: React.FC = () => {
     operation.current = true;
     setBusy(true);
     const abort=new AbortController();signInAbort.current=abort;
+    setProgressMessage(biometric ? 'Waiting for biometric confirmation…' : 'Signing in securely…');
     try {
       let credentials = { userId: userId.trim(), password };
       if (biometric) {
@@ -157,6 +160,7 @@ const ControllerLogin: React.FC = () => {
         }
       }
       if(abort.signal.aborted)return;
+      setProgressMessage('Signing in securely…');
       const result = await authenticateOwner(controller.address, controller.httpPort, credentials.userId, credentials.password,{signal:abort.signal}).catch(async (error: unknown) => {
         if(abort.signal.aborted)throw error;
         if (biometric && error instanceof ControllerApiError &&
@@ -189,7 +193,7 @@ const ControllerLogin: React.FC = () => {
       if(error instanceof ControllerApiError&&['AUTHENTICATION_BUSY','AUTHENTICATION_EXPIRED','AUTHENTICATION_NO_MEMORY','AUTHENTICATION_TIMEOUT'].includes(error.code??'')){setMessage(error.message);return;}
       if(error instanceof ControllerApiError && error.code==='UNSUPPORTED_PRODUCT_CONTRACT'){setMessage(error.message);return;}
       setMessage('We couldn’t sign you in. Check your details and controller connection, then try again.');
-    } finally { if(signInAbort.current===abort)signInAbort.current=null;operation.current = false; setBusy(false); }
+    } finally { if(signInAbort.current===abort)signInAbort.current=null;operation.current = false; setBusy(false); setProgressMessage(''); }
   }, [controller, busy, checkingSession, userId, password, biometricAvailable, enableBiometric, synchronizeAndContinue]);
 
   /** Retry synchronization. */
@@ -200,7 +204,7 @@ const ControllerLogin: React.FC = () => {
     setMessage('');
     try { await synchronizeAndContinue(pendingSessionToken); }
     catch (error) { console.error('[Prakiva] Controller refresh failed:', error); setMessage('Your controller information could not be refreshed. Check the connection and try again.'); }
-    finally { operation.current = false; setBusy(false); }
+    finally { operation.current = false; setBusy(false); setProgressMessage(''); }
   };
 
   useEffect(() => {
@@ -221,7 +225,11 @@ const ControllerLogin: React.FC = () => {
         <p className="controller-access-eyebrow">PRAKIVA</p>
         <h1>{controller.name}</h1>
         <p className="controller-access-subtitle">{biometricSaved && !passwordMode ? 'Unlock your controller securely.' : 'Sign in to manage your controller.'}</p>
-        {(checkingSession || !biometricChecked) ? <div className="controller-access-progress"><IonSpinner name="crescent"/><span>Preparing secure access...</span></div> : <>
+        {busy && progressMessage && <div className="controller-signin-progress" role="status" aria-live="polite" aria-atomic="true">
+          <div className="controller-signin-progress-heading"><IonSpinner name="crescent" aria-hidden="true"/><div><strong>{progressMessage}</strong><span>This may take a few seconds.</span></div></div>
+          <div className="controller-signin-progress-track" aria-hidden="true"><span/></div>
+        </div>}
+        {(checkingSession || !biometricChecked || (busy && !!progressMessage)) ? (!progressMessage && <div className="controller-access-progress"><IonSpinner name="crescent"/><span>Preparing secure access...</span></div>) : <>
         {(!biometricSaved || passwordMode) && <div className="controller-access-fields">
         <IonItem><IonLabel position="stacked">Owner user ID</IonLabel><IonInput value={userId} autocomplete="username" onIonInput={e => setUserId(e.detail.value ?? '')} /></IonItem>
         <IonItem><IonLabel position="stacked">Password</IonLabel><IonInput type={showPassword ? 'text' : 'password'} value={password} autocomplete="current-password" onIonInput={e => setPassword(e.detail.value ?? '')} onKeyDown={e => { if (e.key === 'Enter') void login(); }} /><IonButton slot="end" fill="clear" size="small" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}><IonIcon icon={showPassword ? eyeOffOutline : eyeOutline} /></IonButton></IonItem>

@@ -8,7 +8,7 @@ import { controllerRequest } from '../services/controller-api';
 import { collectControllerAlerts, readAlertArchive, writeAlertArchive, type AlertRecord } from '../services/controller-alert-archive';
 import SystemDiagnosticsPanel from '../components/SystemDiagnosticsPanel';
 import DiagnosticsSection, { DiagnosticRows } from '../components/diagnostics/DiagnosticsSection';
-import '../theme/skins/default/styles/pages/ControllerDiagnostics.css';
+import '../theme/styles/pages/ControllerDiagnostics.css';
 
 type BootEntry = { elapsed_ms: number; level: string; stage: string; message: string };
 type BootLog = { schema_version: number; start_ms: number; boot_timestamp?: number; reset_reason: string; reset_reason_code: number; outcome: string; completed: boolean; truncated: boolean; elapsed_ms?: number; entries: BootEntry[] };

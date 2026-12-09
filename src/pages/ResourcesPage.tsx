@@ -26,7 +26,7 @@ import ResourceEditor from '../components/controller-dashboard/ResourceEditor';
 import { ResourceDraftStore, type ResourceDeclarations } from '../services/resource-draft-store';
 import { getControllerResources } from '../services/controller-resource-api';
 import { isRecord, resourceDeclarations, sensorBindingValid, actuatorBindingValid } from '../services/resource-bindings';
-import '../theme/skins/default/styles/pages/ResourcesPage.css';
+import '../theme/styles/pages/ResourcesPage.css';
 
 type RuntimeStatus = FunctionRuntimeStatus;
 const empty = (): FunctionDefinition => ({ source: 'return { value = 0 }', returns: { value: 'float' }, dependencies: [], sensor_dependencies: [], resource_dependencies: [], actuator_dependencies: [] });

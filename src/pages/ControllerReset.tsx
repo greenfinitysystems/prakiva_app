@@ -14,7 +14,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { getSetupStatus, resetController } from '../services/controller-api';
 import { ControllerSessionStore } from '../services/controller-session-store';
-import '../theme/skins/default/styles/pages/Home.css';
+import '../theme/styles/pages/Home.css';
 
 /** Data contract for reset location state. */
 interface ResetLocationState { controller?: SavedController }

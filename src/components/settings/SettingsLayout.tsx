@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { IonIcon, IonSpinner } from '@ionic/react';
 import { alertCircleOutline, checkmarkCircleOutline, chevronDownOutline, informationCircleOutline, warningOutline } from 'ionicons/icons';
-import '../../theme/skins/default/styles/pages/ControllerSettings.css';
+import '../../theme/styles/pages/ControllerSettings.css';
 
 export function SettingsHero({ controller, title, description, icon }: { controller: string; title: string; description: string; icon: string }) {
     return <header className="settings-hero"><div><p className="settings-eyebrow">{controller}</p><h1>{title}</h1><p className="settings-description">{description}</p></div><span className="settings-hero-icon"><IonIcon icon={icon} aria-hidden="true"/></span></header>;

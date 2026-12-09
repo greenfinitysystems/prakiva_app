@@ -28,7 +28,7 @@ import { SensorSourceConfigurationStore } from '../services/sensor-source-config
 import type { SensorSourceConfiguration } from '../services/sensor-source-configuration-store';
 import { ResourceDraftStore, type ResourceDeclarations } from '../services/resource-draft-store';
 import { FunctionDraftStore, type FunctionDefinitions } from '../services/function-configuration';
-import '../theme/skins/default/styles/pages/ControlEditorPage.css';
+import '../theme/styles/pages/ControlEditorPage.css';
 /** Data contract for route state. */
 interface RouteState { functions?: FunctionDefinitions; sensorDeclarations?: SensorSourceDeclaration[]; resources?: ResourceDeclarations; sensorSources?: SensorSourceConfiguration; controller?: SavedController; capabilities?: ControllerCapability[]; capability?: ControllerCapability; policy?: ControlPolicy; channel?: CapabilityChannel }
 const palette = ['#d1d5db', '#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7', '#06b6d4', '#f97316'];

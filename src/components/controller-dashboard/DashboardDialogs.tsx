@@ -51,6 +51,7 @@ const DashboardDialogs: FC<DashboardDialogsProps> = ({
         <IonAlert
             isOpen={applyConfirmOpen}
             header="Apply Configuration"
+            cssClass="dashboard-apply-confirmation"
             message={applyPreviewMessage ?? `Send your saved aquarium settings to ${controllerName}?`}
             onDidDismiss={onApplyConfirmDismiss}
             buttons={[

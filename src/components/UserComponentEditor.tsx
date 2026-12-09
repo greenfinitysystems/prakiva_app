@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonInput, IonItem, IonModal, IonSelect, IonSelectOption, IonTitle, IonToolbar } from '@ionic/react';
 import { SettingsNotice } from './settings/SettingsLayout';
 import { parseUserComponents, type UserComponent } from '../services/user-component-configuration';
-import '../theme/skins/default/styles/pages/ResourcesPage.css';
+import '../theme/styles/pages/ResourcesPage.css';
 interface Props { kind: 'sensor' | 'actuator'; id: string; value?: UserComponent; reserved: string[]; procedures?: string[]; onClose: () => void; onAccept: (id: string, value: UserComponent) => void }
 export default function UserComponentEditor({ kind, id, value, reserved, procedures = [], onClose, onAccept }: Props) {
     const [name, setName] = useState(id);

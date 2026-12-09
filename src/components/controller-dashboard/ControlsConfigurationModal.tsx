@@ -7,7 +7,7 @@ import { type ControlPolicy, type ControllerCapability, type SensorWidgetType, c
 import type { RemoteActuatorDeclaration, SensorSourceDeclaration } from '../../services/controller-api';
 import type { RemoteSensorBinding, RemoteActuatorBinding } from '../../services/resource-bindings';
 import type { ResourceDeclarations } from '../../services/resource-draft-store';
-import '../../theme/skins/default/styles/pages/ControlsConfiguration.css';
+import '../../theme/styles/pages/ControlsConfiguration.css';
 
 type PolicyMap = Record<string, ControlPolicy>;
 interface Props {
@@ -22,6 +22,8 @@ interface Props {
     resources: ResourceDeclarations;
     remoteActuators: RemoteActuatorDeclaration[];
     labels: Record<string, string>; policies: PolicyMap; sensorWidgets: Record<string, SensorWidgetType>;
+    sensorPrecision: Record<string, number>;
+    onChangeSensorPrecision: (key: string, precision: number) => void;
     pendingChanges: boolean;
     onSaveLabel: (capabilityId: string, value: string) => void;
     onChangePolicy: (capability: ControllerCapability, channelId: string, policy: ControlPolicy | '') => void;
@@ -31,7 +33,7 @@ interface Props {
     onEditPolicy: (capability: ControllerCapability, channelId: string) => void;
 }
 const sourceLabel = (source?: RemoteSensorBinding) => !source?.resource_id ? 'Not bound' : source.resource_id.startsWith('local:') ? 'Local / Built-in' : `${source.resource_id.startsWith('function:') ? 'Function' : 'Endpoint'} · ${source.resource_id.replace(/^function:/, '')} · ${source.return_field}`;
-const gadgetLabels: Record<SensorWidgetType, string> = { none: 'Hidden', text: 'Text reading', linear: 'Linear gauge', gauge: 'Circular dial' };
+const gadgetLabels: Record<SensorWidgetType, string> = { none: 'Hidden', text: 'Digital display', linear: 'Linear gauge', gauge: 'Circular dial', percentage: 'Percentage display' };
 const ControlsConfigurationModal: React.FC<Props> = props => {
     const { capabilities, userComponentLimits, labels, policies, sensorWidgets, sensorDeclarations, sensorSources, remoteActuators, actuatorBindings, resources } = props;
     const [tab,setTab]=useState<'actuator'|'sensor'>('actuator');
@@ -58,6 +60,7 @@ const ControlsConfigurationModal: React.FC<Props> = props => {
                             <div className="control-setting-row"><div className="control-setting-icon"><IonIcon icon={optionsOutline}/></div><div className="control-setting-main"><IonItem lines="none"><IonSelect label="Control policy" labelPlacement="stacked" value={policies[key]??''} onIonChange={event=>props.onChangePolicy(capability,channel.id,(event.detail.value??'') as ControlPolicy|'')}><IonSelectOption value="">Not configured</IonSelectOption>{channel.supportedPolicies.filter(policy=>policy!=='periodic_pulse'&&(policy!=='threshold_rules'||policies[key]===policy)).map(policy=><IonSelectOption key={policy} value={policy}>{POLICY_LABELS[policy]}</IonSelectOption>)}</IonSelect></IonItem></div>{policies[key]&&<IonButton fill="outline" size="small" onClick={()=>props.onEditPolicy(capability,channel.id)}>{props.pendingChanges?'Save & edit':'Edit policy'}</IonButton>}</div>
                             <div className="control-setting-row"><div className="control-setting-icon"><IonIcon icon={fixed?lockClosedOutline:gitNetworkOutline}/></div><div className="control-setting-main"><span className="control-field-caption">Destination</span><strong>{fixed?(capability.user_defined&&channel.valueType==='trigger'?'Procedure':'Local / Built-in'):target?`Endpoint · ${target}`:'Not bound'}</strong><span className="control-setting-detail">{fixed?(capability.user_defined&&channel.valueType==='trigger'?'Choose its procedure by editing this actuator.':'Fixed connection'):target?`Argument · ${String(resources[target]?.command_field??'not configured')}`:'Choose an OUT endpoint that can accept this channel command.'}</span></div>{fixed?<span className="control-readonly">Read only</span>:remote&&<IonButton size="small" fill="outline" onClick={()=>props.onConfigureActuator(remote)}>Choose</IonButton>}</div>
                         </>:<><div className="control-setting-row"><div className="control-setting-icon"><IonIcon icon={pulseOutline}/></div><div className="control-setting-main"><IonItem lines="none"><IonSelect label="Display gadget" labelPlacement="stacked" value={sensorWidgets[key]??'none'} onIonChange={event=>props.onChangeSensorWidget(capability,channel.id,event.detail.value as SensorWidgetType)}>{Object.entries(gadgetLabels).map(([value,label])=><IonSelectOption key={value} value={value}>{label}</IonSelectOption>)}</IonSelect></IonItem></div></div>
+                            {sensorWidgets[key] && sensorWidgets[key]!=='none' && <IonItem lines="none"><IonSelect label="Decimal places" labelPlacement="stacked" value={props.sensorPrecision[key]??1} onIonChange={event=>props.onChangeSensorPrecision(key,Number(event.detail.value))}>{Array.from({length:7},(_,digits)=><IonSelectOption key={digits} value={digits}>{digits}</IonSelectOption>)}</IonSelect></IonItem>}
                             <div className="control-setting-row"><div className="control-setting-icon"><IonIcon icon={sensor?.source_editable===false?lockClosedOutline:gitNetworkOutline}/></div><div className="control-setting-main"><span className="control-field-caption">Source</span><strong>{sourceLabel(sensorSource)}</strong><span className="control-setting-detail">{sensor?.source_editable===false?'Fixed built-in measurement source':'Named data from a resource or function.'}</span></div>{sensor?.source_editable===false?<span className="control-readonly">Read only</span>:sensor&&<IonButton size="small" fill="outline" onClick={()=>props.onConfigureSensor(capability.id)}>Choose</IonButton>}</div>
                         </>}
                     </section>;

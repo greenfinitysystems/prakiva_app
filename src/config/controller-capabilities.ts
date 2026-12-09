@@ -10,7 +10,7 @@ export type CapabilityValueType = 'binary' | 'analog' | 'trigger';
 export type ControlPolicy = 'event_control' | 'manual_binary' | 'binary_curve' | 'analog_curve' | 'threshold_rules' | 'periodic_pulse' | 'trigger' | 'resource_value';
 
 /** User-selected presentation for a sensor channel in the dashboard. */
-export type SensorWidgetType = 'none' | 'text' | 'gauge' | 'linear';
+export type SensorWidgetType = 'none' | 'text' | 'gauge' | 'linear' | 'percentage';
 
 /** Data contract for capability channel. */
 export interface CapabilityChannel {

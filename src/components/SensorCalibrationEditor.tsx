@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonModal, IonNote, IonTitle, IonToolbar } from '@ionic/react';
 import { pulseOutline, optionsOutline, listOutline } from 'ionicons/icons';
 import { SettingsHero, SettingsSection, SettingsSummary, SettingsNotice } from './settings/SettingsLayout';
-import '../theme/skins/default/styles/pages/SensorDetailPage.css';
+import '../theme/styles/pages/SensorDetailPage.css';
 import type { CalibrationPoint, SensorCalibration } from '../services/sensor-calibration';
 import { clearSensorCalibration, getSensorCalibration, setSensorCalibration } from '../services/sensor-calibration';
 
