@@ -1,3 +1,45 @@
+## Android export staging (2026-12-10)
+
+Native Save As must stage file bytes privately, then replace PluginCall data with only
+filename/MIME/exportToken before opening the picker. Capacitor serializes call options
+twice in activity state; retaining base64 caused the confirmed 11.9 MB Binder crash.
+Stream the staged file off the UI thread, close before success, clean on cancel/end,
+and expire abandoned files. Preserve private storage, path checks and 16 MiB export /
+2 MiB backup-import limits. Test `DocumentExportStoreTest` and rebuild/sync Android;
+browser tests do not cover this lifecycle. See `docs/reports.md`.
+
+## App-only PDF reports (2026-12-10)
+
+Reports live at `/controller-reports` in the controller gear menu. Keep collection
+read-only and verify device identity. Definition uses controller-saved declarations,
+not phone drafts; label saved/active revisions and pending reboot. Diagnostics never
+acknowledges/deletes alerts. Selected fields enter the neutral report model; omit
+credentials, URL userinfo/query values, request headers/bodies and raw scripts.
+Diagnostics Summary and Detailed share one read-only capture; keep the paired-card/
+full-width summary layout and distinct summary filenames. Allow pagination rather
+than shrinking text. Keep responsive preview and vector PDF blocks aligned. PDF libraries/fonts load on
+demand and fonts remain bundled with their OFL license. Curves show declared points,
+not historical/interpolated runtime output. Preserve bounded alert printing/coverage
+notes. Run `npm.cmd run check:reports` and full validation; see `docs/reports.md`.
+Register Reports synchronously like the other Ionic pages; lazy-load only the
+collector/PDF engine. A replacement IonPage in a route Suspense fallback can leave
+the destination invisible. Use the optional actual-router browser check in
+`docs/reports.md` when changing this navigation. Graph colour swatches start folded,
+show the selected colour/name and close after selection; retain hex wire values.
+
+## Event and Lua polish (2026-12-10)
+
+Event contract v2 adds `schedule.conditions` (1-16 OR rows; fields within a row AND),
+required minute and optional hour/day-of-week/day-of-month. Date selectors are mutually
+exclusive; `clamp_to_month_end` is allowed only with day-of-month and follows Gregorian
+leap years. Keep no-startup/no-catch-up/no-backwards-replay minute semantics. Read legacy
+weekly schedules and convert app drafts without changing meaning. Boolean `kind:function`
+events select declared bool fields, root their dependency chain and fire every valid-true
+CC (no automatic edge/rearm). Preserve graph/deletion/backup validation parity.
+Canonical Lua names are `util` for helpers and `ctrl` for procedure actions. Old names
+remain read-only aliases for stored scripts; never rewrite source blindly. Keep discovery,
+editor references and host tests aligned. Advanced network timing remains collapsed.
+
 ## Product customization boundary (2026-12-09)
 
 Firmware developers start at `product/START_HERE.md`. `product/product.json`, custom

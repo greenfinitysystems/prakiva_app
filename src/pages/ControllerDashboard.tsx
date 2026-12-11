@@ -504,6 +504,7 @@ const ControllerDashboard: React.FC = () => {
                 setMenuOpen(false);
                 requestLeave(() => navigate('/controller-diagnostics', { state: { controller } }));
             }}
+            onReports={() => { setMenuOpen(false); requestLeave(() => navigate('/controller-reports', { state: { controller } })); }}
             onMaintenance={() => { setMenuOpen(false); requestLeave(() => navigate('/controller-maintenance', { state: { controller } })); }}
             onChangePassword={passwordChangeSupported && !checking ? () => { setMenuOpen(false); requestLeave(() => navigate('/controller-change-password', { state: { controller } })); } : undefined}
             onApply={openApplyAction}

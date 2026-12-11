@@ -56,6 +56,7 @@ function editor(id) {
         if (name.endsWith('controller-api')) return {};
         if (name.endsWith('controller-synchronization-store')) return { ControllerSynchronizationStore: { load: async () => null } };
         if (name.endsWith('event-configuration')) return { EventDraftStore: { get: () => null }, parseEvents: () => ({}), validateEventPolicies() {} };
+        if (name.endsWith('/GraphColorPicker')) return { default: 'GraphColorPicker', GRAPH_COLORS: [['#d1d5db','Silver'],['#3b82f6','Blue']] };
         if (name.endsWith('.css')) return {};
         return new Proxy({ default: name, POLICY_LABELS: {} }, { get: (target, key) => target[key] ?? key });
     };

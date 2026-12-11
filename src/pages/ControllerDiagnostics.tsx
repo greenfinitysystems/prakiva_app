@@ -1,3 +1,4 @@
+import { parseBootLog, type BootLog } from '../services/controller-boot-log';
 import { useCallback, useEffect, useState } from 'react';
 import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonLabel, IonPage, IonSegment, IonSegmentButton, IonSpinner, IonTitle, IonToolbar } from '@ionic/react';
 import { trashOutline, refreshOutline, arrowBack, informationCircleOutline, warningOutline, alertCircleOutline, notificationsOutline, pulseOutline, powerOutline, listOutline, checkmarkCircleOutline, timeOutline, chevronDownOutline } from 'ionicons/icons';
@@ -10,17 +11,6 @@ import SystemDiagnosticsPanel from '../components/SystemDiagnosticsPanel';
 import DiagnosticsSection, { DiagnosticRows } from '../components/diagnostics/DiagnosticsSection';
 import '../theme/styles/pages/ControllerDiagnostics.css';
 
-type BootEntry = { elapsed_ms: number; level: string; stage: string; message: string };
-type BootLog = { schema_version: number; start_ms: number; boot_timestamp?: number; reset_reason: string; reset_reason_code: number; outcome: string; completed: boolean; truncated: boolean; elapsed_ms?: number; entries: BootEntry[] };
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-function parseBootLog(value: unknown): BootLog {
-    if (!isObject(value) || !Array.isArray(value.entries) || typeof value.reset_reason !== 'string' || typeof value.outcome !== 'string' || typeof value.completed !== 'boolean' || typeof value.truncated !== 'boolean') throw new Error('Controller returned an invalid boot log.');
-    const entries: BootEntry[] = value.entries.map(entry => {
-        if (!isObject(entry) || typeof entry.elapsed_ms !== 'number' || typeof entry.level !== 'string' || typeof entry.stage !== 'string' || typeof entry.message !== 'string') throw new Error('Controller returned an invalid boot log entry.');
-        return { elapsed_ms: entry.elapsed_ms, level: entry.level, stage: entry.stage, message: entry.message };
-    });
-    return { schema_version: Number(value.schema_version ?? 1), start_ms: Number(value.start_ms ?? 0), boot_timestamp: typeof value.boot_timestamp === 'number' ? value.boot_timestamp : undefined, reset_reason: value.reset_reason, reset_reason_code: Number(value.reset_reason_code ?? 0), outcome: value.outcome, completed: value.completed, truncated: value.truncated, elapsed_ms: typeof value.elapsed_ms === 'number' ? value.elapsed_ms : undefined, entries };
-}
 const timestamp = (seconds?: number) => seconds && seconds > 0 ? new Date(seconds * 1000).toLocaleString() : 'Time unavailable';
 
 const ControllerDiagnostics: React.FC = () => {

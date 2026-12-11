@@ -7,7 +7,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),cache
 function load(file){if(cache.has(file))return cache.get(file).exports;const module={exports:{}};cache.set(file,module);const source=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});new Function('require','module','exports',source.outputText)(name=>load(path.resolve(path.dirname(file),`${name}.ts`)),module,module.exports);return module.exports;}
 const api=load(path.join(root,'src/services/event-configuration.ts'));
 const product={components:[{id:'probe',component_type:'sensor'}],capabilities:[{id:'temperature',kind:'sensor',channels:[{id:'value',binding:{component_id:'probe'}}]}]};
-const events={high:{kind:'threshold',source:{kind:'sensor',id:'probe',field:'value'},condition:'above',threshold:26,rearm:25.5,fire_initial:true},button:{kind:'in_received',endpoint_id:'button'},cadence:{kind:'cycles',every:3},daily:{kind:'schedule',minute_of_day:720,weekdays:[1,2,3,4,5,6,7]}};
+const events={high:{kind:'threshold',source:{kind:'sensor',id:'probe',field:'value'},condition:'above',threshold:26,rearm:25.5,fire_initial:true},button:{kind:'in_received',endpoint_id:'button'},cadence:{kind:'cycles',every:3},daily:{kind:'schedule',conditions:[{hour:12,minute:0}]}};
 const document={controls:{heater:{channelPolicies:{output:'event_control'},inlineConfigurations:{output:{flip_event:'high',flop_event:'',flip_value:1,flop_value:0,initial_value:0}}}}};
 assert.deepEqual(api.parseEvents(events),events);
 api.validateEvents(events,product,{}, {button:{direction:'in'}},document);
@@ -18,6 +18,17 @@ assert.throws(()=>api.validateEvents(events,product,{}, {button:{direction:'out'
 assert.throws(()=>api.validateEvents({...events,high:{...events.high,source:{kind:'sensor',id:'missing',field:'value'}}},product,{}, {button:{direction:'in'}},document));
 assert.throws(()=>api.validateEventPolicies({},document));
 const inherited=structuredClone(document);inherited.controls.heater.inlineConfigurations.output.flip_event='toString';assert.throws(()=>api.validateEventPolicies({},inherited));
+assert.deepEqual(api.parseEvents({old:{kind:'schedule',minute_of_day:720,weekdays:[1,3]}}).old.conditions,[{hour:12,minute:0,day_of_week:1},{hour:12,minute:0,day_of_week:3}]);
+assert.deepEqual(api.parseEvents({old:{kind:'schedule',minute_of_day:720,weekdays:[1,2,3,4,5,6,7]}}).old.conditions,[{hour:12,minute:0}]);
+const monthly={kind:'schedule',conditions:[{minute:15,day_of_month:31,clamp_to_month_end:true},{minute:30,hour:8,day_of_week:1}]};
+assert.deepEqual(api.parseEvents({monthly}).monthly,monthly);
+for(const row of [{minute:60},{minute:0,hour:24},{minute:0,day_of_month:0},{minute:0,day_of_month:31,day_of_week:1},{minute:0,clamp_to_month_end:true},{minute:0,day_of_month:31,clamp_to_month_end:1},{hour:12},{minute:0,extra:true}])assert.throws(()=>api.parseEvents({bad:{kind:'schedule',conditions:[row]}}));
+for(const conditions of [[],Array.from({length:17},()=>({minute:0}))])assert.throws(()=>api.parseEvents({bad:{kind:'schedule',conditions}}));
+const condition={kind:'function',source:{kind:'function',id:'ready',field:'ok'}};
+api.validateEvents({condition},product,{ready:{returns:{ok:'bool'}}},{},{controls:{}});
+assert.throws(()=>api.validateEvents({condition},product,{ready:{returns:{ok:'float'}}},{},{controls:{}}));
+assert.throws(()=>api.validateEvents({condition},product,{},{},{controls:{}}));
+assert.match(api.scheduleConditionSummary({minute:0,day_of_month:31,clamp_to_month_end:true}),/last day/);
 const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value),removeItem:key=>memory.delete(key)};
 api.EventDraftStore.set('controller-a',events);assert.deepEqual(api.EventDraftStore.get('controller-a'),events);assert.equal(api.EventDraftStore.get('controller-b'),null);api.EventDraftStore.clear('controller-a');assert.equal(api.EventDraftStore.get('controller-a'),null);
 console.log('Event declarations passed: typed sources, hysteresis, one IN endpoint per event, intervals, schedules, policy references, deletion users and controller-scoped drafts.');

@@ -61,3 +61,11 @@ html[data-prakiva-skin="digital"] .settings-page ion-button[color="danger"] { --
 @media (prefers-color-scheme: dark) { html[data-prakiva-skin="default"] .settings-page ion-button[color="danger"] { --ion-color-danger-contrast: #210d14; } }
 
 .function-source-input { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85rem; line-height: 1.6; }
+.event-schedule-editor { display: grid; gap: 14px; }
+.event-schedule-condition { min-width: 0; padding: 14px; border: 1px solid var(--settings-border); border-radius: 12px; background: var(--settings-soft); }
+.event-schedule-condition > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--settings-text); }
+.event-schedule-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.event-schedule-preview { margin: 12px 0 0; color: var(--settings-muted); font-size: .85rem; line-height: 1.6; }
+.event-schedule-condition ion-checkbox { --size: 20px; white-space: normal; font-size: .85rem; }
+.event-schedule-condition ion-checkbox::part(label) { white-space: normal; }
+@media (max-width: 480px) { .event-schedule-fields { grid-template-columns: minmax(0, 1fr); } }

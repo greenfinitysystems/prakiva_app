@@ -3,3 +3,59 @@
 .inline-channel-editor {
   padding-top: 8px;
 }
+
+.control-policy-page .settings-shell { max-width: none; }
+.control-policy-page ion-card.control-policy-card {
+  margin: 16px 0;
+  border: 1px solid var(--settings-border);
+  border-radius: 15px;
+  background: var(--settings-surface);
+  color: var(--settings-text);
+  box-shadow: none;
+}
+.control-policy-page .control-policy-card > ion-card-content { padding: 20px; }
+.control-policy-page .control-policy-card h2 {
+  margin: 0 0 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--settings-border);
+  color: var(--settings-text);
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.control-policy-page .control-policy-card h3 { color: var(--settings-text); font-size: .95rem; font-weight: 600; }
+.control-policy-page .control-policy-card p,
+.control-policy-page .control-policy-card ion-note { color: var(--settings-muted); font-size: .85rem; line-height: 1.6; }
+.control-policy-page .control-policy-card ion-note { display: block; margin: 10px 0; }
+.control-policy-page .control-policy-card ion-note[color="warning"] { color: var(--settings-warning); }
+.control-policy-page .control-policy-card ion-item {
+  --background: var(--settings-surface);
+  --color: var(--settings-text);
+  --border-color: var(--settings-border);
+  --padding-start: 0;
+  --inner-padding-end: 0;
+  margin: 7px 0;
+}
+.event-policy-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.event-policy-branch { padding: 15px; border: 1px solid var(--settings-border); border-radius: 12px; background: var(--settings-soft); }
+.event-policy-editor > ion-item, .event-policy-editor > .settings-notice { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+  .event-policy-editor { grid-template-columns: minmax(0, 1fr); }
+  .control-policy-page .control-policy-card > ion-card-content { padding: 16px; }
+}
+.graph-color-list { display: flex; flex-wrap: wrap; gap: 18px 26px; margin-top: 16px; }
+.graph-color-picker { min-width: 0; font-size: .85rem; color: var(--settings-text); }
+.graph-color-picker > summary { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--settings-border); border-radius: 9px; background: var(--settings-soft); list-style: none; cursor: pointer; }
+.graph-color-picker > summary::-webkit-details-marker { display: none; }
+.graph-color-picker > summary::marker { content: ''; }
+.graph-color-current { width: 15px; height: 15px; flex: 0 0 15px; border-radius: 50%; background: var(--swatch-color); box-shadow: inset 0 0 0 1px #0003; }
+.graph-color-name { color: var(--settings-muted); font-size: .75rem; }
+.graph-color-chevron { margin-left: auto; transition: transform .15s ease; }
+.graph-color-picker[open] .graph-color-chevron { transform: rotate(180deg); }
+.graph-color-picker > summary:focus-visible { outline: 2px solid var(--settings-accent); outline-offset: 2px; }
+.graph-color-picker > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 4px 4px; max-width: 310px; }
+.graph-color-picker button { width: 30px; height: 30px; border: 2px solid transparent; border-radius: 50%; background: var(--swatch-color); box-shadow: inset 0 0 0 1px #0003; cursor: pointer; display: grid; place-items: center; }
+.graph-color-picker button[aria-pressed="true"] { outline: 2px solid var(--settings-accent); outline-offset: 2px; }
+.graph-color-picker button span { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: white; background: #172432b3; font-size: 12px; font-weight: 700; }
+.graph-color-picker button[aria-pressed="false"] span { background: transparent; }
+.graph-color-picker button:focus-visible { outline: 3px solid var(--settings-text); outline-offset: 3px; }

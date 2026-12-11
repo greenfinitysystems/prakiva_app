@@ -59,7 +59,7 @@ export function buildDashboardDiagram(discovery: ControllerCapabilitiesDocument,
         const id = JSON.stringify([source, target, label]);
         edges.set(id, { id, source, target, label });
     };
-    for(const [id,d] of Object.entries(events)){if(d.kind==='threshold')edge(referenceNode(d.source.kind==='endpoint'?'endpoint':d.source.kind,d.source.id),`event:${id}`,d.source.field);else if(d.kind==='in_received')edge(referenceNode('endpoint',d.endpoint_id),`event:${id}`,'accepted call');}
+    for(const [id,d] of Object.entries(events)){if(d.kind==='threshold'||d.kind==='function')edge(referenceNode(d.source.kind==='endpoint'?'endpoint':d.source.kind,d.source.id),`event:${id}`,d.source.field);else if(d.kind==='in_received')edge(referenceNode('endpoint',d.endpoint_id),`event:${id}`,'accepted call');}
     for (const declaration of productSensors(discovery) ?? []) {
         const target = sensorNodes.get(declaration.component_id);
         const binding = sources[declaration.component_id] ?? declaration.default_source;

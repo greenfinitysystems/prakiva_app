@@ -5,7 +5,7 @@ const ms=(us:number)=>`${(us/1000).toFixed(3)} ms`;
 const handlers:Record<string,string>={none:'No final handler entered',protocol:'Controller JSON API',incoming_endpoint:'IN endpoint',health:'Health check',ota_upload:'OTA chunk upload',not_found:'Unknown HTTP route'};
 export default function NetworkTimingPanel({timing}:{timing:NetworkDiagnostics}) {
     if(!timing.http_server_us&&!timing.maintenance_us&&!timing.discovery_us&&!timing.password_hash_calls)return null;
-    return <DiagnosticsSection title="Wi-Fi & HTTP breakdown" description={timing.operation!=='none'?`API operation: ${timing.operation}`:handlers[timing.handler]??timing.handler} icon={gitNetworkOutline}>
+    return <DiagnosticsSection title="Advanced network timing" description={timing.operation!=='none'?`API operation: ${timing.operation}`:handlers[timing.handler]??timing.handler} icon={gitNetworkOutline}>
         <DiagnosticRows rows={[
             ['HTTP route type',handlers[timing.handler]??timing.handler],['Final handler entered',timing.handler_entered?'Yes':'No'],['API operation',timing.operation==='none'?'None':timing.operation],
             ['Wi-Fi maintenance & OTA polling',ms(timing.maintenance_us)],['HTTP server total',ms(timing.http_server_us)],

@@ -5,7 +5,7 @@ import { SettingsNotice, SettingsRows, SettingsSection } from './settings/Settin
 import { parseProcedures, type ProcedureDefinition, type ProcedureDefinitions } from '../services/procedure-configuration';
 import type { ControllerCapability } from '../config/controller-capabilities';
 interface Props { builtins?: ProcedureDefinitions; definitions: ProcedureDefinitions; onChange: (value: ProcedureDefinitions) => void; capabilities: ControllerCapability[]; functions: string[]; sensors: string[]; endpoints: string[]; outEndpoints?: string[]; actuators: string[]; usedBy?: (id: string)=>string }
-const fresh = (): ProcedureDefinition => ({source: '-- Set declared channels, wait without blocking, then finish.\nprocedure.wait(1000)', channels: [], max_run_ms: 60000, dependencies: [], sensor_dependencies: [], resource_dependencies: [], actuator_dependencies: [], endpoint_actions: []});
+const fresh = (): ProcedureDefinition => ({source: '-- Set declared channels, wait without blocking, then finish.\nctrl.wait(1000)', channels: [], max_run_ms: 60000, dependencies: [], sensor_dependencies: [], resource_dependencies: [], actuator_dependencies: [], endpoint_actions: []});
 const ProcedureResources: React.FC<Props> = ({builtins={},definitions,onChange,capabilities,functions,sensors,endpoints,outEndpoints=[],actuators,usedBy}) => {
     const [editor,setEditor]=useState<{original: string|null; id: string; value: ProcedureDefinition}|null>(null), [error,setError]=useState('');
     const targets=capabilities.filter(c=>c.kind==='actuator').flatMap(c=>c.channels.filter(ch=>ch.command==='state'||ch.valueType!=='trigger').map(ch=>({id:`${c.id}.${ch.id}`,label:`${c.name} · ${ch.label}`})));
@@ -23,9 +23,9 @@ const ProcedureResources: React.FC<Props> = ({builtins={},definitions,onChange,c
       {!Object.keys(definitions).length&&!Object.keys(builtins).length&&<SettingsNotice>Create a pulse, a lighting sequence or another bounded operation. Nothing runs automatically when a procedure is saved.</SettingsNotice>}
       <SettingsSection title="Procedure reference" description="Cooperative execution with exclusive channel ownership" icon={playCircleOutline} collapsible>
         <p>Procedures share one lifecycle. User scripts run in Lua; built-in procedures run registered cooperative C++ callbacks. Both use the same channel ownership, timeout and safe cleanup.</p>
-        <p><code>procedure.set("lighting", "white", 1.0)</code> commands a declared state channel. Values use the normalized 0–1 domain.</p>
-        <p><code>procedure.wait(1000)</code> pauses for one second while normal control continues. Declare every channel you will write; they are acquired together. A conflicting invocation returns busy without being queued.</p>
-        <p><code>procedure.fail("reason")</code> stops with an error and requests safe cleanup. <code>procedure.invoke("endpoint", {"{ command = 1 }"})</code> returns an acceptance flag and reason. Declare OUT actions explicitly; accepted requests are not retried or retracted on cancellation.</p>
+        <p><code>ctrl.set("lighting", "white", 1.0)</code> commands a declared state channel. Values use the normalized 0–1 domain.</p>
+        <p><code>ctrl.wait(1000)</code> pauses for one second while normal control continues. Declare every channel you will write; they are acquired together. A conflicting invocation returns busy without being queued.</p>
+        <p><code>ctrl.fail("reason")</code> stops with an error and requests safe cleanup. <code>ctrl.invoke("endpoint", {"{ command = 1 }"})</code> returns an acceptance flag and reason. Declare OUT actions explicitly; accepted requests are not retried or retracted on cancellation.</p>
         <p>Snapshot globals match functions: <code>sensors</code>, <code>resources</code>, <code>functions</code>, <code>actuators</code>, <code>status</code> and <code>time</code>. Declare read dependencies first. Reads never initiate acquisition.</p>
         <p>For an ON pulse: set 1, wait, and set a completion value of 0. For an OFF pulse: set 0, wait, and complete at 1. Safe values apply on timeout, errors and cancellation. Policies resume after ownership is released.</p>
       </SettingsSection>

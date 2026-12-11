@@ -12,6 +12,7 @@ import {
 } from '@ionic/react';
 import {
     archiveOutline,
+    documentTextOutline,
     gitNetworkOutline,
     lockClosedOutline,
     cloudUploadOutline,
@@ -37,6 +38,7 @@ interface ControllerMenuProps {
     onTime: () => void;
     onNetworkMonitor: () => void;
     onDiagnostics: () => void;
+    onReports: () => void;
     onApply: () => void;
     onMaintenance: () => void;
     onChangePassword?: () => void;
@@ -60,6 +62,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
     onTime,
     onNetworkMonitor,
     onDiagnostics,
+    onReports,
     onApply,
     onMaintenance,
     onChangePassword,
@@ -89,6 +92,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
             </IonItem>
             <IonItem button onClick={onNetworkMonitor}><IonIcon slot="start" icon={pulseOutline}/><IonLabel>Network Monitor</IonLabel></IonItem>
             <IonItem button onClick={onDiagnostics}><IonIcon slot="start" icon={alertCircleOutline}/><IonLabel>Diagnostics &amp; Alerts</IonLabel></IonItem>
+            <IonItem button onClick={onReports}><IonIcon slot="start" icon={documentTextOutline}/><IonLabel>Reports</IonLabel></IonItem>
             <IonItem button onClick={onMaintenance}>
                 <IonIcon slot="start" icon={archiveOutline} />
                 <IonLabel>Maintenance</IonLabel>

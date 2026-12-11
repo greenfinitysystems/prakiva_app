@@ -1,3 +1,4 @@
+import GraphColorPicker, { GRAPH_COLORS } from '../components/GraphColorPicker';
 import { EventDraftStore, parseEvents, validateEventPolicies, type EventDefinitions } from '../services/event-configuration';
 import { ControllerSynchronizationStore } from '../services/controller-synchronization-store';
 import { validateResourceValuePolicies } from '../services/channel-contract';
@@ -7,7 +8,8 @@ import { validateResourceValuePolicies } from '../services/channel-contract';
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { arrowBack } from 'ionicons/icons';
+import { SettingsHero, SettingsSection, SettingsSummary, SettingsNotice } from '../components/settings/SettingsLayout';
+import { arrowBack, optionsOutline, layersOutline } from 'ionicons/icons';
 import { IonAlert, IonButton, IonButtons, IonCard, IonCardContent, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonNote, IonPage, IonSelect, IonSelectOption, IonText, IonTitle, IonToolbar, useIonViewWillEnter, useIonViewWillLeave } from '@ionic/react';
 import CurveEditor, { type CurveAxis, type CurveDefinition } from '../components/CurveEditor';
 import { POLICY_LABELS } from '../config/control-policies';
@@ -31,7 +33,7 @@ import { FunctionDraftStore, type FunctionDefinitions } from '../services/functi
 import '../theme/styles/pages/ControlEditorPage.css';
 /** Data contract for route state. */
 interface RouteState { functions?: FunctionDefinitions; sensorDeclarations?: SensorSourceDeclaration[]; resources?: ResourceDeclarations; sensorSources?: SensorSourceConfiguration; controller?: SavedController; capabilities?: ControllerCapability[]; capability?: ControllerCapability; policy?: ControlPolicy; channel?: CapabilityChannel }
-const palette = ['#d1d5db', '#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7', '#06b6d4', '#f97316'];
+const palette = GRAPH_COLORS.map(([color])=>color);
 const BINARY_AXIS: CurveAxis = { label: 'Output state', min: 0, max: 1, ticks: [0, 1], formatTick: value => value >= 0.5 ? 'ON' : 'OFF' };
 const X_AXIS: CurveAxis = { label: 'Time of day', min: 0, max: 24, unit: 'hours', ticks: [0, 3, 6, 9, 12, 15, 18, 21, 24], formatTick: v => `${String(v === 24 ? 0 : v).padStart(2, '0')}:00` };
 /** Render control editor page using the supplied properties and local state. */
@@ -431,10 +433,11 @@ const ControlEditorPage: React.FC = () => {
     };
     // Structural policy and transport selection now live exclusively in Controls.
     // This page retains the operational policy editors and profiles.
-    return <IonPage><IonHeader><IonToolbar><IonButtons slot="start"><IonButton fill="clear" onClick={requestBack} aria-label="Back to dashboard"><IonIcon slot="icon-only" icon={arrowBack} /></IonButton></IonButtons><IonTitle>{displayName}</IonTitle></IonToolbar></IonHeader><IonContent className="ion-padding">
-            <IonCard><IonCardContent>
-                <h2>Profiles</h2>
-                <p>Save and reuse the complete configuration of every channel in this control.</p>
+    return <IonPage className="settings-page control-policy-page"><IonHeader><IonToolbar><IonButtons slot="start"><IonButton fill="clear" onClick={requestBack} aria-label="Back to dashboard"><IonIcon slot="icon-only" icon={arrowBack} /></IonButton></IonButtons><IonTitle>{displayName}</IonTitle></IonToolbar></IonHeader><IonContent><main className="settings-shell">
+            <SettingsHero controller={controller?.name ?? 'PRAKIVA'} title={displayName} description="Define how each channel responds to time, events and current readings." icon={optionsOutline}/>
+            <SettingsSummary compact items={[{label:'Scope',value:channelId?'Selected channel':'All channels'},{label:'Channels',value:capability.channels.length},{label:'Configuration',value:'Save locally, then Apply'}]}/>
+            <SettingsNotice>Policy commands are normalized to 0-1. Binary channels treat zero as OFF and positive values as ON. Destinations are configured in Controls.</SettingsNotice>
+            <SettingsSection title="Profiles" description="Save and reuse this control configuration." icon={layersOutline} collapsible>
                 <IonItem><IonLabel position="stacked">Profile</IonLabel>
                     <IonSelect interface="popover" value={selectedProfile} placeholder={customProfiles.length ? 'Select a profile' : 'No saved profiles'} onIonChange={e => loadProfile(String(e.detail.value ?? ''))}>
                         {customProfiles.map(p => <IonSelectOption key={p.profileId} value={p.profileId}>{p.name}</IonSelectOption>)}
@@ -446,15 +449,15 @@ const ControlEditorPage: React.FC = () => {
                     <IonButton color="danger" fill="outline" disabled={!customProfiles.some(profile => profile.profileId === selectedProfile)} onClick={deleteProfile}>Delete Selected Profile</IonButton>
                 </div>
                 <IonNote>{profileNotice}</IonNote>
-            </IonCardContent></IonCard>
+            </SettingsSection>
         {analogChannels.length > 0 && <>
-            {analogGroups.map((group, index) => <IonCard key={`${group[0].unit ?? ''}-${group[0].min}-${group[0].max}`}><IonCardContent>
+            {analogGroups.map((group, index) => <IonCard className="control-policy-card" key={`${group[0].unit ?? ''}-${group[0].min}-${group[0].max}`}><IonCardContent>
                 <h2>{analogGroups.length > 1 ? `${group[0].unit || 'Analogue'} channel group ${index + 1}` : `${displayName} · channel overview`}</h2>
                 <p>Read-only overview of all analogue channels, including fixed-value channels.</p>
                 <CurveEditor xAxis={X_AXIS} yAxis={axisFor(group)} mode="analog" curves={curves.filter(c => group.some(a => a.id === c.id))} onChange={() => undefined} readOnly selectedCurveId={selectedAnalogChannel} currentTime={aquariumTime} />
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>{group.map((c, i) => <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 8, background: colors[channelPolicyKey(capability.id, c.id)] ?? curves.find(x => x.id === c.id)?.color ?? palette[i % palette.length] }} /><span>{c.label}</span><IonSelect interface="popover" value={colors[channelPolicyKey(capability.id, c.id)] ?? curves.find(x => x.id === c.id)?.color ?? palette[i % palette.length]} onIonChange={e => saveColor(c.id, String(e.detail.value))}>{palette.map(color => <IonSelectOption key={color} value={color}>{color}</IonSelectOption>)}</IonSelect></div>)}</div>
+                <div className="graph-color-list">{group.map((c,i)=><GraphColorPicker key={c.id} label={c.label} value={colors[channelPolicyKey(capability.id,c.id)]??curves.find(curve=>curve.id===c.id)?.color??palette[i%palette.length]} onChange={color=>saveColor(c.id,color)}/>)}</div>
             </IonCardContent></IonCard>)}
-            <IonCard><IonCardContent>
+            <IonCard className="control-policy-card"><IonCardContent>
                 <h2>{analogChannels.length > 1 ? 'Individual channel editor' : analogChannels[0].label}</h2>
                 {analogChannels.length > 1 && <IonItem><IonLabel>Channel</IonLabel><IonSelect interface="popover" slot="end" value={activeAnalogChannel?.id ?? ''} onIonChange={e => setSelectedAnalogChannel(String(e.detail.value))}>{analogChannels.map(c => <IonSelectOption key={c.id} value={c.id}>{c.label}</IonSelectOption>)}</IonSelect></IonItem>}
                 {activeAnalogChannel && <IonItem><IonLabel>Presentation</IonLabel>
@@ -473,27 +476,15 @@ const ControlEditorPage: React.FC = () => {
             </IonCardContent></IonCard>
         </>}
         {binaryCurveChannels.length > 0 && <>
-            {binaryCurveChannels.length > 1 && <IonCard><IonCardContent>
+            {binaryCurveChannels.length > 1 && <IonCard className="control-policy-card"><IonCardContent>
                 <h2>{displayName} · binary channel overview</h2>
                 <p>Read-only overview of all binary schedules in this capability.</p>
                 <CurveEditor xAxis={X_AXIS} yAxis={BINARY_AXIS} mode="binary" curves={binaryCurves} onChange={() => undefined} readOnly selectedCurveId={activeBinaryChannel?.id} currentTime={aquariumTime} />
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
-                    {binaryCurves.map(curve => <div key={curve.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 12, height: 12, borderRadius: 8, background: curve.color }} />
-                        <span>{curve.label}</span>
-                        <IonSelect interface="popover" value={curve.color} onIonChange={e => {
-                            const color = String(e.detail.value);
-                            saveColor(curve.id, color);
-                            setInlineConfigs(current => {
-                                const next = { ...current, [curve.id]: { ...(current[curve.id] ?? {}), curve: { ...curve, color } } };
-                                ControlConfigurationStore.saveInlineConfigurations(capability.id, next);
-                                return next;
-                            });
-                        }}>{palette.map(color => <IonSelectOption key={color} value={color}>{color}</IonSelectOption>)}</IonSelect>
-                    </div>)}
-                </div>
+                <div className="graph-color-list">{binaryCurves.map(curve=><GraphColorPicker key={curve.id} label={curve.label} value={curve.color} onChange={color=>{
+                    saveColor(curve.id,color);setInlineConfigs(current=>{const next={...current,[curve.id]:{...(current[curve.id]??{}),curve:{...curve,color}}};ControlConfigurationStore.saveInlineConfigurations(capability.id,next);return next;});
+                }}/>)}</div>
             </IonCardContent></IonCard>}
-            <IonCard><IonCardContent>
+            <IonCard className="control-policy-card"><IonCardContent>
                 <h2>{binaryCurveChannels.length > 1 ? 'Individual binary channel editor' : binaryCurveChannels[0].label}</h2>
                 {binaryCurveChannels.length > 1 && <IonItem><IonLabel position="stacked">Channel</IonLabel>
                     <IonSelect interface="popover" value={activeBinaryChannel?.id ?? ''} onIonChange={e => setSelectedBinaryChannel(String(e.detail.value))}>
@@ -506,18 +497,18 @@ const ControlEditorPage: React.FC = () => {
         {inlinePolicyChannels.map(c => {
             const key = channelPolicyKey(capability.id, c.id);
             const policy = policies[key];
-            return <IonCard key={c.id}><IonCardContent>
+            return <IonCard className="control-policy-card" key={c.id}><IonCardContent>
                 <h2>{c.label}</h2>
                 <IonNote>{policy ? POLICY_LABELS[policy] : 'No control surface assigned in Control Settings'}</IonNote>
                 {policy && policy !== 'periodic_pulse' && <InlineChannelEditor events={events} functions={(controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {}} resources={(controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {}} capabilities={policy === 'threshold_rules' ? thresholdSensors : availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy={policy} unit={c.unit} min={c.min} max={c.max} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />}
             </IonCardContent></IonCard>;
         })}
-        {triggerChannels.map(c => <IonCard key={c.id}><IonCardContent>
+        {triggerChannels.map(c => <IonCard className="control-policy-card" key={c.id}><IonCardContent>
             <h2>{c.label}</h2>
             <IonNote>{POLICY_LABELS.trigger}</IonNote>
             <InlineChannelEditor events={events} functions={(controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {}} resources={(controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {}} capabilities={availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy="trigger" onInvoke={controller ? () => invokeManualOperation(capability.id, c.id) : undefined} onReadExecutionState={controller ? () => readExecutionState(capability.id, c.id) : undefined} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />
         </IonCardContent></IonCard>)}
-    </IonContent>
+    </main></IonContent>
         <IonAlert isOpen={leaveAlertOpen} header="Unsaved changes" message={leaveError || "You have changes that have not been saved. What would you like to do?"} onDidDismiss={() => { setLeaveAlertOpen(false); setLeaveError(''); setPendingLeave(null); }} buttons={[
             { text: 'Save and leave', handler: leaveAfterSave },
             { text: 'Discard and leave', role: 'destructive', handler: leaveAfterDiscard },

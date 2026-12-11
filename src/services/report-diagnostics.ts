@@ -1,0 +1,27 @@
+import type { SavedController } from '../models/saved-controller';
+import type { ControllerReport, ReportSection } from './report-model';
+import { bytes, dateTime, diagnosticRows, text } from './report-model';
+import type { SystemDiagnostics } from './controller-system-diagnostics';
+import type { BootLog } from './controller-boot-log';
+import type { AlertRecord } from './controller-alert-archive';
+
+export function buildDiagnosticsReport(controller: SavedController, generatedAt: string, captureStartedAt: string, diagnostics: SystemDiagnostics, boot: BootLog|null, alerts: AlertRecord[], extras: ReportSection[], coverage: string[]): ControllerReport {
+    const sections: ReportSection[] = [
+        {title:'Controller health',description:'A point-in-time observation, not a continuous safety assessment.',rows:[['Reset reason',diagnostics.reset_reason],['Reset code',String(diagnostics.reset_reason_code)],['Uptime',`${(diagnostics.uptime_ms/1000).toFixed(1)} seconds`],['Main-loop stack reserve',diagnostics.loop_stack_min_free_bytes===null?'Not available':bytes(diagnostics.loop_stack_min_free_bytes)]]},
+        ...([['Internal RAM',diagnostics.internal_heap],['External PSRAM',diagnostics.psram]] as const).map(([title,memory])=>({title,meter:{label:'Allocated memory',used:memory.allocated_bytes,total:memory.total_bytes},rows:diagnosticRows(memory)})),
+        {title:'Storage & firmware partitions',description:'NVS capacity uses entries, not invented free-byte estimates. Firmware slot remainder is capacity minus metadata image length, not writable file storage.',rows:diagnostics.storage?diagnosticRows(diagnostics.storage):[['Storage','Not exposed by this controller']]},
+        {title:'Control processing',bars:[['Last',diagnostics.control_processing.last_us],['Average',diagnostics.control_processing.average_us],['Maximum',diagnostics.control_processing.max_us]].map(([label,value])=>({label:String(label),value:Number(value)/1000,unit:'ms'})),rows:diagnosticRows(diagnostics.control_processing)},
+        {title:'Main-loop timing',description:'Elapsed time includes waits, request handling and task yields. Nested network timings overlap; do not add them together. These figures are not CPU utilization.',bars:[['Last',diagnostics.main_loop.last_us],['Average',diagnostics.main_loop.average_us],['Maximum',diagnostics.main_loop.max_us]].map(([label,value])=>({label:String(label),value:Number(value)/1000,unit:'ms'})),rows:diagnosticRows(diagnostics.main_loop)},
+        {title:'Resource workers',rows:diagnostics.resources.flatMap(worker=>diagnosticRows(worker,`${worker.id} / `))},
+        {title:'Authentication worker',rows:diagnostics.authentication_worker?diagnosticRows(diagnostics.authentication_worker):[['Status','Not exposed by this controller']]},
+        ...extras,
+        {title:'Last startup',description:'The most recent retained boot record; replaced on the next boot.',rows:boot?[['Boot timestamp',dateTime(boot.boot_timestamp)],['Outcome',boot.outcome],['Reset reason',boot.reset_reason],['Completed',text(boot.completed)],['Duration',boot.elapsed_ms===undefined?'Not available':`${boot.elapsed_ms} ms`],['Truncated',text(boot.truncated)]]:[['Boot log','Not available']]},
+        {title:'Boot timeline',columns:['Elapsed','Level / stage','Message'],rows:boot?.entries.map(entry=>[`${(entry.elapsed_ms/1000).toFixed(3)} s`,`${entry.level.toUpperCase()} / ${entry.stage}`,entry.message])??[],notes:boot?.truncated?['The controller marked this boot log as truncated.']:undefined},
+        {title:'Stored alerts',description:'Phone archive merged with currently pending controller alerts. Export does not acknowledge or delete alerts. Absence of records does not establish absence of faults.',columns:['Recorded (UTC)','Source / code','Message'],rows:alerts.slice(0,500).map(alert=>[dateTime(alert.timestamp),`${alert.source} / ${alert.code}`,alert.message])},
+    ];
+    if(diagnostics.storage?.filesystem.available){const fs=diagnostics.storage.filesystem;if(fs.used_bytes!==null&&fs.total_bytes!==null)sections[3].meter={label:'Filesystem usage',used:fs.used_bytes,total:fs.total_bytes};}
+    const startup=sections.find(section=>section.title==='Last startup');
+    if(startup&&boot)startup.bars=boot.entries.slice(0,12).map(entry=>({label:entry.stage,value:entry.elapsed_ms/1000,unit:'s since boot'}));
+    if(startup&&boot&&boot.entries.length>12)startup.notes=['Milestone chart shows the first 12 entries; the complete recorded timeline follows.'];
+    return {kind:'diagnostics',title:'System Diagnostics',subtitle:'An engineering record of controller health, resources and startup.',controllerName:controller.name,deviceId:controller.deviceId,generatedAt,captureStartedAt,scope:'Live reads + retained boot log + available alert history',metrics:[{label:'Internal RAM free',value:bytes(diagnostics.internal_heap.free_bytes)},{label:'PSRAM free',value:bytes(diagnostics.psram.free_bytes)},{label:'Peak main loop',value:`${(diagnostics.main_loop.max_us/1000).toFixed(2)} ms`},{label:'Stored alerts',value:String(alerts.length)}],sections,coverage:[...coverage,...(alerts.length>500?[`The latest 500 of ${alerts.length} available alerts are included. Older alerts remain in the app archive.`]:[]),'Requests are sequential observations collected during the stated interval, not an atomic system snapshot.','Boot and alert timestamps use controller time; the collection interval uses the phone clock (UTC).','Passwords, endpoint keys, request headers, session tokens and raw script source are excluded.']};
+}

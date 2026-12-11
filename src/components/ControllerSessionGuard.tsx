@@ -10,7 +10,7 @@ import { subscribeSessionInvalidation } from '../services/controller-session-eve
 
 const protectedPaths = new Set([
     '/controller-change-password', '/controller-dashboard', '/controller-network-alerts',
-    '/controller-diagnostics', '/controller-maintenance', '/controller-firmware-update', '/wifi-configuration',
+    '/controller-reports', '/controller-diagnostics', '/controller-maintenance', '/controller-firmware-update', '/wifi-configuration',
     '/time-configuration', '/system-timing', '/controls-configuration', '/resources', '/functions',
 ]);
 
