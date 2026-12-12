@@ -13,7 +13,7 @@ interface Props {
 const iconKind = (node: DiagramNode) => node.kind === 'endpoint' ? node.direction === 'out' ? 'resource-out' : 'resource-in' : node.kind;
 const kindLabel = (node: DiagramNode) => node.kind === 'endpoint' ? 'Endpoint' : node.kind[0].toUpperCase() + node.kind.slice(1);
 const NodeIdentity = ({ node }: { node: DiagramNode }) => <>
-    <ComponentIcon kind={iconKind(node)}/><span className="dashboard-node-identity"><span className="dashboard-node-kind">{kindLabel(node)}</span><strong>{node.label.toUpperCase()}</strong><span className="dashboard-node-description">{node.description}</span></span>
+    <ComponentIcon kind={iconKind(node)}/><span className="dashboard-node-identity"><span className="dashboard-node-kind">{kindLabel(node)}</span><strong>{node.label.toUpperCase()}</strong><span className="dashboard-node-description">{node.debugState&&<span className={`debug-node-led debug-node-${node.debugState}`} title={node.debugState} aria-label={node.debugState}/>} {node.description}</span></span>
 </>;
 
 export function DashboardList({ diagram, onOpen, disabled }: Pick<Props, 'diagram' | 'onOpen' | 'disabled'>) {

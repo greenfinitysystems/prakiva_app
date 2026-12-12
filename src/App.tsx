@@ -28,6 +28,7 @@ import SensorDetailPage from './pages/SensorDetailPage';
 import ControllerNetworkAlerts from './pages/ControllerNetworkAlerts';
 import ControllerDiagnostics from './pages/ControllerDiagnostics';
 import ControllerReports from './pages/ControllerReports';
+import ControllerDebug from './pages/ControllerDebug';
 import ControllerMaintenance from './pages/ControllerMaintenance';
 import ControllerFirmwareUpdate from './pages/ControllerFirmwareUpdate';
 import SystemTimingPage from './pages/SystemTimingPage';
@@ -80,6 +81,7 @@ const App: React.FC = () => {
                     <Route path="/application-about" element={<ApplicationAbout />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/controller-network-alerts" element={<ControllerNetworkAlerts />} />
+                    <Route path="/controller-debug" element={<ControllerDebug />} />
                     <Route path="/controller-reports" element={<ControllerReports />} />
                     <Route path="/controller-diagnostics" element={<ControllerDiagnostics />} />
                     <Route path="/controller-maintenance" element={<ControllerMaintenance />} />

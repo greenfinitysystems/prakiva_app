@@ -1,3 +1,28 @@
+## Phased debugger UI (2026-12-11)
+
+Read docs/debugger.md and the matching firmware contract. Four independent foldable
+stage cards separate capture, input preparation, control evaluation and output inspection.
+Use kind:inputs for functions/derived readings only, kind:policies for the exact prepared
+image and inspect_function for isolated advanced tests. Never rerun functions as a side
+effect of policy evaluation. Trust workflow revision/readiness fields; retain and label
+old control records Outdated. Keep one stage action each; folds must survive polling and
+retain all data. All source/technical records stay accessible on phones and tablets.
+
+## Frozen-snapshot debugger (2026-12-11)
+
+Read docs/debugger.md and sibling firmware docs/debugger.md. Debugger is an authenticated,
+synchronously registered Ionic route. Use controller-saved declarations, never drafts.
+Entering explicitly pauses automatic control and holds outputs. Baseline/overrides/traces
+are volatile; revision guards prevent stale edits. No UI evaluation dispatches commands. kind:pipeline explicitly rebuilds derived sensors
+while preserving manual pins. debug_fetch is a separate clearly labelled REAL OUT request
+with frozen mappings/arguments; never invoke it as a side effect of recalculation. Keep
+capability gating, dirty-result shortcuts and captured/working comparisons aligned.
+Keep original/frozen values distinct from evaluated function results and forced flags.
+Heartbeats run only while the debugger page/document is visible; leaving retains the
+pause until explicit exit or controller lease expiry. Dashboard status reads do not renew
+that lease. Keep the paused banner, actual endpoint/session, theme contrast and inspector
+aligned. Run check:debug and full validation; optional check:debug-ui uses mock requests.
+
 ## Android export staging (2026-12-10)
 
 Native Save As must stage file bytes privately, then replace PluginCall data with only

@@ -13,6 +13,7 @@ import {
 import {
     archiveOutline,
     documentTextOutline,
+    bugOutline,
     gitNetworkOutline,
     lockClosedOutline,
     cloudUploadOutline,
@@ -39,6 +40,7 @@ interface ControllerMenuProps {
     onNetworkMonitor: () => void;
     onDiagnostics: () => void;
     onReports: () => void;
+    onDebug?: () => void;
     onApply: () => void;
     onMaintenance: () => void;
     onChangePassword?: () => void;
@@ -63,6 +65,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
     onNetworkMonitor,
     onDiagnostics,
     onReports,
+    onDebug,
     onApply,
     onMaintenance,
     onChangePassword,
@@ -92,6 +95,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
             </IonItem>
             <IonItem button onClick={onNetworkMonitor}><IonIcon slot="start" icon={pulseOutline}/><IonLabel>Network Monitor</IonLabel></IonItem>
             <IonItem button onClick={onDiagnostics}><IonIcon slot="start" icon={alertCircleOutline}/><IonLabel>Diagnostics &amp; Alerts</IonLabel></IonItem>
+            {onDebug && <IonItem button onClick={onDebug}><IonIcon slot="start" icon={bugOutline}/><IonLabel>Debugger</IonLabel></IonItem>}
             <IonItem button onClick={onReports}><IonIcon slot="start" icon={documentTextOutline}/><IonLabel>Reports</IonLabel></IonItem>
             <IonItem button onClick={onMaintenance}>
                 <IonIcon slot="start" icon={archiveOutline} />

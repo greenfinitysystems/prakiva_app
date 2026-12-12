@@ -1,3 +1,4 @@
+import { debugRequest } from '../services/controller-debug';
 import EventSection from '../components/controller-dashboard/EventSection';
 import { parseEvents, EventDraftStore } from '../services/event-configuration';
 import ProcedureSection from '../components/controller-dashboard/ProcedureSection';
@@ -73,7 +74,17 @@ const ControllerDashboard: React.FC = () => {
         [location.state],
     );
     const [resourceRevision, setResourceRevision] = useState(0);
+    const [debugPaused,setDebugPaused]=useState(false);
+
     const [discovery, setDiscovery] = useState<ControllerCapabilitiesDocument | null>(null);
+    useEffect(()=>{
+        if(!controller||!discovery?.operations.get_debug)return;
+        let active=true;
+        const read=()=>{void debugRequest(controller,'get_debug').then(s=>{if(active)setDebugPaused(s.active);}).catch(()=>{});};
+        read();const timer=window.setInterval(read,10000);
+        return ()=>{active=false;window.clearInterval(timer);};
+    },[controller,discovery]);
+
     const [diagramSelection, setDiagramSelection] = useState<{ node: DiagramNode; source: DiagramSource } | null>(null);
     const [resourceInvokeSupported,setResourceInvokeSupported]=useState(false);
     const [resourcesSupported, setResourcesSupported] = useState(false);
@@ -504,6 +515,7 @@ const ControllerDashboard: React.FC = () => {
                 setMenuOpen(false);
                 requestLeave(() => navigate('/controller-diagnostics', { state: { controller } }));
             }}
+            onDebug={discovery?.operations.enter_debug?()=>{setMenuOpen(false);requestLeave(()=>navigate('/controller-debug',{state:{controller}}));}:undefined}
             onReports={() => { setMenuOpen(false); requestLeave(() => navigate('/controller-reports', { state: { controller } })); }}
             onMaintenance={() => { setMenuOpen(false); requestLeave(() => navigate('/controller-maintenance', { state: { controller } })); }}
             onChangePassword={passwordChangeSupported && !checking ? () => { setMenuOpen(false); requestLeave(() => navigate('/controller-change-password', { state: { controller } })); } : undefined}
@@ -514,6 +526,7 @@ const ControllerDashboard: React.FC = () => {
             }}
         />
         <IonContent className="prakiva-home ion-padding capability-dashboard">
+            {debugPaused&&<div role="status" className="settings-notice settings-notice-warning"><span>Debug mode is active. Automatic control is paused; existing outputs are held.</span><IonButton size="small" onClick={()=>navigate('/controller-debug',{state:{controller}})}>Open debugger</IonButton></div>}
             {configurationStartupFailed && <IonText color="danger"><p role="alert">Controller startup reported a runtime failure. Saved settings may not be fully active. Check Diagnostics before operating equipment.</p></IonText>}
             {configurationRebootRequired && <IonText color="primary"><p role="status">Saved component or endpoint changes are pending. Reboot from Maintenance to activate them; the remaining active topology is still running. Retiring actuator destinations attempt their safe commands.</p></IonText>}
             {error && <IonText color="danger"><p>{error}</p></IonText>}

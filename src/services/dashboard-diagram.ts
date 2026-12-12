@@ -13,6 +13,7 @@ export type DiagramKind = 'sensor' | 'actuator' | 'endpoint' | 'function' | 'pro
 export interface DiagramNode {
     id: string; kind: DiagramKind; label: string; reference: string; description: string;
     eventId?: string; procedureId?: string; capability?: ControllerCapability; resourceId?: string; functionId?: string;
+    debugState?: 'stale'|'error'|'overridden'|'evaluated'|'frozen'|'pending';
     direction?: string; unresolved?: boolean;
 }
 export interface DiagramEdge { id: string; source: string; target: string; label: string }

@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const source=readFileSync(new URL('../src/services/controller-debug.ts',import.meta.url),'utf8');
+const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
+const calls=[];let token='owner-token';
+class ControllerApiError extends Error{constructor(message,code){super(message);this.code=code;}}
+const idle={contract_version:1,active:false,state:'IDLE',physical_dispatch:false,lease_ms:300000};
+const mocks={'./controller-api':{ControllerApiError,controllerRequest:async(...args)=>{calls.push(args);return {data:idle};}},'./controller-session-store':{ControllerSessionStore:{load:async()=>token?{sessionToken:token}:null}},'./resource-bindings':{isRecord:v=>v!==null&&typeof v==='object'&&!Array.isArray(v)}};
+const module={exports:{}};new Function('module','exports','require',compiled.outputText)(module,module.exports,id=>{assert(id in mocks);return mocks[id];});
+const {parseDebugState,debugRequest,debugValue}=module.exports;
+assert.equal(parseDebugState(idle).active,false);
+for(const mutation of [{physical_dispatch:true},{contract_version:2},{active:true},{lease_ms:NaN},{state:'RUNNING'}])assert.throws(()=>parseDebugState({...idle,...mutation}));
+const active={...idle,active:true,state:'FROZEN',cycle:1,revision:2,image:{sensors:{probe:{value:0,valid:false}}},baseline:{},traces:{},overrides:[{collection:'sensors',id:'probe',field:'value',value:0}]};
+assert.deepEqual(parseDebugState({...active,traces:null}).traces,{});
+assert.throws(()=>parseDebugState({...active,image:null}),module.exports.DebugSnapshotError);
+assert.equal(parseDebugState(active).image.sensors.probe.value,0);assert.equal(debugValue(false),'false');assert.equal(debugValue(0),'0');
+const phased={...active,workflow_version:1,inputs_ready:true,input_revision:active.revision,policies_ready:false,control_revision:null,control_traces:{}};
+assert.equal(parseDebugState(phased).inputs_ready,true);
+assert.throws(()=>parseDebugState({...phased,policies_ready:true,control_revision:1}));
+assert.throws(()=>parseDebugState({...phased,input_revision:1}));
+assert.throws(()=>parseDebugState({...phased,control_traces:null}));
+assert.equal(parseDebugState({...phased,inputs_ready:false,input_revision:1,control_revision:1,control_traces:{'actuator:relay:output':{outputs:{command:1}}}}).policies_ready,false);
+assert.throws(()=>parseDebugState({...active,overrides:[{collection:'sensors'}]}));
+await debugRequest({deviceId:'a',address:'192.0.2.9',httpPort:8081},'debug_override',{revision:2,collection:'sensors',id:'probe',field:'value',value:0,session_token:'wrong'});
+assert.deepEqual(calls[0],['192.0.2.9',8081,'debug_override',{revision:2,collection:'sensors',id:'probe',field:'value',value:0,session_token:'owner-token'}]);
+token='';await assert.rejects(()=>debugRequest({deviceId:'a'},'enter_debug'),/Sign in/);assert.equal(calls.length,1);
+console.log('Debugger app contract passed: fail-closed dispatch/version checks, frozen snapshot validation, false/zero, typed overrides, authenticated current endpoint and missing-session rejection.');
