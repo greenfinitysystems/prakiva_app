@@ -1,3 +1,4 @@
+import ConnectivityPage from './pages/ConnectivityPage';
 /**
  * PRAKIVA — App
  * Compose application routes and shared application infrastructure.
@@ -98,6 +99,7 @@ const App: React.FC = () => {
                     <Route path="/controller-dashboard" element={<ControllerDashboard />} />
                     <Route path="/system-timing" element={<SystemTimingPage />} />
                     <Route path="/controls-configuration" element={<ControlsConfigurationPage />} />
+                    <Route path="/connectivity" element={<ConnectivityPage />} />
                     <Route path="/resources" element={<ResourcesPage />} />
                     <Route path="/functions" element={<ResourcesPage />} />
                     <Route path="/control-editor/:capabilityId" element={<ControlEditorPage />} />

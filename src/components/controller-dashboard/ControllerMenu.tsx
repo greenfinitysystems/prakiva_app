@@ -12,6 +12,7 @@ import {
 } from '@ionic/react';
 import {
     archiveOutline,
+    bluetoothOutline,
     documentTextOutline,
     bugOutline,
     gitNetworkOutline,
@@ -34,6 +35,7 @@ interface ControllerMenuProps {
     loggingOut: boolean;
     onControls: () => void;
     onResources?: () => void;
+    onConnectivity?: () => void;
     onSystemTiming: () => void;
     onWifi: () => void;
     onTime: () => void;
@@ -59,6 +61,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
     loggingOut,
     onControls,
     onResources,
+    onConnectivity,
     onSystemTiming,
     onWifi,
     onTime,
@@ -84,6 +87,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
                 <IonLabel>Controls</IonLabel>
             </IonItem>
             {onResources && <IonItem button onClick={onResources}><IonIcon slot="start" icon={gitNetworkOutline}/><IonLabel>Resources</IonLabel></IonItem>}
+            {onConnectivity && <IonItem button onClick={onConnectivity}><IonIcon slot="start" icon={bluetoothOutline}/><IonLabel>Connectivity</IonLabel></IonItem>}
             <IonItem button onClick={onSystemTiming}><IonIcon slot="start" icon={timeOutline} /><IonLabel>System Timing</IonLabel></IonItem>
             <IonItem button onClick={onWifi}>
                 <IonIcon slot="start" icon={wifiOutline} />

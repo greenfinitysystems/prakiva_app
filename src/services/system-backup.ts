@@ -1,3 +1,4 @@
+import { BleConnectionDraftStore, validateBleReferences } from './ble-connections';
 import { EventDraftStore } from './event-configuration';
 import { ProcedureDraftStore } from './procedure-configuration';
 import { UserComponentDraftStore } from './user-component-configuration';
@@ -144,6 +145,7 @@ export async function restoreSystemBackup(controller: SavedController, token: st
         restoreConfiguration = prepared.data.configuration;
     }
     const restoredAppDocument = restoreConfiguration.app_configuration;
+    validateBleReferences(restoreConfiguration);
     validateConfigurationBudget(restoreConfiguration, capabilities.configuration_limits?.max_record_bytes);
     if (!isControlConfigurationDocument(restoredAppDocument)) throw new Error('Prepared backup contains an invalid app configuration.');
     // Read-back compares configuration payloads, not controller-generated save timestamps.
@@ -179,6 +181,7 @@ export async function restoreSystemBackup(controller: SavedController, token: st
     try {
         ControlConfigurationStore.replaceWithControllerDocument(restoredAppDocument);
         ResourceDraftStore.clear(controller.deviceId);
+        BleConnectionDraftStore.clear(controller.deviceId);
         FunctionDraftStore.clear(controller.deviceId);
         ProcedureDraftStore.clear(controller.deviceId);
             EventDraftStore.clear(controller.deviceId);

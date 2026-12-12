@@ -48,10 +48,10 @@ export function endpointAcceptsActuator(endpoint: Record<string, unknown> | unde
     return ['float', 'int', 'bool'].includes(String(type)) && !endpointRequiredArguments(endpoint, { [endpoint.command_field]: type === 'bool' ? false : 0 }).length;
 }
 export function validateEndpoint(endpoint: Record<string, unknown>): void {
-    const allowed = ['contract_version', 'direction', 'protocol', 'endpoint_uri', 'path', 'secret_key', 'request', 'returns', 'arguments', 'command_field', 'poll_interval_seconds', 'flood_control_seconds', 'stale_after_seconds', 'response'];
+    const allowed = ['contract_version', 'direction', 'protocol', 'endpoint_uri', 'path', 'secret_key', 'request', 'returns', 'arguments', 'command_field', 'poll_interval_seconds', 'flood_control_seconds', 'stale_after_seconds', 'response', 'ble'];
     if (Object.keys(endpoint).some(key => !allowed.includes(key))) throw new Error('Unknown endpoint declaration field.');
     if (endpoint.contract_version !== ENDPOINT_CONTRACT_VERSION || !['in', 'out'].includes(String(endpoint.direction))) throw new Error('Invalid endpoint contract or direction.');
-    if (!['http-get', 'http-post'].includes(String(endpoint.protocol))) throw new Error('Select an HTTP protocol.');
+    if (!['http-get', 'http-post', 'ble-json'].includes(String(endpoint.protocol))) throw new Error('Select a supported protocol.');
     for (const name of ['arguments', 'returns']) {
         if (endpoint[name] === undefined) continue;
         const fields = endpoint[name];
@@ -61,8 +61,14 @@ export function validateEndpoint(endpoint: Record<string, unknown>): void {
         const value = endpoint[key] ?? 0;
         if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > maximum) throw new Error(`${key.replace(/_/g, ' ')} must be a whole number from 0 to ${maximum}.`);
     }
+    if (endpoint.protocol === 'ble-json' && endpoint.direction === 'out') {
+        const ble = endpoint.ble;
+        if (!record(ble) || Object.keys(ble).length !== 3 || typeof ble.connection_id !== 'string' || !identifier(ble.connection_id) || typeof ble.path !== 'string' || !/^\/[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(ble.path) || typeof ble.secret_key !== 'string' || !ble.secret_key || new TextEncoder().encode(ble.secret_key).length > 128) throw new Error('Select a BLE connection, remote endpoint path and endpoint secret key.');
+        if (endpoint.endpoint_uri !== undefined || (record(endpoint.request) && record(endpoint.request.headers) && Object.keys(endpoint.request.headers).length)) throw new Error('BLE endpoints do not use HTTP URLs or headers.');
+    } else if (endpoint.ble !== undefined) throw new Error('Connection settings apply only to BLE OUT endpoints.');
+    if (endpoint.protocol === 'ble-json' && endpoint.direction === 'in' && new TextEncoder().encode(JSON.stringify(endpoint.response ?? {})).length > 320) throw new Error('BLE response exceeds 320 bytes.');
     if (endpoint.direction === 'out') {
-        if (typeof endpoint.endpoint_uri !== 'string' || !/^http:\/\/[^\s]+$/.test(endpoint.endpoint_uri) || endpoint.endpoint_uri.length > 256) throw new Error('Provide an HTTP URL, at most 256 characters.');
+        if (endpoint.protocol !== 'ble-json' && (typeof endpoint.endpoint_uri !== 'string' || !/^http:\/\/[^\s]+$/.test(endpoint.endpoint_uri) || endpoint.endpoint_uri.length > 256)) throw new Error('Provide an HTTP URL, at most 256 characters.');
         if (endpoint.path !== undefined || endpoint.secret_key !== undefined || endpoint.response !== undefined) throw new Error('Incoming route settings do not apply to OUT endpoints.');
         const request = record(endpoint.request) ? endpoint.request : {};
         const headers = request.headers;

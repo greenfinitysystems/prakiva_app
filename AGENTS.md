@@ -1,3 +1,15 @@
+## BLE connectivity (2026-12-12)
+
+Read ../prakiva_firmware/docs/ble-endpoints.md. Connectivity is a separate protected,
+synchronous Ionic route; Resources retains its four tabs and Wi-Fi stays separate.
+Controller-side scan/test are asynchronous authenticated jobs; never use the phone BLE radio.
+Saved ble_connections drafts participate in Apply fingerprint/readback/reboot/backup/reset.
+Endpoint editors select stable connection IDs; replacement changes peer settings without
+rewiring endpoints. Firmware validates proposed references too. BLE-JSON shares the existing
+endpoint model; never add transport-specific scheduler or Lua behavior. Keep 512-byte limits,
+Just Works security/identity-address limitations and physical bench acceptance explicit.
+Run validate plus optional check:ble-ui (actual Ionic routes with mocked radio requests).
+
 ## Phased debugger UI (2026-12-11)
 
 Read docs/debugger.md and the matching firmware contract. Four independent foldable

@@ -1,3 +1,4 @@
+import { BleConnectionDraftStore } from '../services/ble-connections';
 import { debugRequest } from '../services/controller-debug';
 import EventSection from '../components/controller-dashboard/EventSection';
 import { parseEvents, EventDraftStore } from '../services/event-configuration';
@@ -87,6 +88,7 @@ const ControllerDashboard: React.FC = () => {
 
     const [diagramSelection, setDiagramSelection] = useState<{ node: DiagramNode; source: DiagramSource } | null>(null);
     const [resourceInvokeSupported,setResourceInvokeSupported]=useState(false);
+    const [connectivitySupported,setConnectivitySupported]=useState(false);
     const [resourcesSupported, setResourcesSupported] = useState(false);
     const [functionsSupported, setFunctionsSupported] = useState(false);
     const [passwordChangeSupported, setPasswordChangeSupported] = useState(false);
@@ -270,6 +272,7 @@ const ControllerDashboard: React.FC = () => {
                 throw new Error('The controller does not have a readable saved settings document.');
             }
             ResourceDraftStore.clear(controller.deviceId);
+            BleConnectionDraftStore.clear(controller.deviceId);
             FunctionDraftStore.clear(controller.deviceId);
             ProcedureDraftStore.clear(controller.deviceId);
             EventDraftStore.clear(controller.deviceId);
@@ -334,7 +337,7 @@ const ControllerDashboard: React.FC = () => {
         /** Load. */
         const load = async () => {
             if (!controller) { navigate('/home', { replace: true }); return; }
-            setChecking(true); setError(''); setResourcesSupported(false); setFunctionsSupported(false);
+            setChecking(true); setError(''); setResourcesSupported(false);setConnectivitySupported(false); setFunctionsSupported(false);
             try {
                 const session = await ControllerSessionStore.load(controller.deviceId);
                 if (!session) { navigate('/controller-login', { replace: true, state: { controller } }); return; }
@@ -357,7 +360,7 @@ const ControllerDashboard: React.FC = () => {
                     setControllerCapabilities(snapshot.capabilities.capabilities);
                     setCapabilities(snapshot.capabilities.capabilities);
                     setPasswordChangeSupported(snapshot.capabilities.operations?.change_owner_password === true);
-                    setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);
+                    setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);setConnectivitySupported(snapshot.capabilities.operations?.get_ble_status === true);
                     setFunctionsSupported(snapshot.capabilities.operations?.get_functions === true && snapshot.capabilities.function_capabilities !== undefined);
                     setResourceInvokeSupported(snapshot.capabilities.operations?.invoke_resource === true);
                     setVirtualDeclarations(productSensors(snapshot.capabilities) ?? []);
@@ -498,6 +501,7 @@ const ControllerDashboard: React.FC = () => {
                 requestLeave(() => navigate('/controls-configuration', { state: { controller } }));
             }}
             onSystemTiming={() => { setMenuOpen(false); requestLeave(() => navigate('/system-timing', { state: { controller } })); }}
+            onConnectivity={connectivitySupported?()=>{setMenuOpen(false);requestLeave(()=>navigate('/connectivity',{state:{controller}}));}:undefined}
             onResources={resourcesSupported || functionsSupported ? () => { setMenuOpen(false); requestLeave(() => navigate('/resources', { state: { controller } })); } : undefined}
             onWifi={() => {
                 setMenuOpen(false);

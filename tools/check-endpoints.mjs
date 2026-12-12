@@ -63,3 +63,21 @@ store.set('modern-draft', {});
 store.migrateLegacy('modern-draft', { received: endpoints.received });
 assert.deepEqual(store.get('modern-draft'), {}, 'A modern explicit deletion must remain a deletion');
 console.log(`Endpoint app contracts passed: ${cases.migrations.length} shared migrations, ${cases.declarations.length} shared declaration cases, both-direction source selection, argument eligibility, endpoint threshold/deletion references and local draft migration.`);
+
+// The same BLE declaration/connection fixtures run against C++ on the firmware side.
+cache.set(path.join(root, 'src/services/controller-api.ts'), { exports: {} });
+cache.set(path.join(root, 'src/services/controller-session-store.ts'), { exports: {} });
+const ble = load(path.join(root, 'src/services/ble-connections.ts'));
+for (const fixture of JSON.parse(readFileSync(path.join(root, '../prakiva_firmware/tools/tests/ble-contract-cases.json'), 'utf8'))) {
+    if (fixture.valid) assert.doesNotThrow(() => ble.validateBleReferences(fixture.configuration), fixture.name);
+    else assert.throws(() => ble.validateBleReferences(fixture.configuration), undefined, fixture.name);
+}
+const connection = { peer: { name: 'Companion', address: 'aa:bb:cc:dd:ee:ff', address_type: 0 } };
+ble.BleConnectionDraftStore.set('one', connection);
+assert.deepEqual(ble.BleConnectionDraftStore.get('one'), connection);
+assert.equal(ble.BleConnectionDraftStore.get('two'), null);
+ble.BleConnectionDraftStore.clear('one');assert.equal(ble.BleConnectionDraftStore.get('one'), null);
+assert.throws(() => ble.parseBleStatus({}));
+assert.throws(() => ble.parseBleStatus({contract_version:1,enabled:true,initialized:true,connections:{},job:{job_id:1,kind:'scan',done:true}}));
+assert.equal(ble.parseBleStatus({contract_version:1,enabled:true,initialized:true,connections:{peer:{connected:false,state:'DISCONNECTED'}},job:{job_id:1,kind:'scan',done:true,success:true,devices:[]}}).job.success, true);
+console.log('BLE app contracts passed: shared connection/reference validation, replacement identity, scoped drafts and strict async-job status.');

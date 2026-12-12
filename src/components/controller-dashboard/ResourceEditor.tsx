@@ -1,16 +1,26 @@
-import { useState } from 'react';
+import type { SavedController } from '../../models/saved-controller';
+import BleConnectionsPanel from '../BleConnectionsPanel';
+import { BleConnectionDraftStore, parseBleConnections, type BleConnections } from '../../services/ble-connections';
+import { ControllerSynchronizationStore } from '../../services/controller-synchronization-store';
+import '../../theme/styles/pages/ConnectivityPage.css';
+import { useEffect, useState } from 'react';
 import { IonButton, IonButtons, IonFooter, IonCheckbox, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonModal, IonSelect, IonSelectOption, IonTextarea, IonTitle, IonToolbar, IonText } from '@ionic/react';
 import { normalizeEndpoint, validateEndpoint } from '../../services/endpoint-contract';
 interface Mapping { component_id: string; field: string; include: boolean }
 interface Field { name: string; type: string }
-interface Props { id: string; declaration: Record<string, unknown>; sensors: {component_id:string;label:string}[]; protocols: string[]; reserved: string[]; editing: boolean; onSave: (id:string, declaration:Record<string,unknown>)=>void; onClose:()=>void }
+interface Props { controller?: SavedController; id: string; declaration: Record<string, unknown>; sensors: {component_id:string;label:string}[]; protocols: string[]; reserved: string[]; editing: boolean; onSave: (id:string, declaration:Record<string,unknown>)=>void; onClose:()=>void }
 const identifier = (s:string) => /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(s);
 const asRecord = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string,unknown> : {};
-export default function ResourceEditor({id,declaration,sensors,protocols,reserved,editing,onSave,onClose}:Props) {
+export default function ResourceEditor({controller,id,declaration,sensors,protocols,reserved,editing,onSave,onClose}:Props) {
  const initial = Object.keys(declaration).length ? normalizeEndpoint(declaration) : { direction: 'out', contract_version: 2 };
  const req = asRecord(initial.request);
  const [name,setName]=useState(id), [direction,setDirection]=useState(String(initial.direction));
  const [protocol,setProtocol]=useState(String(initial.protocol ?? protocols[0] ?? 'http-get'));
+ const [connections,setConnections]=useState<BleConnections>({}),[connectionEditor,setConnectionEditor]=useState(false);
+ const [connectionId,setConnectionId]=useState(String(asRecord(initial.ble).connection_id??''));
+ const [remotePath,setRemotePath]=useState(String(asRecord(initial.ble).path??''));
+ const [remoteKey,setRemoteKey]=useState(String(asRecord(initial.ble).secret_key??''));
+ useEffect(()=>{let active=true;if(controller)void ControllerSynchronizationStore.load(controller.deviceId).then(snapshot=>{if(active)setConnections(BleConnectionDraftStore.get(controller.deviceId)??parseBleConnections(snapshot?.configuration.configuration?.ble_connections));}).catch(e=>{if(active)setError(String(e));});return()=>{active=false;};},[controller]);
  const [uri,setUri]=useState(String(initial.endpoint_uri ?? ''));
  const [path,setPath]=useState(String(initial.path ?? ''));
  const [secret,setSecret]=useState(String(initial.secret_key ?? '')), [showSecret,setShowSecret]=useState(false);
@@ -42,9 +52,13 @@ export default function ResourceEditor({id,declaration,sensors,protocols,reserve
    const included=maps.filter(m=>m.include).map(m=>({...m,field:m.field.trim()}));
    if(included.length>12)throw Error('Maximum 12 sensor mappings.');
    for(const m of included){if(!m.field||m.field.length>80||used.has(m.field)||!sensors.some(s=>s.component_id===m.component_id))throw Error('Invalid or duplicate sensor argument.');used.add(m.field);}
-   const request={include_controller_time:time,sensor_mappings:included,additional_json:additional,headers:JSON.parse(headers)};
+   const request={include_controller_time:time,sensor_mappings:included,additional_json:additional,...(protocol==='ble-json'?{}:{headers:JSON.parse(headers)})};
    if(new TextEncoder().encode(JSON.stringify(request)).length>2048)throw Error('Request exceeds 2048 bytes.');
-   Object.assign(result,{endpoint_uri:uri.trim(),request,arguments:fields(args),poll_interval_seconds:poll});
+   Object.assign(result,{request,arguments:fields(args),poll_interval_seconds:poll});
+   if(protocol==='ble-json'){
+    if(!Object.hasOwn(connections,connectionId))throw Error('Select a saved BLE connection.');
+    result.ble={connection_id:connectionId,path:remotePath.trim(),secret_key:remoteKey};
+   }else result.endpoint_uri=uri.trim();
    if(cmd)result.command_field=cmd;
   } else Object.assign(result,{path:path.trim()||`/${n}`,secret_key:secret,response:JSON.parse(response)});
   validateEndpoint(result);onSave(n,result);
@@ -52,12 +66,12 @@ export default function ResourceEditor({id,declaration,sensors,protocols,reserve
  const fieldEditor=(items:Field[],setItems:React.Dispatch<React.SetStateAction<Field[]>>,label:string)=><>{items.map((o,i)=><div className="function-return-row" key={i}><IonInput label="Field name" labelPlacement="stacked" aria-label={`${label} name`} value={o.name} onIonInput={e=>setItems(old=>old.map((x,j)=>j===i?{...x,name:e.detail.value??''}:x))}/><IonSelect label="Type" labelPlacement="stacked" aria-label={`${label} type`} value={o.type} onIonChange={e=>setItems(old=>old.map((x,j)=>j===i?{...x,type:String(e.detail.value)}:x))}>{['float','int','bool','string'].map(t=><IonSelectOption key={t} value={t}>{t}</IonSelectOption>)}</IonSelect><IonButton color="danger" fill="clear" onClick={()=>setItems(old=>old.filter((_,j)=>j!==i))}>Remove</IonButton></div>)}<IonButton disabled={items.length>=16} onClick={()=>setItems(old=>[...old,{name:'',type:'float'}])}>Add {label}</IonButton></>;
  return <IonModal className="resource-editor-modal settings-page" isOpen onDidDismiss={onClose}><IonHeader><IonToolbar><IonTitle>{editing?'Edit':'New'} endpoint</IonTitle><IonButtons slot="end"><IonButton onClick={onClose}>Cancel</IonButton></IonButtons></IonToolbar></IonHeader><IonContent className="ion-padding resource-editor">
  <IonItem><IonInput label="Endpoint ID" labelPlacement="stacked" value={name} readonly={editing} onIonInput={e=>setName(e.detail.value??'')}/></IonItem>
- <IonItem><IonSelect labelPlacement="stacked" label="Initiator / direction" value={direction} onIonChange={e=>{setDirection(String(e.detail.value));if(e.detail.value==='in')setProtocol('http-post');}}><IonSelectOption value="out">OUT — controller calls an external service</IonSelectOption><IonSelectOption value="in">IN — external caller contacts this controller</IonSelectOption></IonSelect></IonItem>
+ <IonItem><IonSelect labelPlacement="stacked" label="Initiator / direction" value={direction} onIonChange={e=>{setDirection(String(e.detail.value));if(e.detail.value==='in'&&protocol!=='ble-json')setProtocol('http-post');}}><IonSelectOption value="out">OUT — controller calls an external service</IonSelectOption><IonSelectOption value="in">IN — external caller contacts this controller</IonSelectOption></IonSelect></IonItem>
  <IonItem><IonSelect labelPlacement="stacked" label="Protocol" value={protocol} onIonChange={e=>setProtocol(String(e.detail.value))}>{protocols.map(p=><IonSelectOption key={p} value={p}>{p.toUpperCase()}</IonSelectOption>)}</IonSelect></IonItem>
- {direction==='out'?<IonItem><IonInput label="External endpoint URL" labelPlacement="stacked" value={uri} onIonInput={e=>setUri(e.detail.value??'')}/></IonItem>:<>
+ {direction==='out'?(protocol==='ble-json'?<><IonItem><IonSelect label="Saved BLE connection" labelPlacement="stacked" value={connectionId} onIonChange={e=>setConnectionId(String(e.detail.value??''))}>{Object.entries(connections).map(([id,value])=><IonSelectOption key={id} value={id}>{value.name||id}</IonSelectOption>)}</IonSelect></IonItem><IonButton fill="outline" disabled={!controller} onClick={()=>setConnectionEditor(true)}>Add / manage connections</IonButton><IonItem><IonInput label="Remote endpoint path" labelPlacement="stacked" placeholder="/temperature" value={remotePath} onIonInput={e=>setRemotePath(e.detail.value??'')}/></IonItem><IonItem><IonInput label="Remote endpoint secret key" labelPlacement="stacked" type="password" value={remoteKey} onIonInput={e=>setRemoteKey(e.detail.value??'')}/></IonItem></>:<IonItem><IonInput label="External endpoint URL" labelPlacement="stacked" value={uri} onIonInput={e=>setUri(e.detail.value??'')}/></IonItem>):<>
  <IonItem><IonInput label="Local endpoint path" labelPlacement="stacked" placeholder={`/${name||'my_endpoint'}`} value={path} onIonInput={e=>setPath(e.detail.value??'')}/></IonItem>
  <IonItem><IonInput label="Endpoint secret key" labelPlacement="stacked" type={showSecret?'text':'password'} autocomplete="off" value={secret} onIonInput={e=>setSecret(e.detail.value??'')}/><IonButton fill="clear" onClick={()=>setShowSecret(!showSecret)}>{showSecret?'Hide':'Show'}</IonButton><IonButton fill="clear" onClick={()=>{const bytes=crypto.getRandomValues(new Uint8Array(24));setSecret(Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''));}}>Generate</IonButton></IonItem>
- <p className="settings-help">Call http://controller-ip:8080{path||`/${name||'my_endpoint'}`} with the X-Endpoint-Key header. POST sends a JSON object; GET uses query fields. Requests update this endpoint cache only.</p>
+ <p className="settings-help">{protocol==='ble-json'?'Accepts encrypted BLE JSON requests addressed to this path. The endpoint key authenticates the request.':<>Call http://controller-ip:8080{path||`/${name||'my_endpoint'}`} with the X-Endpoint-Key header. POST sends a JSON object; GET uses query fields. Requests update this endpoint cache only.</>}</p>
  <IonItem><IonTextarea label="Optional response JSON" labelPlacement="stacked" autoGrow value={response} onIonInput={e=>setResponse(e.detail.value??'')}/></IonItem></>}
  <h3>Cached business fields</h3><p className="settings-help">{direction==='in'?'Declared fields are supplied by the external caller.':'Declared fields are read from the external response JSON.'} Without fields this endpoint is an interaction only and cannot be selected as an information source. Acknowledgements are not business data.</p>
  {fieldEditor(outputs,setOutputs,'cached field')}
@@ -66,11 +80,13 @@ export default function ResourceEditor({id,declaration,sensors,protocols,reserve
  <h3>Fixed / mapped request arguments</h3><IonItem><IonCheckbox checked={time} onIonChange={e=>setTime(e.detail.checked)}>Include controller time</IonCheckbox></IonItem>
  {sensors.map(s=>{const m=maps.find(x=>x.component_id===s.component_id);return <IonItem key={s.component_id}><IonCheckbox slot="start" checked={m?.include??false} onIonChange={e=>updateMap(s.component_id,{include:e.detail.checked})}/><IonLabel position="stacked">{s.label}</IonLabel><IonInput placeholder="Argument name" value={m?.field??''} onIonInput={e=>updateMap(s.component_id,{field:e.detail.value??''})}/></IonItem>;})}
  <IonItem><IonTextarea label="Additional static JSON" labelPlacement="stacked" autoGrow value={extra} onIonInput={e=>setExtra(e.detail.value??'')}/></IonItem>
- <IonItem><IonTextarea label="HTTP headers JSON" labelPlacement="stacked" autoGrow value={headers} onIonInput={e=>setHeaders(e.detail.value??'')}/></IonItem><p className="settings-help">For a PRAKIVA IN endpoint use {`{"X-Endpoint-Key":"the-receiver-key"}`}. Other services can use Authorization or their own header. Credentials belong in headers, not query fields.</p>
+ {protocol!=='ble-json'&&<><IonItem><IonTextarea label="HTTP headers JSON" labelPlacement="stacked" autoGrow value={headers} onIonInput={e=>setHeaders(e.detail.value??'')}/></IonItem><p className="settings-help">For a PRAKIVA IN endpoint use {`{"X-Endpoint-Key":"the-receiver-key"}`}. Other services can use Authorization or their own header. Credentials belong in headers, not query fields.</p></>}
  <IonItem><IonInput label="Automatic acquisition interval (seconds; 0 disables)" labelPlacement="stacked" type="number" min="0" max="3600" value={poll} onIonInput={e=>setPoll(Number(e.detail.value))}/></IonItem></>}
  <h3>Endpoint timing</h3>
  <IonItem><IonInput label="Flood-control cooldown (seconds; 0 uses system default)" labelPlacement="stacked" type="number" min="0" max="3600" value={flood} onIonInput={e=>setFlood(Number(e.detail.value))}/></IonItem><p className="settings-help">The effective cooldown is at least the system setting. OUT requests also share system dispatch spacing; IN requests share the system admission limit.</p>
  <IonItem><IonInput label="Cache freshness limit (seconds; 0 never expires)" labelPlacement="stacked" type="number" min="0" max="86400" value={stale} onIonInput={e=>setStale(Number(e.detail.value))}/></IonItem><p className="settings-help">Choose a freshness limit when stale external data must stop being usable. Endpoint-follow policies use their configured safe value when data is unavailable.</p>
  {error&&<IonText color="danger"><p>{error}</p></IonText>}<p className="function-save-explanation">Accept Changes updates this page only. Save stores changes locally; Apply Configuration sends them to the controller. Reboot separately to activate endpoint changes.</p>
+ {protocol==='ble-json'&&<p className="settings-help">BLE JSON messages are limited to 512 UTF-8 bytes, including the request envelope and key. Oversized requests are rejected. Endpoint edits activate after Apply and a separate reboot.</p>}
+ {controller&&connectionEditor&&<IonModal isOpen className="settings-page resource-editor-modal" onDidDismiss={()=>{setConnectionEditor(false);if(controller)setConnections(current=>BleConnectionDraftStore.get(controller.deviceId)??current);}}><IonHeader><IonToolbar><IonTitle>BLE connections</IonTitle><IonButtons slot="end"><IonButton onClick={()=>setConnectionEditor(false)}>Done</IonButton></IonButtons></IonToolbar></IonHeader><IonContent className="ion-padding"><BleConnectionsPanel controller={controller} onSaved={id=>{setConnections(BleConnectionDraftStore.get(controller.deviceId)??{});setConnectionId(id);setConnectionEditor(false);}}/></IonContent></IonModal>}
  </IonContent><IonFooter><IonToolbar><IonButtons slot="end"><IonButton onClick={save}>Accept Changes</IonButton></IonButtons></IonToolbar></IonFooter></IonModal>;
 }
