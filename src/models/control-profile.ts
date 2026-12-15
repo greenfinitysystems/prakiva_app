@@ -2,15 +2,6 @@
  * PRAKIVA — control-profile
  * Shared data contracts for control profile.
  */
-/** A named, control-instance-scoped snapshot of channel configuration. */
-export interface ControlProfileCurvePoint { x: number; y: number; }
-/** Data contract for control profile curve. */
-export interface ControlProfileCurve {
-    id: string;
-    label: string;
-    color: string;
-    points: ControlProfileCurvePoint[];
-}
 /** Data contract for control profile channel state. */
 export interface ControlProfileChannelState {
     channelId: string;

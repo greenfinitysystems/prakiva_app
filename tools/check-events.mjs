@@ -18,8 +18,8 @@ assert.throws(()=>api.validateEvents(events,product,{}, {button:{direction:'out'
 assert.throws(()=>api.validateEvents({...events,high:{...events.high,source:{kind:'sensor',id:'missing',field:'value'}}},product,{}, {button:{direction:'in'}},document));
 assert.throws(()=>api.validateEventPolicies({},document));
 const inherited=structuredClone(document);inherited.controls.heater.inlineConfigurations.output.flip_event='toString';assert.throws(()=>api.validateEventPolicies({},inherited));
-assert.deepEqual(api.parseEvents({old:{kind:'schedule',minute_of_day:720,weekdays:[1,3]}}).old.conditions,[{hour:12,minute:0,day_of_week:1},{hour:12,minute:0,day_of_week:3}]);
-assert.deepEqual(api.parseEvents({old:{kind:'schedule',minute_of_day:720,weekdays:[1,2,3,4,5,6,7]}}).old.conditions,[{hour:12,minute:0}]);
+assert.throws(()=>api.parseEvents({old:{kind:'schedule',minute_of_day:720,weekdays:[1,3]}}));
+assert.throws(()=>api.parseEvents({old:{kind:'schedule',minute_of_day:720,weekdays:[1,2,3,4,5,6,7]}}));
 const monthly={kind:'schedule',conditions:[{minute:15,day_of_month:31,clamp_to_month_end:true},{minute:30,hour:8,day_of_week:1}]};
 assert.deepEqual(api.parseEvents({monthly}).monthly,monthly);
 for(const row of [{minute:60},{minute:0,hour:24},{minute:0,day_of_month:0},{minute:0,day_of_month:31,day_of_week:1},{minute:0,clamp_to_month_end:true},{minute:0,day_of_month:31,clamp_to_month_end:1},{hour:12},{minute:0,extra:true}])assert.throws(()=>api.parseEvents({bad:{kind:'schedule',conditions:[row]}}));

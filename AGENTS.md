@@ -1,3 +1,69 @@
+## Home landing (2026-12-15)
+
+HomeLanding.css owns the landing composition; Home.css retains shared discovery and
+theme-choice foundations. Hero JPEGs live in public/assets/landing and load locally
+through the active skin's CSS background. Keep generated artwork decorative, hero
+copy/logo separate, and all text readable in both device color modes. Analog/Digital
+need explicit landing surface/text variables to override system-dark body defaults.
+Controller cards have a native Open button and a separate Remove button; do not nest
+interactive controls or change saved identity, token reuse, biometric or recovery flows.
+Status is connection/session readiness, not automation health. Run validate and
+check:home-ui. See docs/landing-page.md for assets, provenance and exact AI prompts.
+
+## Curve presentation and Aurora skin (2026-12-15)
+
+Four skin IDs: default, instrument (Analog), digital and aurora. Aurora is a fixed
+warm charcoal palette with amber actions/mint telemetry; scope it in its own skin
+stylesheet. Define variables on html and body to avoid system-dark body overrides.
+Reuse flat instrument geometry through the shared skin selector; retain Aurora dial,
+LCD and knob materials and readable error/warning colors. Do not duplicate widgets.
+CurvePresentationSwitch replaces only the presentation dropdown: preserve the
+existing per-channel fixedValueModes/constant-curve behavior. Keep channel and switch
+adjacent on phones; radio semantics, keyboard arrows/Home/End and reduced motion matter.
+Run validate, check:theme-ui and the four-skin browser suites after theme changes.
+
+## App UX consistency (2026-12-15)
+
+Use settings/SecretInput for passwords, reset PINs and endpoint keys: independently
+masked, labelled reveal controls; never trim credentials or convert PINs to numbers.
+Owner passwords use 8–64 UTF-8 bytes. Keep empty numeric inputs empty until validation;
+zero can disable acquisition or freshness. Accept Changes updates the containing page,
+Save Locally persists a phone draft, Apply Configuration sends it to the controller.
+BLE connection Save Locally deliberately persists its scoped draft; scan/test stay
+explicit controller operations. Resource/component/BLE modals use useEditorDismiss
+for Cancel, backdrop and Android Back. Preserve overlay priority above page leave flows;
+usePageBack registers only on its exact active route. All controls stay theme-aware.
+Run validate, check:ux-ui and check:ble-ui after editing these shared behaviors.
+
+## App rationalization and current contracts (2026-12-14)
+
+The user explicitly requires no backward compatibility. Obsolete local/global keys,
+endpoint/slave converters, virtual sensor parameters, inferred Lua dependencies,
+weekly schedule conversion and the /functions route alias are removed. Keep the
+current resource/command/event contracts, user profiles and native integrations.
+No automatic reset or destructive storage cleanup is authorized by this policy.
+ControlConfigurationStore.activateController(deviceId, remote?) must run before
+reading settings; there is no global settings fallback or catalogue setter.
+Draft stores share draft-store.ts without a cross-controller object cache. Missing
+and empty drafts differ; malformed data/storage failures must remain visible.
+Dashboard models derive from saved configuration and explicit control snapshots.
+The control store is mutable: never cache it solely by its document reference.
+Graph layout is lazy by view; link indexes preserve self-link counts and separate
+ancestor/descendant highlighting. startPolling owns one in-flight task per poller,
+foreground refresh and disposal; callers must reject stale results themselves.
+Pause retained dashboard/editor informational polling; preserve the independent
+alert archive collection and debugger lease rules. Use performance.now for clock anchors.
+Run npm.cmd run validate and optional check:dashboard-ui, check:reports-ui and
+check:ble-ui. See docs/rationalization-2026-12-14.md for scope and measured limits.
+
+## Product release identity (2026-12-14)
+
+Firmware wire firmware_version/build identify the shared platform; product_version
+identifies the product release. Show both in firmware UI and reports. Current OTA
+packages and OTA status require product_version. Activation confirmation must match the candidate product version when
+present. Keep signature bytes untouched; authenticity remains a controller check.
+See ../prakiva_firmware/products/RELEASING.md; run check:releases and full validation.
+
 ## BLE connectivity (2026-12-12)
 
 Read ../prakiva_firmware/docs/ble-endpoints.md. Connectivity is a separate protected,
@@ -69,8 +135,8 @@ show the selected colour/name and close after selection; retain hex wire values.
 Event contract v2 adds `schedule.conditions` (1-16 OR rows; fields within a row AND),
 required minute and optional hour/day-of-week/day-of-month. Date selectors are mutually
 exclusive; `clamp_to_month_end` is allowed only with day-of-month and follows Gregorian
-leap years. Keep no-startup/no-catch-up/no-backwards-replay minute semantics. Read legacy
-weekly schedules and convert app drafts without changing meaning. Boolean `kind:function`
+leap years. Keep no-startup/no-catch-up/no-backwards-replay minute semantics.
+Only the current conditions-array schedule format is accepted. Boolean `kind:function`
 events select declared bool fields, root their dependency chain and fire every valid-true
 CC (no automatic edge/rearm). Preserve graph/deletion/backup validation parity.
 Canonical Lua names are `util` for helpers and `ctrl` for procedure actions. Old names
@@ -79,16 +145,16 @@ editor references and host tests aligned. Advanced network timing remains collap
 
 ## Product customization boundary (2026-12-09)
 
-Firmware developers start at `product/START_HERE.md`. `product/product.json`, custom
-`product/drivers/`, native `product/procedures/` and `product/registration.cpp` are
+Firmware developers start at `products/START_HERE.md`. `products/<name>/product.json`, custom
+`products/<name>/drivers/`, native `products/<name>/procedures/` and `products/<name>/registration.cpp` are
 product-owned. DHT11/DS18B20/simulators live there; never reintroduce concrete product
 sensor names into the platform initializer. `IComponent::configure()` receives
 borrowed `ComponentConfiguration` before begin(); copy needed settings, validate
 resources and keep hardware work bounded. Product sources compile via
 `scripts/build_product.py`; examples are excluded. Preserve the existing wire IDs
-and expanded product definition when reorganizing. Root release metadata/board
-settings and public trust anchor `config/ota_public.pem` stay outside product.
-The signer is `product/prakiva_sign_release.py` (explicit user-requested placement),
+and expanded product definition when reorganizing. Shared platform release metadata and board settings stay at root; product version,
+sequence and public ota_public.pem belong to the selected product directory.
+The signer is `products/prakiva_sign_release.py` (explicit user-requested placement),
 with external private keys and verified P-256 signatures. No automatic key generation
 or rotation. Keep firmware and sibling app contract-check paths synchronized.
 
@@ -151,9 +217,9 @@ Native C++ and user Lua procedures share this runtime; read firmware `docs/nativ
 Product-native declarations are read-only, excluded from user configuration/backups and
 cannot be overridden. ProcedureActuatorDriver is the only trigger adapter; the
 virtual-actuator interface/private dependency bindings are retired.
-A fresh app run must require enrolled biometrics before reusing a saved session.
-After authentication, a memory-only device/token unlock allows ordinary Home/theme
-navigation without another prompt or configuration resynchronization. Logout, token
+Reuse each controller's saved token after server validation, including across app restarts.
+Biometrics/passwords mint a new session only when no valid token remains. A memory-only
+device/token validation cache avoids redundant synchronization during navigation. Logout, token
 replacement and server invalidation revoke that unlock. Password fallback remains available;
 never force enrollment. Cached inactive login pages must not auto-prompt.
 
@@ -163,7 +229,7 @@ Read `../prakiva_firmware/docs/stabilization.md` before changing control/configu
 
 ## Current channel command contract (2026-12-07)
 
-Read `../prakiva_firmware/docs/actuator-channels.md`; it supersedes older slave/Follow endpoint descriptions below. `channel_command_version:1` uses per-channel normalized float commands, clipping to 0-1 and binary positive-ON; physical scaling occurs once in the dispatcher. `resource_value` selects declared float endpoint/function fields with normalized safe fallback. Bool/int sources need explicit Lua conversion. Preserve actuator function execution roots, proposed-declaration deletion/type guards, graph edges and migration parity. Built-in sensor sources and actuator destinations are published read-only; retain locked legacy sensor overrides. User OUT bindings stay component/channel mapped. Procedures are supported; preserve their ownership and cleanup contract. Keep both repositories and backup migrations synchronized.
+Read `../prakiva_firmware/docs/actuator-channels.md`; it supersedes older slave/Follow endpoint descriptions below. `channel_command_version:1` uses per-channel normalized float commands, clipping to 0-1 and binary positive-ON; physical scaling occurs once in the dispatcher. `resource_value` selects declared float endpoint/function fields with normalized safe fallback. Bool/int sources need explicit Lua conversion. Preserve actuator function execution roots, proposed-declaration deletion/type guards, graph edges. Built-in sensor sources and actuator destinations are published read-only; preserve their fixed local bindings. User OUT bindings stay component/channel mapped. Procedures are supported; preserve their ownership and cleanup contract. Keep current app/firmware contracts and backup validation synchronized.
 
 # PRAKIVA app
 
@@ -182,20 +248,7 @@ Read `../AGENTS.md` for the shared protocol and resource-binding verification st
 
 ## Conventions and boundaries
 - Lua `status.endpoints.<id>.received/valid/busy/state` shares the existing endpoint dependency selector. Include action-only endpoints for status dependencies while keeping them excluded from numeric source pickers. Reference examples must guard business reads with valid; only endpoint status is currently implemented under status. Keep firmware admission, deletion guards and backup validation aligned.
-- Endpoint contract v2 is in sibling firmware `docs/endpoints.md`. IN/OUT describes the caller, not source/sink eligibility. Both directions expose declared cached business fields; interaction-only endpoints cannot be selected as sources. OUT has typed required arguments, optional command argument, request mappings/headers and an explicit acquisition schedule; IN owns a local path and key. Authentication never belongs to actuator policies. The `slave` policy ID is labelled Follow endpoint and selects a numeric/bool field plus safe value; threshold rules can also select endpoint fields. Keep declaration normalization, legacy receiver/sender/draft migration, deletion references, graph edges, backup preparation and readback synchronized. Backups include endpoint integration keys/headers, not owner passwords. Run `npm.cmd run check:endpoints` in addition to existing checks. Reconnect after the matching firmware update; do not guess semantics from unversioned directions.
-- Dashboard Tiles/List/Graph are app-only presentations. `dashboard-diagram.ts` derives data/command edges from declarations; never infer component/capability mappings from similar names. Keep native acquisition separate from calibrated sensor values. Phone drafts and last synchronized controller declarations are explicitly labelled; neither proves the active runtime topology. Node positions/view preferences are local, keyed by permanent device ID, and excluded from controller configuration. Graph connections cannot be edited. Keep runtime status reads on demand in existing details. Run `npm.cmd run check:dashboard` for graph/mapping/layout/storage checks.
-- User component declarations use `user-component-configuration.ts` and the Controls tabs (8 sensors + 8 actuators). Validate proposed declarations, never resident topology. Save/Apply topology changes await an explicit reboot; retiring OUT destinations attempt safe commands. Read firmware `docs/user-components.md` and `docs/scripting.md`; keep candidate projection, deletion users, draft migration, backup preparation and readback checks aligned.
-- Resource editing belongs exclusively to Settings > Resources (`ResourcesPage.tsx`): Endpoints and Functions tabs and Procedures. Dashboard tiles open status/inspection only, with no add/edit/delete actions. Editors share the resource modal shell and Accept Changes action; page Save stages drafts and dashboard Apply sends them. Pair code/JSON backgrounds and text through the settings palette across all themes.
-- All sensors use `sensor-source-configuration-store.ts` and `SensorSourceEditor.tsx`, with exactly `{resource_id,return_field}` in `configuration.sensor_sources`. IDs select local/function/endpoint resources; native defaults and local catalogues come from discovery. There is no virtual-sensor parameter editor. Functions remain independent definitions with constants in Lua. Read sibling firmware `docs/sensor-resources.md` before changing migration, source/threshold eligibility, Apply, preparation or backup verification.
-- Run `npm.cmd run check:unused` after adding/removing modules. TypeScript also enforces unused local/parameter checks. Keep required migrations and native Capacitor plugins; lack of a JS import alone does not prove a native plugin has no behavior.
-- Follow nearby formatting (usually four spaces, single quotes, semicolons), functional React components, hooks, PascalCase component files and kebab-case service files. Use explicit types and validate external JSON from `unknown`; keep TypeScript strict mode enabled.
-- Use `controllerRequest` from `services/controller-api.ts`; it serializes nested JSON explicitly, checks acknowledgements and propagates `UNAUTHENTICATED` session invalidation. Add operation-specific response validation in the corresponding service.
-- Obtain capability/channel IDs, ranges, policies and parameter metadata from authenticated firmware capabilities. Keep transport snake_case fields distinct from camelCase UI models.
-- Preserve the distinction between local draft, local Save, Apply Configuration, and explicit restore from controller. Preserve unrelated firmware sections when applying. Key controller-specific state by permanent `device_id`, and verify device identity during synchronization.
-- Remote component settings are lean resource bindings; transport settings belong to user resources. Keep declaration parsing, editors, stores, adapter, eligibility/threshold validation and backup/restore in sync. Do not reintroduce `actuator_channels`, per-component protocol selection or HTTP settings. Run `node tools/check-resource-bindings.mjs` for contract regression checks; it uses the sibling firmware product specification and a mocked controller.
-- Keep skin styling scoped through the existing theme mechanism; presentation changes must not change controller configuration or sensor acquisition.
-- Sensor display freshness uses `sensor-freshness.ts`: compare timestamp progress with local monotonic elapsed time, never subtract controller Unix time from the phone clock. Read the controller cycle and allow two cycles plus polling margin (minimum 15 s). Repeated successful polls of a frozen timestamp must still become stale; zero/missing timestamps use receipt freshness. Stale gauges retain the last value with a warning; invalid/unavailable measurements remain distinct. Run `node tools/check-sensor-freshness.mjs` after changes.
-- Edit native source when needed, but do not hand-edit generated `android/app/src/main/assets`, `capacitor.build.gradle`, `capacitor.settings.gradle`, `dist/` or `node_modules/`.
+- Endpoint contract v2 is in sibling firmware `docs/endpoints.md`. IN/OUT describes the caller, not source/sink eligibility. Typed fields, arguments, mapping, pacing, incoming authentication and declaration-based deletion checks must remain aligned. Accept current versioned declarations only; never infer direction from an unversioned record or reintroduce slave policies/converters. Backups include endpoint keys/headers but no owner passwords. Run check:endpoints and check:bindings.
 
 Product schema v3: discovery remains expanded; optional channel `command` is `state` or `trigger` and must agree with valueType. Procedures are supported. Binding checks run the sibling firmware Python normalizer; Python 3 is required (`PRAKIVA_PYTHON` can select its executable). See firmware `docs/product-definition.md`.
 

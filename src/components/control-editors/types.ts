@@ -8,6 +8,7 @@ import type { ResourceDeclarations } from '../../services/resource-draft-store';
 
 /** Data contract for inline channel editor props. */
 export interface InlineChannelEditorProps {
+    active?: boolean;
     events?: import('../../services/event-configuration').EventDefinitions;
     capabilityId: string;
     channelId: string;

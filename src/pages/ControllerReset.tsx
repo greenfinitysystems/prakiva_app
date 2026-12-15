@@ -1,3 +1,4 @@
+import SecretInput from '../components/settings/SecretInput';
 /**
  * PRAKIVA — ControllerReset
  * Page-level presentation and interaction for controller reset.
@@ -6,7 +7,7 @@ import { ControllerBiometricVault } from '../services/controller-biometric-vault
 import { useState } from 'react';
 import {
     IonAlert, IonBackButton, IonButton, IonButtons, IonCard, IonCardContent,
-    IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage,
+    IonContent, IonHeader, IonIcon, IonItem, IonPage,
     IonText, IonTitle, IonToolbar,
 } from '@ionic/react';
 import { warningOutline } from 'ionicons/icons';
@@ -106,9 +107,8 @@ const ControllerReset: React.FC = () => {
                         </p>
                         <p>This permanently clears the controller's claim, owner account, and provisioning state. After reset, it will return to the initial setup flow and must be claimed again.</p>
                         <IonItem>
-                            <IonLabel position="stacked">Reset PIN (10 digits)</IonLabel>
-                            <IonInput
-                                type="tel"
+
+                            <SecretInput label="Reset PIN (10 digits)"
                                 inputmode="numeric"
                                 autocomplete="off"
                                 maxlength={10}

@@ -54,7 +54,7 @@ export async function waitForReboot(t: OtaTarget, id: string, signal: AbortSigna
 export function activationOutcome(p: PendingActivation, s: ControllerOtaStatus): 'accepted' | 'previous' | 'pending' | 'unknown' {
     // Do not classify an image as accepted while trial verification is pending.
     if (s.activation_pending || s.running_image_state === 0 || s.running_image_state === 1 || s.health_state === 'PENDING_STARTUP') return 'pending';
-    if (s.release_sequence === p.candidate.release_sequence && s.firmware_build === p.candidate.firmware_build && s.firmware_version === p.candidate.firmware_version && s.product_id === p.candidate.product_id && s.hardware_family === p.candidate.hardware_family && s.hardware_revision === p.candidate.hardware_revision && s.running_image_state === 2 && (s.health_state === 'NOT_PENDING' || s.health_state === 'VALID')) return 'accepted';
+    if (s.release_sequence === p.candidate.release_sequence && s.firmware_build === p.candidate.firmware_build && s.firmware_version === p.candidate.firmware_version && s.product_version === p.candidate.product_version && s.product_id === p.candidate.product_id && s.hardware_family === p.candidate.hardware_family && s.hardware_revision === p.candidate.hardware_revision && s.running_image_state === 2 && (s.health_state === 'NOT_PENDING' || s.health_state === 'VALID')) return 'accepted';
     if (s.release_sequence === p.previous.release_sequence && s.firmware_build === p.previous.firmware_build && s.firmware_version === p.previous.firmware_version && s.transfer_state === 'IDLE') return 'previous';
     return 'unknown';
 }

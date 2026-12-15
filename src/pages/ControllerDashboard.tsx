@@ -1,9 +1,9 @@
+import { startPolling } from '../services/polling';
 import { BleConnectionDraftStore } from '../services/ble-connections';
 import { debugRequest } from '../services/controller-debug';
 import EventSection from '../components/controller-dashboard/EventSection';
 import { parseEvents, EventDraftStore } from '../services/event-configuration';
 import ProcedureSection from '../components/controller-dashboard/ProcedureSection';
-import { ControllerBiometricVault } from '../services/controller-biometric-vault';
 import { ProcedureDraftStore, effectiveProcedures } from '../services/procedure-configuration';
 import { productSensors, productActuators } from '../services/product-definition';
 import { effectiveSensorSources } from '../services/channel-contract';
@@ -36,7 +36,7 @@ import { ControllerSynchronizationStore } from '../services/controller-synchroni
 import { ControllerSessionStore } from '../services/controller-session-store';
 import { RemoteActuatorConfigurationStore, parseRemoteActuators } from '../services/remote-actuator-configuration-store';
 import { SensorSourceConfigurationStore, parseSensorSources } from '../services/sensor-source-configuration-store';
-import { ControlConfigurationStore, isControlConfigurationDocument, setControllerCapabilities } from '../services/control-configuration-store';
+import { ControlConfigurationStore, isControlConfigurationDocument, type StoredControlConfiguration } from '../services/control-configuration-store';
 import {
     getConfigurationSyncStatus, getControllerSyncRecord,
     markConfigurationApplied, markConfigurationApplying, markConfigurationApplyFailed,
@@ -79,12 +79,12 @@ const ControllerDashboard: React.FC = () => {
 
     const [discovery, setDiscovery] = useState<ControllerCapabilitiesDocument | null>(null);
     useEffect(()=>{
-        if(!controller||!discovery?.operations.get_debug)return;
+        if(location.pathname !== '/controller-dashboard'||!controller||!discovery?.operations.get_debug)return;
         let active=true;
-        const read=()=>{void debugRequest(controller,'get_debug').then(s=>{if(active)setDebugPaused(s.active);}).catch(()=>{});};
-        read();const timer=window.setInterval(read,10000);
-        return ()=>{active=false;window.clearInterval(timer);};
-    },[controller,discovery]);
+        const read=()=>debugRequest(controller,'get_debug').then(s=>{if(active)setDebugPaused(s.active);}).catch(()=>{});
+        const stop=startPolling(read,10000);
+        return ()=>{active=false;stop();};
+    },[controller,discovery,location.pathname]);
 
     const [diagramSelection, setDiagramSelection] = useState<{ node: DiagramNode; source: DiagramSource } | null>(null);
     const [resourceInvokeSupported,setResourceInvokeSupported]=useState(false);
@@ -97,6 +97,7 @@ const ControllerDashboard: React.FC = () => {
     const [sessionToken, setSessionToken] = useState('');
     const [loggingOut, setLoggingOut] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [controlSnapshot, setControlSnapshot] = useState<Record<string, StoredControlConfiguration>>({});
     const [policies, setPolicies] = useState<PolicyMap>({});
     const [configurationRebootRequired, setConfigurationRebootRequired] = useState(false);
     const [configurationStartupFailed, setConfigurationStartupFailed] = useState(false);
@@ -131,11 +132,12 @@ const ControllerDashboard: React.FC = () => {
     }, [controller, sessionToken, checking]);
 
     useEffect(() => {
-        if (!capabilities.length) return;
+        if (location.pathname !== '/controller-dashboard' || !capabilities.length) return;
         /** Refresh draft. */
         const refreshDraft = () => {
             setHasUnsavedChanges(ControlConfigurationStore.hasUnsavedChanges());
             if (controller) setApplyRecord(getControllerSyncRecord(controller.deviceId));
+            setControlSnapshot(Object.fromEntries(capabilities.map(capability => [capability.id, ControlConfigurationStore.getControl(capability.id)])));
             setPolicies(ControlConfigurationStore.getChannelPolicies());
             const widgets: Record<string, SensorWidgetType> = {};
             for (const capability of capabilities.filter(c => c.kind === 'sensor')) {
@@ -147,7 +149,7 @@ const ControllerDashboard: React.FC = () => {
         };
         refreshDraft();
         return ControlConfigurationStore.subscribe(refreshDraft);
-    }, [controller, capabilities]);
+    }, [controller, capabilities, location.pathname]);
 
     useEffect(() => {
         /** On sync state changed using event. */
@@ -341,9 +343,6 @@ const ControllerDashboard: React.FC = () => {
             try {
                 const session = await ControllerSessionStore.load(controller.deviceId);
                 if (!session) { navigate('/controller-login', { replace: true, state: { controller } }); return; }
-                if (!ControllerSessionStore.isUnlocked(controller.deviceId, session.sessionToken) && await ControllerBiometricVault.has(controller.deviceId)) {
-                    navigate('/controller-login', { replace: true, state: { controller } }); return;
-                }
                 const valid = await validateOwnerSession(controller.address, controller.httpPort, session.sessionToken);
                 if (!active) return;
                 if (!valid) {
@@ -357,7 +356,7 @@ const ControllerDashboard: React.FC = () => {
                 const snapshot = await ControllerSynchronizationStore.load(controller.deviceId);
                 if (snapshot && active) {
                     setDiscovery(snapshot.capabilities);
-                    setControllerCapabilities(snapshot.capabilities.capabilities);
+                    ControlConfigurationStore.activateController(controller.deviceId, snapshot.configuration.configuration?.app_configuration);
                     setCapabilities(snapshot.capabilities.capabilities);
                     setPasswordChangeSupported(snapshot.capabilities.operations?.change_owner_password === true);
                     setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);setConnectivitySupported(snapshot.capabilities.operations?.get_ble_status === true);
@@ -400,20 +399,23 @@ const ControllerDashboard: React.FC = () => {
 
     // Dashboard visibility is based on committed configuration, not a default
     // inferred from the firmware's list of supported options.
-    const resources = controller ? (ResourceDraftStore.get(controller.deviceId) ?? resourceDeclarations(savedConfiguration.user_resources)) : {};
-    const functions = controller ? (FunctionDraftStore.get(controller.deviceId) ?? parseFunctions(savedConfiguration.functions)) : {};
-    const remoteBindings = { ...parseRemoteActuators(savedConfiguration.remote_actuators), ...(controller ? RemoteActuatorConfigurationStore.getAll(controller.deviceId) : {}) };
-    const sensorSources = effectiveSensorSources(sensorDeclarations,parseSensorSources(savedConfiguration.sensor_sources),controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {});
-    const savedResources = resourceDeclarations(savedConfiguration.user_resources);
-    const savedFunctions = parseFunctions(savedConfiguration.functions);
-    const savedDiscovery = discovery ? projectUserComponents(discovery, parseUserComponents(savedConfiguration)) : null;
-    const phoneDiscovery = discovery ? projectUserComponents(discovery, (controller ? UserComponentDraftStore.get(controller.deviceId) : null) ?? parseUserComponents(savedConfiguration)) : null;
-    const phoneConfiguration = { ...savedConfiguration, events: controller ? EventDraftStore.get(controller.deviceId) ?? savedConfiguration.events ?? {} : {}, procedures: controller ? ProcedureDraftStore.get(controller.deviceId) ?? savedConfiguration.procedures ?? {} : {}, user_resources: resources, sensor_sources: sensorSources, remote_actuators: remoteBindings,
-        app_configuration: { controls: Object.fromEntries((phoneDiscovery?.capabilities ?? []).map(capability => [capability.id, ControlConfigurationStore.getControl(capability.id)])) } };
-    const phoneDiagram = phoneDiscovery ? buildDashboardDiagram(phoneDiscovery, phoneConfiguration, functions, labels) : { nodes: [], edges: [] };
-    const savedLabels = isRecord(savedConfiguration.app_configuration) && isRecord(savedConfiguration.app_configuration.presentation) && isRecord(savedConfiguration.app_configuration.presentation.capabilityLabels)
-        ? Object.fromEntries(Object.entries(savedConfiguration.app_configuration.presentation.capabilityLabels).filter((entry): entry is [string, string] => typeof entry[1] === 'string')) : {};
-    const savedDiagram = savedDiscovery ? buildDashboardDiagram(savedDiscovery, savedConfiguration, savedFunctions, savedLabels) : { nodes: [], edges: [] };
+    const { resources, functions, remoteBindings, sensorSources, savedResources, savedFunctions, phoneDiscovery, phoneConfiguration, phoneDiagram, savedDiagram } = useMemo(() => {
+        const resources = controller ? (ResourceDraftStore.get(controller.deviceId) ?? resourceDeclarations(savedConfiguration.user_resources)) : {};
+        const functions = controller ? (FunctionDraftStore.get(controller.deviceId) ?? parseFunctions(savedConfiguration.functions)) : {};
+        const remoteBindings = { ...parseRemoteActuators(savedConfiguration.remote_actuators), ...(controller ? RemoteActuatorConfigurationStore.getAll(controller.deviceId) : {}) };
+        const sensorSources = effectiveSensorSources(sensorDeclarations,parseSensorSources(savedConfiguration.sensor_sources),controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {});
+        const savedResources = resourceDeclarations(savedConfiguration.user_resources);
+        const savedFunctions = parseFunctions(savedConfiguration.functions);
+        const savedDiscovery = discovery ? projectUserComponents(discovery, parseUserComponents(savedConfiguration)) : null;
+        const phoneDiscovery = discovery ? projectUserComponents(discovery, (controller ? UserComponentDraftStore.get(controller.deviceId) : null) ?? parseUserComponents(savedConfiguration)) : null;
+        const phoneConfiguration = { ...savedConfiguration, events: controller ? EventDraftStore.get(controller.deviceId) ?? savedConfiguration.events ?? {} : {}, procedures: controller ? ProcedureDraftStore.get(controller.deviceId) ?? savedConfiguration.procedures ?? {} : {}, user_resources: resources, sensor_sources: sensorSources, remote_actuators: remoteBindings,
+            app_configuration: { controls: controlSnapshot } };
+        const phoneDiagram = phoneDiscovery ? buildDashboardDiagram(phoneDiscovery, phoneConfiguration, functions, labels) : { nodes: [], edges: [] };
+        const savedLabels = isRecord(savedConfiguration.app_configuration) && isRecord(savedConfiguration.app_configuration.presentation) && isRecord(savedConfiguration.app_configuration.presentation.capabilityLabels)
+            ? Object.fromEntries(Object.entries(savedConfiguration.app_configuration.presentation.capabilityLabels).filter((entry): entry is [string, string] => typeof entry[1] === 'string')) : {};
+        const savedDiagram = savedDiscovery ? buildDashboardDiagram(savedDiscovery, savedConfiguration, savedFunctions, savedLabels) : { nodes: [], edges: [] };
+        return { resources, functions, remoteBindings, sensorSources, savedResources, savedFunctions, phoneDiscovery, phoneConfiguration, phoneDiagram, savedDiagram };
+    }, [controller, savedConfiguration, sensorDeclarations, discovery, labels, controlSnapshot]);
     const actuators = capabilities.filter(item =>
         item.kind === 'actuator' && item.channels.some(channel => {
             const key = channelPolicyKey(item.id, channel.id);
@@ -536,7 +538,7 @@ const ControllerDashboard: React.FC = () => {
             {error && <IonText color="danger"><p>{error}</p></IonText>}
             {saveError && <IonText color="danger"><p>{saveError}</p></IonText>}
 
-            <ControllerClock address={controller.address} httpPort={controller.httpPort} sessionToken={sessionToken} />
+            <ControllerClock address={controller.address} httpPort={controller.httpPort} sessionToken={sessionToken} active={location.pathname === '/controller-dashboard'} />
             {!checking && <DashboardViews key={controller.deviceId} deviceId={controller.deviceId} phoneDiagram={phoneDiagram} savedDiagram={savedDiagram} rebootRequired={configurationRebootRequired} disabled={applyBusy || !sessionToken} onOpen={openDiagramNode}>
             <h2 className="capability-section-title" aria-label="Actuators" title="Actuators"><IonIcon icon={settingsOutline} aria-hidden="true" /></h2>
             <IonGrid className="capability-grid">

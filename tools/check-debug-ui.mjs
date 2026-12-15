@@ -14,7 +14,7 @@ for(const [id,e]of Object.entries(configuration.events??{}))baseline.events[id]=
 const browser=await chromium.launch({headless:true,...(process.env.PRAKIVA_BROWSER?{executablePath:process.env.PRAKIVA_BROWSER}:{})});
 let cases=0;
 try{
- for(const skin of ['default','instrument','digital'])for(const colorScheme of ['light','dark'])for(const width of [390,1100]){
+ for(const skin of ['default','instrument','digital','aurora'])for(const colorScheme of ['light','dark'])for(const width of [390,1100]){
   const page=await browser.newPage({viewport:{width,height:1000},colorScheme,reducedMotion:'reduce'}),errors=[],operations=[];
   page.on('pageerror',e=>errors.push(e.message));
   let malformed=skin==='default'&&colorScheme==='light'&&width===390;

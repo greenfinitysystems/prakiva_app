@@ -1,3 +1,4 @@
+import { startPolling } from '../../services/polling';
 /**
  * PRAKIVA — ControllerClock
  * Reusable UI or supporting logic for controller clock.
@@ -10,40 +11,40 @@ interface Props {
     address: string;
     httpPort: number;
     sessionToken: string;
+    active?: boolean;
 }
 
 /** Controller schedule time, not the handset's local timezone or clock. */
-const ControllerClock: React.FC<Props> = ({ address, httpPort, sessionToken }) => {
+const ControllerClock: React.FC<Props> = ({ address, httpPort, sessionToken, active: visible = true }) => {
     const [sample, setSample] = useState<{ status: TimeStatus; receivedAt: number } | null>(null);
-    const [now, setNow] = useState(() => Date.now());
+    const [now, setNow] = useState(() => performance.now());
     const [stale, setStale] = useState(false);
 
     useEffect(() => {
         setSample(null);
         setStale(false);
-        if (!sessionToken) return;
+        if (!sessionToken || !visible) return;
         let active = true;
         /** Refresh. */
         const refresh = async () => {
             try {
                 const status = await getTimeStatus(address, httpPort, sessionToken);
                 if (active) {
-                    setSample({ status, receivedAt: Date.now() });
+                    setSample({ status, receivedAt: performance.now() });
                     setStale(false);
                 }
             } catch {
                 if (active) setStale(true);
             }
         };
-        void refresh();
-        const syncInterval = window.setInterval(() => { void refresh(); }, 60_000);
-        const tickInterval = window.setInterval(() => setNow(Date.now()), 1000);
+        const stopSync = startPolling(refresh, 60_000);
+        const stopTicks = startPolling(() => setNow(performance.now()), 1000);
         return () => {
             active = false;
-            window.clearInterval(syncInterval);
-            window.clearInterval(tickInterval);
+            stopSync();
+            stopTicks();
         };
-    }, [address, httpPort, sessionToken]);
+    }, [address, httpPort, sessionToken, visible]);
 
     const valid = sample?.status.clock_valid && Number.isFinite(sample.status.schedule_unix_time)
         && sample.status.schedule_unix_time > 0;

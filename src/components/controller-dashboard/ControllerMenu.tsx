@@ -8,6 +8,7 @@ import {
     IonItem,
     IonLabel,
     IonList,
+    IonListHeader,
     IonPopover,
 } from '@ionic/react';
 import {
@@ -81,12 +82,18 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
         side="bottom"
         alignment="end"
     >
-        <IonList lines="none">
+        <IonList lines="none" className="controller-navigation">
+            <IonListHeader>Automation</IonListHeader>
             <IonItem button onClick={onControls}>
                 <IonIcon slot="start" icon={settingsOutline} />
                 <IonLabel>Controls</IonLabel>
             </IonItem>
             {onResources && <IonItem button onClick={onResources}><IonIcon slot="start" icon={gitNetworkOutline}/><IonLabel>Resources</IonLabel></IonItem>}
+            <IonItem button disabled={applyBusy} onClick={onApply}>
+                <IonIcon slot="start" icon={cloudUploadOutline} color={applyStatusColor} />
+                <IonLabel>Apply Configuration</IonLabel>
+            </IonItem>
+            <IonListHeader>Connections &amp; controller</IonListHeader>
             {onConnectivity && <IonItem button onClick={onConnectivity}><IonIcon slot="start" icon={bluetoothOutline}/><IonLabel>Connectivity</IonLabel></IonItem>}
             <IonItem button onClick={onSystemTiming}><IonIcon slot="start" icon={timeOutline} /><IonLabel>System Timing</IonLabel></IonItem>
             <IonItem button onClick={onWifi}>
@@ -97,18 +104,17 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
                 <IonIcon slot="start" icon={timeOutline} />
                 <IonLabel>Time</IonLabel>
             </IonItem>
+            <IonListHeader>Monitoring &amp; tools</IonListHeader>
             <IonItem button onClick={onNetworkMonitor}><IonIcon slot="start" icon={pulseOutline}/><IonLabel>Network Monitor</IonLabel></IonItem>
             <IonItem button onClick={onDiagnostics}><IonIcon slot="start" icon={alertCircleOutline}/><IonLabel>Diagnostics &amp; Alerts</IonLabel></IonItem>
             {onDebug && <IonItem button onClick={onDebug}><IonIcon slot="start" icon={bugOutline}/><IonLabel>Debugger</IonLabel></IonItem>}
             <IonItem button onClick={onReports}><IonIcon slot="start" icon={documentTextOutline}/><IonLabel>Reports</IonLabel></IonItem>
+            <IonListHeader>Maintenance &amp; account</IonListHeader>
             <IonItem button onClick={onMaintenance}>
                 <IonIcon slot="start" icon={archiveOutline} />
                 <IonLabel>Maintenance</IonLabel>
             </IonItem>
-            <IonItem button disabled={applyBusy} onClick={onApply}>
-                <IonIcon slot="start" icon={cloudUploadOutline} color={applyStatusColor} />
-                <IonLabel>Apply Configuration</IonLabel>
-            </IonItem>
+
             {onChangePassword && <IonItem button onClick={onChangePassword}><IonIcon slot="start" icon={lockClosedOutline}/><IonLabel>Change Password</IonLabel></IonItem>}
             <IonItem button disabled={loggingOut} onClick={onLogout}>
                 <IonIcon slot="start" icon={logOutOutline} />

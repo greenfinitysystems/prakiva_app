@@ -1,3 +1,4 @@
+import { createDraftStore } from './draft-store';
 import { isRecord } from './resource-bindings';
 
 export type FunctionReturnType = 'float' | 'int' | 'bool' | 'string';
@@ -28,11 +29,8 @@ export function parseFunctions(raw: unknown): FunctionDefinitions {
             if (!Array.isArray(value) || value.length > 24 || !value.every(item => typeof item === 'string' && identifier.test(item))) throw new Error(`Invalid dependencies in ${id}.`);
             return [...new Set(value as string[])];
         };
-        const source = entry.source;
-        const legacy = entry.resource_dependencies === undefined || entry.actuator_dependencies === undefined;
-        const inferred = (collection: string): string[] => legacy ? [...source.matchAll(new RegExp(`${collection}(?:\\.([A-Za-z_][A-Za-z0-9_]*)|\\[\\s*["']([^"']+)["']\\s*\\])`, 'g'))].map(match => match[1] ?? match[2]).filter(id => identifier.test(id)) : [];
         if (!entry.source.trim() || new TextEncoder().encode(entry.source).length > 4096 || entry.source.includes('\0') || !Object.keys(fields).length || Object.keys(fields).length > 16) throw new Error(`Function ${id} needs source (at most 4096 bytes) and 1–16 returns.`);
-        Object.defineProperty(result, id, { value: { source: entry.source, returns: fields, dependencies: deps(entry.dependencies), sensor_dependencies: [...new Set([...deps(entry.sensor_dependencies), ...inferred("sensors")])], resource_dependencies: [...new Set([...deps(entry.resource_dependencies), ...inferred("resources")])], actuator_dependencies: [...new Set([...deps(entry.actuator_dependencies), ...inferred("actuators")])] }, enumerable: true, writable: true, configurable: true });
+        Object.defineProperty(result, id, { value: { source: entry.source, returns: fields, dependencies: deps(entry.dependencies), sensor_dependencies: deps(entry.sensor_dependencies), resource_dependencies: deps(entry.resource_dependencies), actuator_dependencies: deps(entry.actuator_dependencies) }, enumerable: true, writable: true, configurable: true });
     }
     if (Object.keys(result).length > 16) throw new Error('Maximum sixteen functions.');
     return result;
@@ -54,11 +52,4 @@ export function validateFunctionGraph(functions: FunctionDefinitions, sensors: R
     for (const id of Object.keys(functions)) visit(id);
 }
 const key = (id: string) => `prakiva.function-draft.v1.${id}`;
-export const FunctionDraftStore = {
-    get(id: string): FunctionDefinitions | null {
-        const raw = localStorage.getItem(key(id));
-        return raw === null ? null : parseFunctions(JSON.parse(raw));
-    },
-    set(id: string, definitions: FunctionDefinitions) { localStorage.setItem(key(id), JSON.stringify(parseFunctions(definitions))); },
-    clear(id: string) { localStorage.removeItem(key(id)); },
-};
+export const FunctionDraftStore = createDraftStore(key, parseFunctions);

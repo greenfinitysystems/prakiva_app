@@ -137,7 +137,7 @@ export async function restoreSystemBackup(controller: SavedController, token: st
     if (!isControlConfigurationDocument(backup.configuration.app_configuration)) {
         throw new Error('Backup contains no valid app configuration.');
     }
-    // Prepare migrations without writing; compare read-back with the reviewed canonical payload.
+    // Prepare without writing; compare read-back with the reviewed canonical payload.
     let restoreConfiguration = backup.configuration;
     if (capabilities.operations.prepare_configuration) {
         const prepared = await controllerRequest(controller.address, controller.httpPort, 'prepare_configuration', { session_token: token, configuration: backup.configuration });

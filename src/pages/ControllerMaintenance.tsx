@@ -233,7 +233,7 @@ const ControllerMaintenance: React.FC = () => {
                         ['Firmware', <>{ota?.firmware_version ?? identity?.firmware_version ?? controller.firmwareVersion}{(ota?.firmware_build ?? identity?.firmware_build) ? ` · ${ota?.firmware_build ?? identity?.firmware_build}` : ''}</>],
                         ['IP address', <>{controller.address}<IonButton fill="clear" aria-label="Copy IP address" onClick={() => void copyAddress(controller.address)}><IonIcon icon={copyOutline}/></IonButton></>],
                         ['MAC address (Wi-Fi STA)', <>{identity?.mac_address ?? 'Not available'}{identity?.mac_address && <IonButton fill="clear" aria-label="Copy MAC address" onClick={() => void copyAddress(identity.mac_address!)}><IonIcon icon={copyOutline}/></IonButton>}</>],
-                        ['Device ID', controller.deviceId], ['API protocol', controller.protocolVersion], ['Release sequence', ota?.release_sequence ?? 'Not available'],
+                        ['Product version', ota?.product_version ?? identity?.product_version ?? 'Not available'], ['Device ID', controller.deviceId], ['API protocol', controller.protocolVersion], ['Release sequence', ota?.release_sequence ?? 'Not available'],
                         ['Settings saved (last synchronized)', snapshot ? (snapshot.configuration.configuration_exists ? 'Yes' : 'Not yet') : 'Not available'],
                     ]}/>
                 </SettingsSection>

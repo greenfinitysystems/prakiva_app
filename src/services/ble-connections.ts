@@ -1,3 +1,4 @@
+import { createDraftStore } from './draft-store';
 import { controllerRequest } from './controller-api';
 import { ControllerSessionStore } from './controller-session-store';
 import type { SavedController } from '../models/saved-controller';
@@ -32,11 +33,7 @@ export function validateBleReferences(configuration: Record<string, unknown>): v
     }
 }
 const key = (id: string) => `prakiva.ble-connections.v1.${id}`;
-export const BleConnectionDraftStore = {
-    get(id: string): BleConnections | null { const raw = localStorage.getItem(key(id)); return raw === null ? null : parseBleConnections(JSON.parse(raw)); },
-    set(id: string, value: BleConnections) { localStorage.setItem(key(id), JSON.stringify(parseBleConnections(value))); },
-    clear(id: string) { localStorage.removeItem(key(id)); },
-};
+export const BleConnectionDraftStore = createDraftStore(key, parseBleConnections);
 export function parseBleStatus(value: unknown): BleStatus {
     if (!isRecord(value) || value.contract_version !== 1 || typeof value.enabled !== 'boolean' || typeof value.initialized !== 'boolean' || !isRecord(value.connections)) throw new Error('Controller returned incomplete BLE status.');
     for (const entry of Object.values(value.connections)) if (!isRecord(entry) || typeof entry.connected !== 'boolean' || typeof entry.state !== 'string') throw new Error('Invalid BLE connection status.');

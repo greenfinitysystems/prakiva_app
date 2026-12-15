@@ -7,6 +7,7 @@ import { controllerRequest, ControllerApiError } from './controller-api';
 /** Data contract for controller ota status. */
 export interface ControllerOtaStatus extends Record<string, unknown> {
     firmware_version: string;
+    product_version: string;
     firmware_build: string;
     release_sequence: number;
     hardware_family: string;
@@ -30,5 +31,6 @@ export async function getControllerOtaStatus(address: string, port: number, toke
         !Number.isSafeInteger(data.release_sequence) || !Number.isSafeInteger(data.running_image_state)) {
         throw new ControllerApiError('Controller returned an invalid OTA status.');
     }
+    if (typeof data.product_version !== 'string' || !/^[A-Za-z0-9_.+-]{1,31}$/.test(data.product_version)) throw new ControllerApiError('Controller returned an invalid product version.');
     return data;
 }

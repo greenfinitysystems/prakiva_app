@@ -1,0 +1,143 @@
+/* Aurora: a quiet instrument desk. Fixed dark palette, no network assets. */
+html[data-prakiva-skin="aurora"], html[data-prakiva-skin="aurora"] body {
+ color-scheme:dark;
+ --ion-background-color:#17191e; --ion-background-color-rgb:23,25,30;
+ --ion-text-color:#f2eee6; --ion-text-color-rgb:242,238,230;
+ --ion-card-background:#23262d; --ion-item-background:#23262d;
+ --ion-toolbar-background:#1d2026; --ion-border-color:#41454f;
+ --ion-color-primary:#efbe73; --ion-color-primary-rgb:239,190,115;
+ --ion-color-primary-contrast:#272016; --ion-color-primary-contrast-rgb:39,32,22;
+ --ion-color-primary-shade:#d2a765; --ion-color-primary-tint:#f1c581;
+ --ion-color-secondary:#8bd5be; --ion-color-secondary-rgb:139,213,190;
+ --ion-color-secondary-contrast:#122a22; --ion-color-secondary-contrast-rgb:18,42,34;
+ --ion-color-secondary-shade:#7abca7; --ion-color-secondary-tint:#97d9c5;
+ --ion-color-tertiary:#c1b5ed; --ion-color-tertiary-rgb:193,181,237;
+ --ion-color-tertiary-contrast:#242031; --ion-color-tertiary-contrast-rgb:36,32,49;
+ --ion-color-tertiary-shade:#aa9fd1; --ion-color-tertiary-tint:#c7bcEF;
+ --ion-color-success:#8bd5be; --ion-color-success-rgb:139,213,190;
+ --ion-color-success-contrast:#122a22; --ion-color-success-contrast-rgb:18,42,34;
+ --ion-color-success-shade:#7abca7; --ion-color-success-tint:#97d9c5;
+ --ion-color-warning:#f2c276; --ion-color-warning-rgb:242,194,118;
+ --ion-color-warning-contrast:#30200b; --ion-color-warning-contrast-rgb:48,32,11;
+ --ion-color-warning-shade:#d5ab68; --ion-color-warning-tint:#f3c884;
+ --ion-color-danger:#ff9b92; --ion-color-danger-rgb:255,155,146;
+ --ion-color-danger-contrast:#38120e; --ion-color-danger-contrast-rgb:56,18,14;
+ --ion-color-danger-shade:#e08880; --ion-color-danger-tint:#ffa59d;
+ --ion-color-medium:#b5b7c2; --ion-color-medium-rgb:181,183,194;
+ --ion-color-medium-contrast:#17191e; --ion-color-medium-contrast-rgb:23,25,30;
+ --ion-color-medium-shade:#a4a7b2; --ion-color-medium-tint:#bdbeC8;
+ --ion-color-light:#32363f; --ion-color-light-rgb:50,54,63;
+ --ion-color-light-contrast:#f2eee6; --ion-color-light-contrast-rgb:242,238,230;
+ --ion-color-light-shade:#2c3037; --ion-color-light-tint:#474a52;
+ --ion-color-dark:#f2eee6; --ion-color-dark-rgb:242,238,230;
+ --ion-color-dark-contrast:#17191e; --ion-color-dark-contrast-rgb:23,25,30;
+ --ion-color-dark-shade:#d5d1ca; --ion-color-dark-tint:#f3f0e9;
+ --prakiva-page-bg:#17191e; --prakiva-card-bg:#23262d;
+ --prakiva-muted:#b5b7c2; --prakiva-card-radius:14px;
+ --prakiva-binary-curve-color:#8bd5be; --capability-tile-radius:14px;
+ --ion-color-step-50:#222428; --ion-background-color-step-50:#222428;
+ --ion-text-color-step-50:color-mix(in srgb,#f2eee6 95%,#17191e);
+ --ion-color-step-100:#2d2e32; --ion-background-color-step-100:#2d2e32;
+ --ion-text-color-step-100:color-mix(in srgb,#f2eee6 90%,#17191e);
+ --ion-color-step-150:#38393c; --ion-background-color-step-150:#38393c;
+ --ion-text-color-step-150:color-mix(in srgb,#f2eee6 85%,#17191e);
+ --ion-color-step-200:#434446; --ion-background-color-step-200:#434446;
+ --ion-text-color-step-200:color-mix(in srgb,#f2eee6 80%,#17191e);
+ --ion-color-step-250:#4e4e50; --ion-background-color-step-250:#4e4e50;
+ --ion-text-color-step-250:color-mix(in srgb,#f2eee6 75%,#17191e);
+ --ion-color-step-300:#59595a; --ion-background-color-step-300:#59595a;
+ --ion-text-color-step-300:color-mix(in srgb,#f2eee6 70%,#17191e);
+ --ion-color-step-350:#646464; --ion-background-color-step-350:#646464;
+ --ion-text-color-step-350:color-mix(in srgb,#f2eee6 65%,#17191e);
+ --ion-color-step-400:#6f6e6e; --ion-background-color-step-400:#6f6e6e;
+ --ion-text-color-step-400:color-mix(in srgb,#f2eee6 60%,#17191e);
+ --ion-color-step-450:#7a7978; --ion-background-color-step-450:#7a7978;
+ --ion-text-color-step-450:color-mix(in srgb,#f2eee6 55%,#17191e);
+ --ion-color-step-500:#848482; --ion-background-color-step-500:#848482;
+ --ion-text-color-step-500:color-mix(in srgb,#f2eee6 50%,#17191e);
+ --ion-color-step-550:#8f8e8c; --ion-background-color-step-550:#8f8e8c;
+ --ion-text-color-step-550:color-mix(in srgb,#f2eee6 45%,#17191e);
+ --ion-color-step-600:#9a9996; --ion-background-color-step-600:#9a9996;
+ --ion-text-color-step-600:color-mix(in srgb,#f2eee6 40%,#17191e);
+ --ion-color-step-650:#a5a3a0; --ion-background-color-step-650:#a5a3a0;
+ --ion-text-color-step-650:color-mix(in srgb,#f2eee6 35%,#17191e);
+ --ion-color-step-700:#b0aeaa; --ion-background-color-step-700:#b0aeaa;
+ --ion-text-color-step-700:color-mix(in srgb,#f2eee6 30%,#17191e);
+ --ion-color-step-750:#bbb9b4; --ion-background-color-step-750:#bbb9b4;
+ --ion-text-color-step-750:color-mix(in srgb,#f2eee6 25%,#17191e);
+ --ion-color-step-800:#c6c3be; --ion-background-color-step-800:#c6c3be;
+ --ion-text-color-step-800:color-mix(in srgb,#f2eee6 20%,#17191e);
+ --ion-color-step-850:#d1cec8; --ion-background-color-step-850:#d1cec8;
+ --ion-text-color-step-850:color-mix(in srgb,#f2eee6 15%,#17191e);
+ --ion-color-step-900:#dcd9d2; --ion-background-color-step-900:#dcd9d2;
+ --ion-text-color-step-900:color-mix(in srgb,#f2eee6 10%,#17191e);
+ --ion-color-step-950:#e7e3dc; --ion-background-color-step-950:#e7e3dc;
+ --ion-text-color-step-950:color-mix(in srgb,#f2eee6 5%,#17191e);
+}
+html[data-prakiva-skin="aurora"] body, html[data-prakiva-skin="aurora"] ion-app { background:var(--ion-background-color); color:var(--ion-text-color); }
+html[data-prakiva-skin="aurora"] ion-content { --background:var(--ion-background-color); --color:var(--ion-text-color); }
+html[data-prakiva-skin="aurora"] ion-toolbar { --background:#1d2026; --color:#f2eee6; --border-color:#41454f; }
+html[data-prakiva-skin="aurora"] ion-title { font-size:1.05rem; font-weight:650; letter-spacing:.015em; }
+html[data-prakiva-skin="aurora"] ion-card { --background:#23262d; color:#f2eee6; border:1px solid #41454f; box-shadow:0 5px 18px #0002; }
+html[data-prakiva-skin="aurora"] ion-card-title { --color:#f2eee6; color:#f2eee6; }
+html[data-prakiva-skin="aurora"] ion-card-subtitle { --color:#b5b7c2; color:#b5b7c2; }
+html[data-prakiva-skin="aurora"] ion-item { --background:#23262d; --color:#f2eee6; --border-color:#41454f; --detail-icon-color:#efbe73; }
+html[data-prakiva-skin="aurora"] ion-input, html[data-prakiva-skin="aurora"] ion-select, html[data-prakiva-skin="aurora"] ion-textarea { --color:#f2eee6; --placeholder-color:#b5b7c2; --placeholder-opacity:1; }
+html[data-prakiva-skin="aurora"] ion-button { --border-radius:9px; font-weight:650; letter-spacing:.015em; }
+html[data-prakiva-skin="aurora"] ion-button[fill="solid"] { --box-shadow:inset 0 1px 0 #fff3,0 2px 4px #0003; }
+html[data-prakiva-skin="aurora"] ion-alert { --background:#282c34; --color:#f2eee6; --backdrop-opacity:.65; }
+html[data-prakiva-skin="aurora"] ion-popover { --background:#23262d; --box-shadow:0 12px 40px #0007; }
+html[data-prakiva-skin="aurora"] .alert-title, html[data-prakiva-skin="aurora"] .alert-message { color:#f2eee6; }
+html[data-prakiva-skin="aurora"] .settings-page { --settings-warning:#f2c276; }
+html[data-prakiva-skin="aurora"] .diagnostics-page { --diag-warning:#f2c276; }
+html[data-prakiva-skin="aurora"] .settings-section, html[data-prakiva-skin="aurora"] .diagnostics-section { box-shadow:0 4px 16px #0002; }
+html[data-prakiva-skin="aurora"] .settings-hero h1, html[data-prakiva-skin="aurora"] .diagnostics-hero h1 { letter-spacing:-.025em; font-weight:650; }
+html[data-prakiva-skin="aurora"] .settings-eyebrow, html[data-prakiva-skin="aurora"] .diagnostics-eyebrow { color:#8bd5be; letter-spacing:.17em; }
+html[data-prakiva-skin="aurora"] .settings-hero-icon, html[data-prakiva-skin="aurora"] .diagnostics-hero-icon { border-radius:12px; background:linear-gradient(145deg,#37332c,#252930); }
+html[data-prakiva-skin="aurora"] .capability-section-title { display:flex; align-items:center; gap:14px; color:#b5b7c2; }
+html[data-prakiva-skin="aurora"] .capability-section-title::after { content:''; height:1px; flex:1; background:linear-gradient(90deg,#5e5545,transparent); }
+html[data-prakiva-skin="aurora"] .capability-grid .capability-tile { background:linear-gradient(135deg,#2b2e36,#22252c); --background:transparent; border:1px solid #464951; border-inline-start:3px solid #efbe73; box-shadow:inset 0 1px 0 #ffffff08; }
+html[data-prakiva-skin="aurora"] .capability-grid .sensor-tile { border-inline-start-color:#8bd5be; }
+html[data-prakiva-skin="aurora"] .capability-name { color:#f2eee6; letter-spacing:.045em; font-size:.82rem; }
+html[data-prakiva-skin="aurora"] .capability-tile-content ion-icon { color:#efbe73; }
+html[data-prakiva-skin="aurora"] .sensor-tile ion-icon { color:#8bd5be; }
+html[data-prakiva-skin="aurora"] .controller-clock { color:#efbe73; font-variant-numeric:tabular-nums; letter-spacing:.12em; }
+html[data-prakiva-skin="aurora"] .sensor-lcd-screen { --lcd-bg:#151e1d; --lcd-ink:#9ae2ca; border:1px solid #52635c; border-radius:8px; box-shadow:inset 0 3px 8px #0006; }
+html[data-prakiva-skin="aurora"] .sensor-display-brand { color:#adbbb5; }
+html[data-prakiva-skin="aurora"] .sensor-history-line { stroke:#8bd5be; }
+html[data-prakiva-skin="aurora"] .sensor-history-area-top, html[data-prakiva-skin="aurora"] .sensor-history-area-bottom { stop-color:#8bd5be; }
+html[data-prakiva-skin="aurora"] .sensor-linear-card {
+ --edgewise-body-top:#34373f; --edgewise-body-bottom:#22252b; --edgewise-frame:#5c605f;
+ --edgewise-scale-top:#2b3432; --edgewise-scale-bottom:#1b2422;
+ --edgewise-guide-light:#65786e; --edgewise-guide-dark:#293b31;
+ --edgewise-slit:#0d1513; --edgewise-lip:#53655c; --edgewise-label:#e4ede5;
+ --edgewise-readout:#9ae2ca; --edgewise-needle:#efbe73;
+}
+html[data-prakiva-skin="aurora"] .sensor-controls-card .instrument-rotary-knob,
+html[data-prakiva-skin="aurora"] .prakiva-fixed-knob-station .instrument-rotary-knob { background:linear-gradient(145deg,#4b4c4f,#15191d); border-color:#a9844f; box-shadow:0 3px 7px #0008,inset 0 1px 1px #fff4; }
+html[data-prakiva-skin="aurora"] .sensor-controls-card .instrument-rotary-knob-face,
+html[data-prakiva-skin="aurora"] .prakiva-fixed-knob-station .instrument-rotary-knob-face { background:radial-gradient(circle at 35% 25%,#56595c,#24292d 70%); }
+html[data-prakiva-skin="aurora"] .instrument-history-footer .instrument-pushbutton { background:linear-gradient(#42484a,#252b2c); border-color:#758c80; box-shadow:0 3px 5px #0006,inset 0 1px 0 #fff3; }
+html[data-prakiva-skin="aurora"] .prakiva-fixed-knob-value { color:#efbe73; }
+
+/* The circular instrument keeps shared geometry with its own dial materials. */
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-face { fill:#242e2c; stroke:#58635f; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-shadow { fill:#151b19; stroke:#17191e; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-number { fill:#e4ede5; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-brand-wordmark,
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-unit-label,
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-measurement-label { fill:#b5c6bc; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-tick { stroke:#bac5bc; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-tick-warning { stroke:#efbe73; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-index { fill:#efbe73; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-instrument-needle { stroke:#efbe73; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-needle-hub-outer { fill:#303b36; stroke:#d2b078; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-needle-hub-brass { fill:#c6a46b; stroke:#c6a46b; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-digital-window { fill:#14241e; stroke:#5e7e6b; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-digital-reading { fill:#9ae2ca; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-instrument-bezel,
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-instrument-rim { background:#23262d; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-dial-inner-ring { stroke:#4c6257; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-overrange-caption { fill:#ff9b92; }
+html[data-prakiva-skin="aurora"] .sensor-gauge-card .prakiva-status-lamp-error { fill:#ff9b92; }
+html[data-prakiva-skin="aurora"] .curve-presentation-switch { --slide-flange:linear-gradient(#4a4c50,#262c30); --slide-edge:#72716b; --slide-slot:#101719; --slide-handle:repeating-linear-gradient(90deg,#e4b574 0 4px,#a97d40 4px 6px); --slide-handle-edge:#f5d6a1; }

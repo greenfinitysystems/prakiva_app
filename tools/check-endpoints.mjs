@@ -19,12 +19,8 @@ const bindings = load(path.join(root, 'src/services/resource-bindings.ts'));
 const references = load(path.join(root, 'src/services/configuration-references.ts'));
 const { validateThresholdConfigurations } = load(path.join(root, 'src/config/threshold-validation.ts'));
 const cases = JSON.parse(readFileSync(path.join(root, '../prakiva_firmware/tools/tests/endpoint-contract-cases.json'), 'utf8'));
-for (const test of cases.migrations) {
-    const original = structuredClone(test.input);
-    const result = contract.migrateEndpointConfiguration(test.input);
-    assert.deepEqual(result, test.expected, test.name);
-    assert.deepEqual(contract.migrateEndpointConfiguration(result), result, `${test.name}: idempotence`);
-    assert.deepEqual(test.input, original, 'Migration must not mutate the source document');
+for (const test of cases.migrations) for (const value of Object.values(test.input.user_resources ?? {})) {
+    if (value.contract_version === undefined) assert.throws(() => contract.normalizeEndpoint(value), /contract version/);
 }
 for (const test of cases.declarations) {
     if (test.valid) assert.doesNotThrow(() => contract.validateEndpoint(test.value), test.name);
@@ -53,16 +49,13 @@ assert.deepEqual(references.resourceUsers('endpoint', 'received', {}, {}, {}, do
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value), removeItem: key => memory.delete(key) };
 const store = load(path.join(root, 'src/services/resource-draft-store.ts')).ResourceDraftStore;
-store.set('controller-a', cases.migrations[0].input.user_resources);
-assert.deepEqual(store.get('controller-a'), cases.migrations[0].expected.user_resources);
+store.set('controller-a', endpoints);
+assert.deepEqual(store.get('controller-a'), endpoints);
 assert.equal(store.get('controller-b'), null);
-memory.set('prakiva.resource-draft.v1.legacy-draft', JSON.stringify(cases.migrations[1].input.user_resources));
-store.migrateLegacy('legacy-draft', { received: endpoints.received });
-assert(store.get('legacy-draft').received, 'Pre-v2 drafts must preserve newly migrated incoming routes');
-store.set('modern-draft', {});
-store.migrateLegacy('modern-draft', { received: endpoints.received });
-assert.deepEqual(store.get('modern-draft'), {}, 'A modern explicit deletion must remain a deletion');
-console.log(`Endpoint app contracts passed: ${cases.migrations.length} shared migrations, ${cases.declarations.length} shared declaration cases, both-direction source selection, argument eligibility, endpoint threshold/deletion references and local draft migration.`);
+store.set('controller-a', {});
+assert.deepEqual(store.get('controller-a'), {}, 'Explicit deletion remains a deletion');
+assert.throws(() => store.set('old-draft', {old:{direction:'in',protocol:'http-get'}}), /contract version/);
+console.log(`Endpoint app contracts passed: ${cases.declarations.length} current declaration cases, obsolete-format rejection, both-direction sources, arguments, threshold/deletion references and scoped drafts.`);
 
 // The same BLE declaration/connection fixtures run against C++ on the firmware side.
 cache.set(path.join(root, 'src/services/controller-api.ts'), { exports: {} });

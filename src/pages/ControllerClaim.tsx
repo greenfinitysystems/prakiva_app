@@ -1,3 +1,4 @@
+import SecretInput from '../components/settings/SecretInput';
 /**
  * PRAKIVA — ControllerClaim
  * Page-level presentation and interaction for controller claim.
@@ -40,8 +41,8 @@ const ControllerClaim: React.FC = () => {
             return;
         }
 
-        if (password.length < 8 || password.length > 64) {
-            setMessage('Password must be between 8 and 64 characters.');
+        if (new TextEncoder().encode(password).length < 8 || new TextEncoder().encode(password).length > 64 || password.includes('\0')) {
+            setMessage('Password must be 8–64 UTF-8 bytes and cannot contain null characters.');
             return;
         }
 
@@ -137,20 +138,20 @@ const ControllerClaim: React.FC = () => {
                         <IonInput value={userId} onIonInput={(e) => setUserId(e.detail.value ?? '')} disabled={submitting || claimed} autocomplete="username" maxlength={32} placeholder="Choose a user ID" />
                     </IonItem>
                     <IonItem>
-                        <IonLabel position="stacked">Password</IonLabel>
-                        <IonInput type="password" value={password} onIonInput={(e) => setPassword(e.detail.value ?? '')} disabled={submitting || claimed} autocomplete="new-password" maxlength={64} placeholder="At least 8 characters" />
+
+                        <SecretInput label="Password" value={password} onIonInput={(e) => setPassword(e.detail.value ?? '')} disabled={submitting || claimed} autocomplete="new-password" maxlength={64} placeholder="8–64 UTF-8 bytes" />
                     </IonItem>
                     <IonItem>
-                        <IonLabel position="stacked">Confirm password</IonLabel>
-                        <IonInput type="password" value={confirmPassword} onIonInput={(e) => setConfirmPassword(e.detail.value ?? '')} disabled={submitting || claimed} autocomplete="new-password" maxlength={64} placeholder="Enter password again" />
+
+                        <SecretInput label="Confirm password" value={confirmPassword} onIonInput={(e) => setConfirmPassword(e.detail.value ?? '')} disabled={submitting || claimed} autocomplete="new-password" maxlength={64} placeholder="Enter password again" />
                     </IonItem>
                     <IonItem>
-                        <IonLabel position="stacked">Reset PIN (10 digits)</IonLabel>
-                        <IonInput type="password" inputmode="numeric" value={resetPin} onIonInput={(e) => setResetPin((e.detail.value ?? '').replace(/\D/g, '').slice(0, 10))} disabled={submitting || claimed} autocomplete="off" maxlength={10} placeholder="Choose a 10-digit reset PIN" />
+
+                        <SecretInput label="Reset PIN (10 digits)" inputmode="numeric" value={resetPin} onIonInput={(e) => setResetPin((e.detail.value ?? '').replace(/\D/g, '').slice(0, 10))} disabled={submitting || claimed} autocomplete="off" maxlength={10} placeholder="Choose a 10-digit reset PIN" />
                     </IonItem>
                     <IonItem>
-                        <IonLabel position="stacked">Confirm reset PIN</IonLabel>
-                        <IonInput type="password" inputmode="numeric" value={confirmResetPin} onIonInput={(e) => setConfirmResetPin((e.detail.value ?? '').replace(/\D/g, '').slice(0, 10))} disabled={submitting || claimed} autocomplete="off" maxlength={10} placeholder="Enter reset PIN again" />
+
+                        <SecretInput label="Confirm reset PIN" inputmode="numeric" value={confirmResetPin} onIonInput={(e) => setConfirmResetPin((e.detail.value ?? '').replace(/\D/g, '').slice(0, 10))} disabled={submitting || claimed} autocomplete="off" maxlength={10} placeholder="Enter reset PIN again" />
                     </IonItem>
                     {message && (<IonText color={claimed ? 'success' : 'danger'}><p>{message}</p></IonText>)}
                     <IonButton expand="block" onClick={validate} disabled={submitting || claimed}>{submitting ? 'Claiming controller…' : claimed ? 'Controller Claimed' : 'Create Owner Account'}</IonButton>

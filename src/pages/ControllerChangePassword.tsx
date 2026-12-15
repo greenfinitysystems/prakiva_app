@@ -1,10 +1,11 @@
+import SecretInput from '../components/settings/SecretInput';
 /**
  * PRAKIVA — ControllerChangePassword
  * Page-level presentation and interaction for controller change password.
  */
 import { useRef, useState } from 'react';
-import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage, IonTitle, IonToolbar } from '@ionic/react';
-import { arrowBack, eyeOutline, eyeOffOutline, lockClosedOutline, shieldCheckmarkOutline, checkmarkCircleOutline, ellipseOutline, informationCircleOutline } from 'ionicons/icons';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonPage, IonTitle, IonToolbar } from '@ionic/react';
+import { arrowBack, lockClosedOutline, shieldCheckmarkOutline, checkmarkCircleOutline, ellipseOutline, informationCircleOutline } from 'ionicons/icons';
 import { SettingsHero, SettingsSection, SettingsNotice } from '../components/settings/SettingsLayout';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
@@ -19,14 +20,13 @@ export default function ControllerChangePassword() {
     const [current, setCurrent] = useState('');
     const [next, setNext] = useState('');
     const [confirmation, setConfirmation] = useState('');
-    const [visible, setVisible] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [finished, setFinished] = useState(false);
     const [success, setSuccess] = useState(false);
     const running = useRef(false);
     /** Clear fields. */
-    const clearFields = () => { setCurrent(''); setNext(''); setConfirmation(''); setVisible(false); };
+    const clearFields = () => { setCurrent(''); setNext(''); setConfirmation(''); };
     /** Login. */
     const login = () => navigate('/controller-login', { replace: true, state: { controller } });
     /** Back. */
@@ -82,11 +82,10 @@ export default function ControllerChangePassword() {
             {!finished ? <>
                 <SettingsSection title="Owner credentials" description="Your controller configuration will stay unchanged" icon={shieldCheckmarkOutline}>
                     <div className="settings-form">
-                        <IonItem lines="none"><IonLabel position="stacked">Current password</IonLabel><IonInput disabled={busy} type={visible ? 'text' : 'password'} autocomplete="current-password" autocapitalize="off" value={current} onIonInput={e => setCurrent(e.detail.value ?? '')}/></IonItem>
-                        <IonItem lines="none"><IonLabel position="stacked">New password</IonLabel><IonInput disabled={busy} type={visible ? 'text' : 'password'} autocomplete="new-password" autocapitalize="off" value={next} onIonInput={e => setNext(e.detail.value ?? '')}/></IonItem>
-                        <IonItem lines="none"><IonLabel position="stacked">Confirm new password</IonLabel><IonInput disabled={busy} type={visible ? 'text' : 'password'} autocomplete="new-password" autocapitalize="off" value={confirmation} onIonInput={e => setConfirmation(e.detail.value ?? '')}/></IonItem>
+                        <IonItem lines="none"><SecretInput label="Current password" disabled={busy} autocomplete="current-password" autocapitalize="off" value={current} onIonInput={e => setCurrent(e.detail.value ?? '')}/></IonItem>
+                        <IonItem lines="none"><SecretInput label="New password" disabled={busy} autocomplete="new-password" autocapitalize="off" value={next} onIonInput={e => setNext(e.detail.value ?? '')}/></IonItem>
+                        <IonItem lines="none"><SecretInput label="Confirm new password" disabled={busy} autocomplete="new-password" autocapitalize="off" value={confirmation} onIonInput={e => setConfirmation(e.detail.value ?? '')}/></IonItem>
                     </div>
-                    <IonButton fill="clear" size="small" disabled={busy} aria-pressed={visible} onClick={() => setVisible(v => !v)}><IonIcon slot="start" icon={visible ? eyeOffOutline : eyeOutline}/>{visible ? 'Hide passwords' : 'Show passwords'}</IonButton>
                     <ul className="settings-checklist" aria-label="New password requirements">{[
                         { label: '8–64 UTF-8 bytes', valid: next.length > 0 && newPasswordBytes >= 8 && newPasswordBytes <= 64 },
                         { label: 'Different from the current password', valid: next.length > 0 && current.length > 0 && next !== current },

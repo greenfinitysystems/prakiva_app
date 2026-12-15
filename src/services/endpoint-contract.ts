@@ -3,28 +3,10 @@ export const ENDPOINT_CONTRACT_VERSION = 2;
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const identifier = (value: string) => /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(value);
 const fieldType = (value: unknown) => ['float', 'int', 'bool', 'string'].includes(String(value));
-function incomingId(capabilityId: string, channelId: string): string {
-    let hash = 2166136261;
-    for (const byte of new TextEncoder().encode(`${capabilityId}.${channelId}`)) hash = Math.imul(hash ^ byte, 16777619) >>> 0;
-    return `incoming_${hash.toString(16).padStart(8, '0')}`;
-}
+/** Current declarations are detached before validation or editing. */
 export function normalizeEndpoint(raw: Record<string, unknown>): Record<string, unknown> {
-    const endpoint = structuredClone(raw);
-    if (endpoint.contract_version === undefined) {
-        if (endpoint.direction !== 'in' && endpoint.direction !== 'out') throw new Error('Invalid legacy endpoint direction.');
-        endpoint.poll_interval_seconds = endpoint.direction === 'in' ? 5 : 0;
-        endpoint.direction = 'out'; endpoint.contract_version = ENDPOINT_CONTRACT_VERSION;
-        if (typeof endpoint.command_field === 'string' && endpoint.command_field) endpoint.arguments = { [endpoint.command_field]: 'float' };
-        const request = endpoint.request;
-        const extra = record(request) ? request.additional_json : undefined;
-        if (record(request) && record(extra) && extra.operation === 'set_slave_actuator' && typeof endpoint.endpoint_uri === 'string' && endpoint.endpoint_uri.endsWith('/api/v1') && typeof extra.capability_id === 'string' && extra.capability_id && typeof extra.channel_id === 'string' && extra.channel_id && typeof extra.secret_key === 'string' && extra.secret_key && new TextEncoder().encode(extra.secret_key).length <= 128 && (endpoint.command_field === 'value' || (endpoint.command_field === undefined && typeof extra.value === 'number'))) {
-            endpoint.endpoint_uri = `${endpoint.endpoint_uri.slice(0, -7)}/${incomingId(extra.capability_id, extra.channel_id)}`;
-            request.headers = { 'X-Endpoint-Key': extra.secret_key };request.include_controller_time = false;
-            request.additional_json = endpoint.command_field === 'value' ? {} : { value: extra.value };
-            if (Array.isArray(request.sensor_mappings)) request.sensor_mappings = request.sensor_mappings.filter(mapping => record(mapping) && mapping.field === 'value');
-        }
-    } else if (endpoint.contract_version !== ENDPOINT_CONTRACT_VERSION) throw new Error('Unsupported endpoint contract version.');
-    return endpoint;
+    if (raw.contract_version !== ENDPOINT_CONTRACT_VERSION) throw new Error('Unsupported endpoint contract version.');
+    return structuredClone(raw);
 }
 export function endpointHasData(endpoint: Record<string, unknown> | undefined): boolean {
     return !!endpoint && record(endpoint.returns) && Object.keys(endpoint.returns).length > 0;
@@ -48,10 +30,11 @@ export function endpointAcceptsActuator(endpoint: Record<string, unknown> | unde
     return ['float', 'int', 'bool'].includes(String(type)) && !endpointRequiredArguments(endpoint, { [endpoint.command_field]: type === 'bool' ? false : 0 }).length;
 }
 export function validateEndpoint(endpoint: Record<string, unknown>): void {
-    const allowed = ['contract_version', 'direction', 'protocol', 'endpoint_uri', 'path', 'secret_key', 'request', 'returns', 'arguments', 'command_field', 'poll_interval_seconds', 'flood_control_seconds', 'stale_after_seconds', 'response', 'ble'];
+    const allowed = ['contract_version', 'direction', 'protocol', 'endpoint_uri', 'path', 'secret_key', 'request', 'returns', 'arguments', 'command_field', 'poll_interval_seconds', 'flood_control_seconds', 'stale_after_seconds', 'response', 'ble', 'response_function'];
     if (Object.keys(endpoint).some(key => !allowed.includes(key))) throw new Error('Unknown endpoint declaration field.');
     if (endpoint.contract_version !== ENDPOINT_CONTRACT_VERSION || !['in', 'out'].includes(String(endpoint.direction))) throw new Error('Invalid endpoint contract or direction.');
     if (!['http-get', 'http-post', 'ble-json'].includes(String(endpoint.protocol))) throw new Error('Select a supported protocol.');
+    if(endpoint.response_function!==undefined&&(endpoint.direction!=='in'||typeof endpoint.response_function!=='string'||!identifier(endpoint.response_function)))throw new Error('Response function must select a function for an IN endpoint.');
     for (const name of ['arguments', 'returns']) {
         if (endpoint[name] === undefined) continue;
         const fields = endpoint[name];
@@ -87,27 +70,11 @@ export function validateEndpoint(endpoint: Record<string, unknown>): void {
         if (endpoint.response !== undefined && (!record(endpoint.response) || new TextEncoder().encode(JSON.stringify(endpoint.response)).length > 2048 || Object.entries(endpoint.response).some(([name, value]) => ['accepted', 'sample_sequence'].includes(name) || !['string', 'number', 'boolean'].includes(typeof value) || (typeof value === 'number' && !Number.isFinite(value))))) throw new Error('Response must be a flat JSON object, at most 2048 bytes; acknowledgement fields are reserved.');
     }
 }
-/** Upgrade a detached candidate, never the live controller or the user's working document. */
-export function migrateEndpointConfiguration(raw: Record<string, unknown>): Record<string, unknown> {
-    const config = structuredClone(raw);
-    const endpoints = record(config.user_resources) ? Object.fromEntries(Object.entries(config.user_resources).map(([id, value]) => {
-        if (!record(value)) throw new Error(`Invalid endpoint ${id}.`);
-        return [id, normalizeEndpoint(value)];
-    })) : {};
-    config.user_resources = endpoints;
-    const app = config.app_configuration;
-    if (record(app) && record(app.controls)) for (const [capabilityId, control] of Object.entries(app.controls)) {
-        if (!record(control) || !record(control.channelPolicies) || !record(control.inlineConfigurations)) continue;
-        for (const [channelId, policy] of Object.entries(control.channelPolicies)) {
-            const settings = control.inlineConfigurations[channelId];
-            if (policy !== 'slave' || !record(settings) || settings.secretKey === undefined) continue;
-            if (typeof settings.secretKey !== 'string' || !settings.secretKey || new TextEncoder().encode(settings.secretKey).length > 128) throw new Error('Legacy slave key is invalid. Configure an incoming endpoint explicitly.');
-            const id = incomingId(capabilityId, channelId);
-            if (Object.hasOwn(endpoints, id)) throw new Error('Migrated incoming endpoint ID conflicts with an existing endpoint.');
-            endpoints[id] = { contract_version: 2, direction: 'in', protocol: 'http-post', path: `/${id}`, secret_key: settings.secretKey, returns: { value: 'float' } };
-            delete settings.secretKey;
-            Object.assign(settings, { resource_id: id, return_field: 'value', safe_value: 0 });
-        }
+/** Response fields are copied from an already evaluated function; calls never execute scripts. */
+export function validateEndpointResponseReferences(endpoints:Record<string,Record<string,unknown>>,functions:Record<string,{returns:Record<string,unknown>}>):void{
+    for(const [id,endpoint]of Object.entries(endpoints))if(endpoint.response_function!==undefined){
+        const definition=functions[String(endpoint.response_function)];
+        if(!definition)throw new Error(`Endpoint ${id} uses a missing response function.`);
+        for(const field of Object.keys(definition.returns))if(['accepted','sample_sequence'].includes(field)||(record(endpoint.response)&&Object.hasOwn(endpoint.response,field)))throw new Error(`Endpoint ${id}: response field ${field} conflicts with an acknowledgement or static response.`);
     }
-    return config;
 }

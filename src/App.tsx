@@ -49,6 +49,7 @@ import './theme/skins/default/variables.css';
 import './theme/base.css';
 import './theme/skins/instrument/instrument.css';
 import './theme/skins/digital/digital.css';
+import './theme/skins/aurora/aurora.css';
 
 import { applyAppTheme, loadAppTheme } from './services/theme-preferences';
 
@@ -101,7 +102,6 @@ const App: React.FC = () => {
                     <Route path="/controls-configuration" element={<ControlsConfigurationPage />} />
                     <Route path="/connectivity" element={<ConnectivityPage />} />
                     <Route path="/resources" element={<ResourcesPage />} />
-                    <Route path="/functions" element={<ResourcesPage />} />
                     <Route path="/control-editor/:capabilityId" element={<ControlEditorPage />} />
                     <Route path="/control-editor/:capabilityId/:policy" element={<ControlEditorPage />} />
                     <Route path="/sensor-detail/:capabilityId/:channelId" element={<SensorDetailPage />} />

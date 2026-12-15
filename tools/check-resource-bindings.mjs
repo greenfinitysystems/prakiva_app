@@ -92,8 +92,6 @@ assert.deepEqual(referenceChecks.resourceUsers('function','decision',{}, {}, {},
 commandDocument.controls.fan.inlineConfigurations.output.source.resource_id='incoming';
 assert.deepEqual(referenceChecks.resourceUsers('endpoint','incoming',{}, {}, {},commandDocument),['policy fan.output']);
 
-const channelCases=JSON.parse(readFileSync(path.join(app,'../prakiva_firmware/tools/tests/channel-contract-cases.json'),'utf8'));
-for(const test of channelCases){if(test.valid===false){assert.throws(()=>channelContract.migrateChannelConfiguration(test.input,test.product.capabilities),/range is too small/);continue;}const migrated=channelContract.migrateChannelConfiguration(test.input,test.product.capabilities);assert.deepEqual(migrated,test.expected);assert.deepEqual(channelContract.migrateChannelConfiguration(migrated,test.product.capabilities),migrated);}
 for(const [value,analog,binary] of [[-5,0,0],[0,0,0],[.000001,.000001,1],[.5,.5,1],[2,1,1]]){assert.equal(channelContract.clipChannelCommand(value),analog);assert.equal(channelContract.clipChannelCommand(value,true),binary);}
 assert.throws(()=>channelContract.clipChannelCommand(NaN));assert.throws(()=>channelContract.clipChannelCommand(Infinity));
 const sourceResources={inbound:{returns:{command:'float',flag:'bool',counter:'int',text:'string'}},outbound:{returns:{command:'float'}}};
@@ -105,7 +103,7 @@ assert(!channelContract.commandSourceValid({resource_id:'inbound',return_field:'
 const fixedDeclaration={component_id:'native',source_editable:false,default_source:{resource_id:'local:native',return_field:'value'},fixed_source:{resource_id:'old_endpoint',return_field:'value'}};
 assert.deepEqual(channelContract.effectiveSensorSources([fixedDeclaration],{}, {native:{resource_id:'new_endpoint',return_field:'value'}}).native,fixedDeclaration.default_source);
 assert.deepEqual(channelContract.effectiveSensorSources([fixedDeclaration],{}, {native:fixedDeclaration.default_source}).native,fixedDeclaration.default_source);
-console.log('Channel contract passed: shared migrations, normalized/clipped binary and analog commands, float-only sources, and fixed-source draft protection.');
+console.log('Channel contract passed: normalized/clipped binary and analog commands, float-only sources, and fixed-source draft protection.');
 
 const api = service('controller-api');
 const { buildControllerConfiguration, applyAppConfigurationToController } = service('controller-configuration-adapter');
@@ -128,7 +126,7 @@ assert(remoteSensor && localSensor && !spec.components.some(c => c.component_typ
 capabilities.operations = { get_functions: true, prepare_configuration: true };
 capabilities.function_capabilities = { engine: 'lua', version: '5.5.1', max_instances: 16, max_source_bytes: 4096, max_return_fields: 16, local_resources: locals,
     sensor_ids: productSensors(capabilities).map(c => c.component_id), actuator_ids: spec.components.filter(c => c.component_type.endsWith('actuator')).map(c => c.id) };
-const resources = { feed: { direction: 'in', protocol: 'http-get', endpoint_uri: 'http://192.168.10.2/read', returns: { value: 'float', ready: 'bool', label: 'string' } } };
+const resources = { feed: { contract_version: 2, direction: 'out', protocol: 'http-get', endpoint_uri: 'http://192.168.10.2/read', returns: { value: 'float', ready: 'bool', label: 'string' } } };
 const functions = parseFunctions({ producer: { source: 'return {value=0, flag=false}', returns: {value:'float', flag:'bool'} }, consumer: {source:'return {value=functions.producer.value+1}',returns:{value:'float'},dependencies:['producer']}, unused:{source:'return {value=42}',returns:{value:'float'}} });
 const functionBinding = { resource_id:'function:consumer',return_field:'value' };
 const endpointBinding = { resource_id:'feed',return_field:'value' };
@@ -143,22 +141,18 @@ assert(!isSensorBinding({...endpointBinding, extra: true}));
 validateFunctionGraph(functions,{});
 assert.throws(()=>validateFunctionGraph({...functions,producer:{...functions.producer,dependencies:['consumer']}},{}),/cycle/);
 assert.throws(()=>validateFunctionGraph({...functions,producer:{...functions.producer,sensor_dependencies:[remoteSensor.component_id]}},{[remoteSensor.component_id]:functionBinding}),/cycle/);
-assert.deepEqual(parseSensorSources({[remoteSensor.component_id]:{function_id:'consumer',return_field:'value'}}),{[remoteSensor.component_id]:functionBinding});
-assert.throws(()=>parseSensorSources({x:{parameters:{value:1}}}),/explicit Restore/);
+assert.throws(()=>parseSensorSources({[remoteSensor.component_id]:{function_id:'consumer',return_field:'value'}}),/Invalid sensor source/);
+assert.throws(()=>parseSensorSources({x:{parameters:{value:1}}}),/Invalid sensor source/);
 const oldKey = `prakiva.virtual-sensor-configuration.v1.${deviceId}`;
-localStorage.setItem(oldKey,JSON.stringify({[remoteSensor.component_id]:{function_id:'consumer',return_field:'value'}}));
-assert.deepEqual(SensorSourceConfigurationStore.getAll(deviceId)[remoteSensor.component_id],functionBinding);
-SensorSourceConfigurationStore.setEntry(deviceId,remoteSensor.component_id,functionBinding);
-assert.equal(localStorage.getItem(oldKey),null);
-service('control-configuration-store').setControllerCapabilities(capabilities.capabilities);
+localStorage.setItem(oldKey,JSON.stringify({old_sensor:{parameters:{value:7.5}}}));
+assert.deepEqual(SensorSourceConfigurationStore.getAll(deviceId),{}, 'Obsolete global/virtual sensor keys are ignored');
+service('control-configuration-store').ControlConfigurationStore.activateController(deviceId);
 const document = service('control-configuration-store').ControlConfigurationStore.load();
-localStorage.setItem(oldKey,JSON.stringify({ph_sensor_driver:{parameters:{value:7.5,random:0}}}));
-assert.deepEqual(SensorSourceConfigurationStore.getAll(deviceId)[remoteSensor.component_id],functionBinding);
-assert.equal(SensorSourceConfigurationStore.legacyParameterDrafts(deviceId).ph_sensor_driver.value,7.5);
 SensorSourceConfigurationStore.setEntry(deviceId,remoteSensor.component_id,functionBinding);
-assert.notEqual(localStorage.getItem(oldKey),null,'Retain previous parameter drafts until explicit restore.');
+assert.deepEqual(SensorSourceConfigurationStore.getAll(deviceId)[remoteSensor.component_id],functionBinding);
 
 const existing = {...userComponents,schema_version:1,user_resources:resources,functions,sensor_sources:{[localSensor.component_id]:localSensor.default_source},unrelated:{keep:true}};
+assert.throws(()=>buildControllerConfiguration({...existing,channel_command_version:2},capabilities,document,{}, {},null),/Unsupported channel command contract/);
 let built = buildControllerConfiguration(existing,capabilities,document,{[remoteSensor.component_id]:functionBinding},{},null);
 assert.deepEqual(built.unrelated,existing.unrelated);
 assert.deepEqual(built.sensor_sources[remoteSensor.component_id],functionBinding);
@@ -185,7 +179,8 @@ assert(!removedProjection.capabilities.some(capability=>capability.id==='user_te
 assert(!removedProjection.function_capabilities.actuator_ids.includes('user_pump'));
 assert.throws(()=>parseUserComponents({user_actuators:{bad:{capability_id:'bad',name:'Bad',unit:'',min:0,max:1,value_type:'binary',safe_value:2}}}),/Invalid actuator/);
 assert.throws(()=>buildControllerConfiguration({...existing,functions:parseFunctions({ needs_actuator:{source:'return {value=1}',returns:{value:'float'},actuator_dependencies:['user_pump']} })},capabilities,document,{}, {}, null,null,{user_sensors:userComponents.user_sensors,user_actuators:{}}),/missing actuator/);
-assert.deepEqual(parseFunctions({legacy:{source:'return {value=sensors.user_temperature.value+actuators.user_pump.value}',returns:{value:'float'}}}).legacy.sensor_dependencies,['user_temperature']);
+assert.deepEqual(parseFunctions({explicit:{source:'return {value=sensors.user_temperature.value+actuators.user_pump.value}',returns:{value:'float'},sensor_dependencies:['user_temperature'],actuator_dependencies:['user_pump']}}).explicit.sensor_dependencies,['user_temperature']);
+assert.deepEqual(parseFunctions({undeclared:{source:'return {value=sensors.user_temperature.value}',returns:{value:'float'}}}).undeclared.sensor_dependencies,[], 'Dependencies are declared, never inferred from source text');
 const controller={deviceId,address:'192.168.10.1',httpPort:8080};
 preparationError={code:'INVALID_PROCEDURE_CONFIGURATION',message:'Procedure channels require a state destination and normalized safe value'};
 await assert.rejects(service('controller-api').controllerRequest(controller.address,controller.httpPort,'prepare_configuration',{session_token:'token',configuration:{}}),error=>error.code==='INVALID_PROCEDURE_CONFIGURATION'&&error.message.includes('normalized safe value'));
@@ -230,20 +225,9 @@ assert.equal(pending.rebootRequired,true);
 assert(!packets.slice(beforeRebootApply).some(packet=>packet.operation==='get_functions'),'Pending topology must not require the new runtime before explicit reboot.');
 assert.equal(UserComponentDraftStore.get(deviceId),null);
 requireReboot=false;omitRuntimeFunctions=false;
-const legacySlaveDocument=structuredClone(document);
-legacySlaveDocument.controls.co2.channelPolicies.output='slave';
-legacySlaveDocument.controls.co2.inlineConfigurations.output={secretKey:'fixture-legacy-key'};
-const migratedSlave=await applyAppConfigurationToController(controller,'token',legacySlaveDocument);
-assert.equal(migratedSlave.configuration.app_configuration.controls.co2.inlineConfigurations.output.secretKey,undefined);
-const canonicalLocal=service('control-configuration-store').ControlConfigurationStore.getSavedDocument();
-assert.equal(canonicalLocal.controls.co2.inlineConfigurations.output.secretKey,undefined);
-assert.equal(canonicalLocal.controls.co2.channelPolicies.output,'resource_value');
-const migratedSource=canonicalLocal.controls.co2.inlineConfigurations.output.source;
-assert(migratedSource.resource_id.startsWith('function:migration_command_'));
-assert.equal(migratedSlave.configuration.functions[migratedSource.resource_id.slice(9)].returns.command,'float');
-const appliedAgain=await applyAppConfigurationToController(controller,'token',canonicalLocal);
-assert.deepEqual(appliedAgain.configuration.functions,migratedSlave.configuration.functions,'Repeated Apply preserves migration functions.');
-assert.equal(Object.values(appliedAgain.configuration.user_resources).filter(resource=>resource.direction==='in').length,1,'A second Apply must not recreate or conflict with the migrated slave endpoint.');
+const obsoletePolicy=structuredClone(document);
+obsoletePolicy.controls.obsolete={capabilityId:'obsolete',channelPolicies:{output:'slave'},sensorWidgets:{},curves:[],inlineConfigurations:{},workspace:null,profilesByControlId:{}};
+assert.throws(()=>buildControllerConfiguration(existing,capabilities,obsoletePolicy,{}, {},null),/Unsupported control policy/);
 assert.deepEqual(componentUsers(remoteSensor.component_id,remoteSensor.capability_id,parseFunctions({f:{source:'return {value=1}',returns:{value:'float'},sensor_dependencies:[remoteSensor.component_id]}}),{},document),['function f']);
 const backup={format:'prakiva-system-backup',format_version:1,created_at:new Date().toISOString(),product:capabilities.controller.product,firmware_version:'0.1.0',hardware_family:'ESP32-S3',schema_version:1,source_device_id:deviceId,configuration_timestamp:applied.configurationTimestamp,configuration:applied.configuration};
 const decoded=await decodeBackup(await encodeBackup(backup));assert.deepEqual(decoded.configuration,applied.configuration);
@@ -260,7 +244,7 @@ const parser=service('function-runtime-status').parseFunctionRuntimeStatus;
 assert.equal(parser([{id:'f',state:'ERROR',error:'Unavailable snapshot field: sensors.native.value',duration_us:1,last_successful_image_id:3,last_valid_values:{value:5}}])[0].last_valid_values.value,5);
 assert.throws(()=>parser([{id:'f',state:'OK',error:'',duration_us:NaN}]));
 console.log('Configuration stabilization passed: read-only preview, revision conflict/draft retention, local edits after preview, UTF-8 storage budgets, coherent raw/calibrated responses and function diagnostics.');
-console.log('User components and proposed dependency deletion, capacity/type checks, local legacy migration, pending-reboot acknowledgement, and unified resources passed: local/function/endpoint selectors, strict binding shape, default/disabled sources, dependency cycles, legacy binding drafts, Apply/read-back, preparation and backup restore.');
+console.log('User components and proposed dependency deletion, capacity/type checks, current local declarations, pending-reboot acknowledgement, and unified resources passed: local/function/endpoint selectors, strict binding shape, default/disabled sources, dependency cycles, obsolete draft rejection, Apply/read-back, preparation and backup restore.');
 
 const procedureTools=service('procedure-configuration');
 const pulseDefinition={source:'procedure.set("lighting","white",1);procedure.wait(100)',channels:[{capability_id:'lighting',channel_id:'white',safe_value:0,completion_value:0}],max_run_ms:1000,dependencies:[],sensor_dependencies:[],resource_dependencies:[],actuator_dependencies:[]};
@@ -301,3 +285,36 @@ assert.throws(()=>buildControllerConfiguration({},capabilities,eventDocument,{},
 const eventBackup=await decodeBackup(await encodeBackup({...backup,configuration:eventConfiguration}));assert.deepEqual(eventBackup.configuration.events,eventDefinitions);
 eventTools.EventDraftStore.set(deviceId,eventDefinitions);assert.deepEqual(eventTools.EventDraftStore.get(deviceId),eventDefinitions);eventTools.EventDraftStore.clear(deviceId);
 console.log('Event configuration integration passed: reviewed channel declarations, missing-event rejection, controller-scoped drafts and backup serialization.');
+
+// Board-owned hardware catalogue; no platform-side GPIO capability inference.
+const boardSpec=JSON.parse(execFileSync(process.env.PRAKIVA_PYTHON||'python',[path.join(firmware,'scripts/product_spec.py'),path.join(firmware,'products/bare/product.json')],{encoding:'utf8'}));
+const boardDiscovery={...capabilities,components:[],capabilities:[],resources:boardSpec.resources,hardware_capabilities:boardSpec.hardware_capabilities};
+const localDefinitions={user_sensors:{},user_actuators:{led:{capability_id:'led',name:'LED',unit:'',min:0,max:1,value_type:'binary',safe_value:0,hardware:{driver:'BinaryActuatorDriver',resources:{output:'gpio_16'},settings:{active_low:false}}}}};
+const localProjection=projectUserComponents(boardDiscovery,parseUserComponents(localDefinitions));
+assert.equal(localProjection.components[0].driver,'BinaryActuatorDriver');assert.equal(localProjection.components[0].resources.output,'gpio_16');
+const badHardware=structuredClone(localDefinitions);badHardware.user_actuators.led.hardware.resources.output='gpio_48';assert.throws(()=>projectUserComponents(boardDiscovery,parseUserComponents(badHardware)),/permitted/);
+badHardware.user_actuators.led.hardware.resources.output='gpio_16';badHardware.user_actuators.led.hardware.settings.active_low='yes';assert.throws(()=>projectUserComponents(boardDiscovery,parseUserComponents(badHardware)),/setting/);
+const aliases=structuredClone(localDefinitions);aliases.user_actuators.alias={...structuredClone(aliases.user_actuators.led),capability_id:'alias'};assert.equal(projectUserComponents(boardDiscovery,parseUserComponents(aliases)).components.length,2);
+aliases.user_actuators.alias.hardware.settings.active_low=true;assert.throws(()=>projectUserComponents(boardDiscovery,parseUserComponents(aliases)),/owner/);
+const endpointResponses=service('endpoint-contract');
+endpointResponses.validateEndpointResponseReferences({feed:{response_function:'environment'}},{environment:{returns:{temperature:'float'}}});
+assert.throws(()=>endpointResponses.validateEndpointResponseReferences({feed:{response_function:'missing'}},{}),/missing/);
+assert.throws(()=>endpointResponses.validateEndpointResponseReferences({feed:{response_function:'environment'}},{environment:{returns:{accepted:'bool'}}}),/conflicts/);
+console.log('Board catalogue passed: physical component projection, permitted pins, typed settings, shared ownership and IN snapshot response references.');
+
+const defaultHardware=structuredClone(localDefinitions);delete defaultHardware.user_actuators.led.hardware.settings;
+assert.equal(projectUserComponents(boardDiscovery,parseUserComponents(defaultHardware)).components[0].settings.active_low,false);
+
+const scopedControls=service('control-configuration-store').ControlConfigurationStore;
+const aquariumDocument=scopedControls.getSavedDocument();
+scopedControls.activateController('aquarium-isolation-test',aquariumDocument);
+const aquariumBaseline=scopedControls.getSavedDocument();
+scopedControls.load().presentation.capabilityLabels.pending='Unsaved aquarium label';
+scopedControls.activateController('blank-board-isolation-test');
+assert.deepEqual(scopedControls.getSavedDocument().controls,{});assert.equal(scopedControls.hasUnsavedChanges(),false);
+assert.equal(scopedControls.load().presentation.capabilityLabels.pending,undefined);
+scopedControls.activateController('aquarium-isolation-test');
+assert.deepEqual(scopedControls.getSavedDocument(),aquariumBaseline);assert.equal(scopedControls.load().presentation.capabilityLabels.pending,'Unsaved aquarium label');assert.equal(scopedControls.hasUnsavedChanges(),true);
+scopedControls.activateController('second-blank-board-isolation-test');
+assert.deepEqual(scopedControls.load().controls,{});
+console.log('Controller isolation passed: fresh blank controllers never inherit global/aquarium policies; saved settings and unsaved drafts survive switching.');

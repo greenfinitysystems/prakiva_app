@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {zipSync} from 'fflate';
+import ts from 'typescript';
+const require=createRequire(import.meta.url);
+const load=(file,mocks={})=>{
+    const module={exports:{}};
+    const compiled=ts.transpileModule(readFileSync(new URL('../src/services/'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+    new Function('require','module','exports',compiled)(name=>Object.hasOwn(mocks,name)?mocks[name]:require(name),module,module.exports);
+    return module.exports;
+};
+const {readFirmwarePackage,firmwareCompatibility}=load('firmware-package.ts');
+const {activationOutcome}=load('controller-ota-activation.ts',{'@capacitor/preferences':{},'./controller-api':{},'./controller-ota-api':{}});
+const image=new Uint8Array([1,2,3]);
+const sha256=Buffer.from(await crypto.subtle.digest('SHA-256',image)).toString('hex');
+const manifest={manifest_version:1,product_id:'aquarium',hardware_revision:'1.0',hardware_family:'ESP32-S3',firmware_version:'0.1.0',firmware_build:'fw-201a',product_version:'1.2.0',release_sequence:11633,size_bytes:image.length,sha256};
+const file=value=>new File([zipSync({'firmware.bin':image,'manifest.json':new TextEncoder().encode(JSON.stringify(value)),'manifest.sig':new Uint8Array([1])})],'update.prkfw');
+const pkg=await readFirmwarePackage(file(manifest));assert.equal(pkg.manifest.product_version,'1.2.0');
+for(const value of [null,12,'','a'.repeat(32),'bad version'])await assert.rejects(readFirmwarePackage(file({...manifest,product_version:value})));
+const legacy={...manifest};delete legacy.product_version;await assert.rejects(readFirmwarePackage(file(legacy)), /product version/);
+const status={...manifest,release_sequence:11632,product_version:'1.1.0',upgrade_enabled:true,staging_enabled:true,transfer_state:'IDLE',activation_pending:false,running_image_state:2,health_state:'VALID'};
+assert.deepEqual(firmwareCompatibility(pkg,status),[]);
+const pending={candidate:manifest,previous:{release_sequence:11632,firmware_build:'fw-201a',firmware_version:'0.1.0'},acknowledged:true};
+assert.equal(activationOutcome(pending,{...status,...manifest}),'accepted');
+assert.equal(activationOutcome(pending,{...status,...manifest,product_version:'wrong'}),'unknown');
+assert.equal(activationOutcome(pending,status),'previous');
+console.log('Product releases passed: package metadata validation, obsolete package rejection, matching product-version activation and unchanged platform version across product releases.');

@@ -1,3 +1,6 @@
+import { usePageBack } from '../hooks/usePageBack';
+import { useConfirmation } from '../hooks/useConfirmation';
+import { useEditorDismiss } from '../hooks/useEditorDismiss';
 import EventResources from '../components/EventResources';
 import { EventDraftStore, parseEvents, validateEvents, type EventDefinitions } from '../services/event-configuration';
 import ProcedureResources from '../components/ProcedureResources';
@@ -6,7 +9,7 @@ import { productSensors, productActuators } from '../services/product-definition
 import { validateResourceValuePolicies } from '../services/channel-contract';
 import { parseFunctionRuntimeStatus, type FunctionRuntimeStatus } from '../services/function-runtime-status';
 import { ControlConfigurationStore } from '../services/control-configuration-store';
-import { validateEndpoint } from '../services/endpoint-contract';
+import { validateEndpoint, validateEndpointResponseReferences } from '../services/endpoint-contract';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IonAlert, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonModal, IonPage, IonSelect, IonSelectOption, IonSegment, IonSegmentButton, IonTextarea, IonTitle, IonToolbar, useIonViewDidEnter } from '@ionic/react';
@@ -59,6 +62,8 @@ const ResourcesPage: React.FC = () => {
     const [error, setError] = useState(''), [notice, setNotice] = useState('');
     const [editor, setEditor] = useState<{ original: string | null; id: string; value: FunctionDefinition } | null>(null);
     const [fields, setFields] = useState<{ name: string; type: FunctionReturnType }[]>([]);
+    const confirmEditorDismiss = useEditorDismiss({editor,fields}, editor !== null);
+    const cancelEditor = async () => { if (await confirmEditorDismiss()) setEditor(null); };
     const [editorError, setEditorError] = useState('');
     const [leave, setLeave] = useState(false), [busy, setBusy] = useState(false);
     const [statusRebootRequired, setStatusRebootRequired] = useState(false);
@@ -102,11 +107,13 @@ const ResourcesPage: React.FC = () => {
         return () => { active = false; };
     }, [deviceId, revision, requestedFunction]);
     const close = () => navigate('/controller-dashboard', { state: { controller } });
+    usePageBack('/resources', () => dirty ? setLeave(true) : close(), dirty);
     const save = () => {
         if (!controller || !ready) return false;
         try {
             const parsed = parseFunctions(definitions);
             for (const endpoint of Object.values(endpoints)) validateEndpoint(endpoint);
+            validateEndpointResponseReferences(endpoints,definitions);
             if (Object.values(endpoints).filter(e => e.direction === 'in').some((entry, index, entries) => entries.findIndex(other => other.path === entry.path) !== index)) throw new Error('Incoming endpoint paths must be unique.');
             validateFunctionGraph(parsed, bindings);
             for (const [id, definition] of Object.entries(parsed)) {
@@ -130,12 +137,13 @@ const ResourcesPage: React.FC = () => {
             setNotice('Saved locally. Apply Configuration from the dashboard to send these resources to the controller.'); return true;
         } catch (e) { setError(e instanceof Error ? e.message : 'Could not save resources.'); return false; }
     };
-    const remove = (kind: 'function' | 'endpoint', id: string) => {
+    const confirm = useConfirmation();
+    const remove = async (kind: 'function' | 'endpoint', id: string) => {
         const users = Object.entries(events).filter(([,d])=>d.kind==='in_received'?kind==='endpoint'&&d.endpoint_id===id:(d.kind==='threshold'||d.kind==='function')&&d.source.kind===(kind==='endpoint'?'endpoint':'function')&&d.source.id===id).map(([name])=>`event ${name}`);
-        users.push(...resourceUsers(kind, id, definitions, bindings, actuatorBindings, ControlConfigurationStore.load()));
+        users.push(...resourceUsers(kind, id, definitions, bindings, actuatorBindings, ControlConfigurationStore.load(),endpoints));
         for (const [name, definition] of Object.entries({...builtins,...procedures})) if ((kind === 'function' ? definition.dependencies : [...definition.resource_dependencies,...definition.endpoint_actions]).includes(id)) users.push(`procedure ${name}`);
         if (users.length) { setError(`Cannot delete ${id}. Used by: ${users.join(', ')}. Remove or change those references first.`); return; }
-        if (!window.confirm(`Delete ${kind} ${id}? Save and Apply to confirm removal.`)) return;
+        if (!await confirm('Delete resource?',`Delete ${kind} ${id} from this page? Save Locally and Apply Configuration to confirm removal.`)) return;
         if (kind === 'function') setDefinitions(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
         else setEndpoints(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
     };
@@ -176,7 +184,7 @@ const ResourcesPage: React.FC = () => {
         finally { setBusy(false); }
     };
     return <IonPage className="settings-page resources-page">
-        <IonHeader><IonToolbar><IonButtons slot="start"><IonButton aria-label="Back to dashboard" onClick={() => dirty ? setLeave(true) : close()}><IonIcon icon={arrowBack}/></IonButton></IonButtons><IonTitle>Resources</IonTitle><IonButtons slot="end"><IonButton disabled={!ready || !dirty} onClick={save}>Save</IonButton></IonButtons></IonToolbar></IonHeader>
+        <IonHeader><IonToolbar><IonButtons slot="start"><IonButton aria-label="Back to dashboard" onClick={() => dirty ? setLeave(true) : close()}><IonIcon icon={arrowBack}/></IonButton></IonButtons><IonTitle>Resources</IonTitle><IonButtons slot="end"><IonButton disabled={!ready || !dirty} onClick={save}>Save Locally</IonButton></IonButtons></IonToolbar></IonHeader>
         <IonContent className="settings-content"><div className="settings-shell">
             <SettingsHero controller={controller?.name ?? 'PRAKIVA'} title="Resources" description="Manage connections, calculations, shared events and procedures in one place." icon={gitNetworkOutline}/>
             <IonSegment className="settings-tabs resource-tabs" value={tab} onIonChange={event => setTab(String(event.detail.value))}>
@@ -189,7 +197,7 @@ const ResourcesPage: React.FC = () => {
             {error && <SettingsNotice tone="error">{error}</SettingsNotice>}{notice && <SettingsNotice tone="success">{notice}</SettingsNotice>}
             {ready && <>
                 <div hidden={tab!=='events'} className="resource-tab-panel" role="region" aria-label="Events"><EventResources functions={definitions} definitions={events} onChange={setEvents} document={ControlConfigurationStore.load()} incoming={Object.keys(endpoints).filter(id=>endpoints[id].direction==='in')} sources={[...sensorOptions.map(s=>({label:`Sensor: ${s.label}`,source:{kind:'sensor' as const,id:s.component_id,field:'value'}})),...Object.entries(definitions).flatMap(([id,d])=>Object.entries(d.returns).filter(([,type])=>['float','int'].includes(type)).map(([field])=>({label:`Function: ${id}.${field}`,source:{kind:'function' as const,id,field}}))),...Object.entries(endpoints).flatMap(([id,d])=>Object.entries((d.returns??{}) as Record<string,string>).filter(([,type])=>['float','int'].includes(type)).map(([field])=>({label:`Endpoint: ${id}.${field}`,source:{kind:'endpoint' as const,id,field}})))]}/></div>
-                <div className="settings-save-banner"><div><strong>{dirty ? 'Unsaved changes' : 'Local resource configuration'}</strong><span>Accept Changes updates this page. Save stores the draft; Apply Configuration sends it to the controller.</span></div></div>
+                <div className="settings-save-banner"><div><strong>{dirty ? 'Unsaved changes' : 'Local resource configuration'}</strong><span>Accept Changes updates this page. Save Locally stores the draft; Apply Configuration sends it to the controller.</span></div></div>
                 <div hidden={tab !== 'endpoints'} className="resource-tab-panel" role="region" aria-label="Endpoints">
                     <div className="settings-save-banner"><div><strong>{Object.keys(endpoints).length} of {endpointLimits?.max_instances ?? 0} endpoints</strong><span>IN accepts external calls; OUT initiates calls. Either can cache declared business data. Endpoint changes take effect after Apply and a separate reboot.</span></div><IonButton disabled={!endpointSupported || !endpointLimits || preparing || Object.keys(endpoints).length >= endpointLimits.max_instances} onClick={() => void addEndpoint()}>{preparing ? 'Preparing...' : 'Add endpoint'}</IonButton></div>
                     {!Object.keys(endpoints).length && <SettingsNotice>No endpoints yet. Add an endpoint to connect an external service.</SettingsNotice>}
@@ -242,9 +250,9 @@ const ResourcesPage: React.FC = () => {
                 <div hidden={tab !== 'procedures'} className="resource-tab-panel" role="region" aria-label="Procedures"><ProcedureResources builtins={builtins} usedBy={id=>procedureProduct?.components.filter(c=>c.procedure_id===id).map(c=>c.id).join(', ')??''} definitions={procedures} onChange={setProcedures} capabilities={procedureCapabilities} functions={Object.keys(definitions)} sensors={sensors} endpoints={resources} outEndpoints={resources.filter(id=>endpoints[id].direction==='out'&&!Object.values(actuatorBindings).some(b=>b.resource_id===id))} actuators={actuatorIds}/></div>
             </>}
         </div></IonContent>
-        {endpointEditor !== null && endpointLimits && <ResourceEditor controller={controller} key={endpointEditor} id={endpointEditor} declaration={endpoints[endpointEditor] ?? {}} editing={endpointEditor !== ''} sensors={sensorOptions} protocols={endpointLimits.supported_protocols} reserved={[...reserved, ...sensors, ...actuatorIds, ...Object.keys(endpoints)]} onClose={() => setEndpointEditor(null)} onSave={(id, declaration) => { setEndpoints(previous => ({ ...previous, [id]: declaration })); setEndpointEditor(null); }}/>}
-        <IonModal className="resource-editor-modal settings-page" isOpen={editor !== null} onDidDismiss={() => setEditor(null)}>
-            <IonHeader><IonToolbar><IonTitle>{editor?.original ? 'Edit function' : 'New function'}</IonTitle><IonButtons slot="end"><IonButton onClick={() => setEditor(null)}>Cancel</IonButton></IonButtons></IonToolbar></IonHeader>
+        {endpointEditor !== null && endpointLimits && <ResourceEditor functions={definitions} controller={controller} key={endpointEditor} id={endpointEditor} declaration={endpoints[endpointEditor] ?? {}} editing={endpointEditor !== ''} sensors={sensorOptions} protocols={endpointLimits.supported_protocols} reserved={[...reserved, ...sensors, ...actuatorIds, ...Object.keys(endpoints)]} onClose={() => setEndpointEditor(null)} onSave={(id, declaration) => { setEndpoints(previous => ({ ...previous, [id]: declaration })); setEndpointEditor(null); }}/>}
+        <IonModal className="resource-editor-modal settings-page" isOpen={editor !== null} canDismiss={confirmEditorDismiss} onDidDismiss={() => setEditor(null)}>
+            <IonHeader><IonToolbar><IonTitle>{editor?.original ? 'Edit function' : 'New function'}</IonTitle><IonButtons slot="end"><IonButton onClick={() => void cancelEditor()}>Cancel</IonButton></IonButtons></IonToolbar></IonHeader>
             <IonContent className="ion-padding resource-editor function-editor">
                 {editorError && <SettingsNotice tone="error">{editorError}</SettingsNotice>}
                 {editor && <>

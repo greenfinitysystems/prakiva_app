@@ -59,3 +59,38 @@
 .graph-color-picker button span { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: white; background: #172432b3; font-size: 12px; font-weight: 700; }
 .graph-color-picker button[aria-pressed="false"] span { background: transparent; }
 .graph-color-picker button:focus-visible { outline: 3px solid var(--settings-text); outline-offset: 3px; }
+
+/* One toolbar and one instrument stage: selectors no longer float above the knob. */
+.curve-individual-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 24px; padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--settings-border); }
+.control-policy-page .curve-individual-header h2 { margin:0; padding:0; border:0; flex:1 1 190px; }
+.curve-editor-controls { display:flex; align-items:center; justify-content:space-between; gap:18px; flex:0 1 370px; min-width:0; width:100%; margin:0; }
+.curve-editor-controls-single { flex-basis:136px; width:auto; margin-inline-start:auto; }
+.curve-editor-controls .curve-channel-field { flex:1; min-width:0; --padding-start:12px; --inner-padding-end:10px; --background:var(--settings-soft); --min-height:44px; margin:0; border:1px solid var(--settings-border); border-radius:8px; }
+.curve-channel-field ion-select { width:100%; min-width:0; min-height:44px; --padding-start:10px; --padding-end:6px; }
+.curve-channel-field ion-select::part(text) { font-size:.88rem; font-weight:600; }
+.curve-presentation-field { flex:0 0 136px; min-width:0; }
+/* Fixed geometry keeps the physical slider small; the two halves remain 44px targets. */
+.curve-presentation-switch { position:relative; display:grid; grid-template-columns:1fr 1fr; width:136px; height:44px; --slide-flange:linear-gradient(#59645d,#35473c); --slide-edge:#6a7b70; --slide-slot:#14231a; --slide-handle:repeating-linear-gradient(90deg,#48735a 0 4px,#2a503a 4px 6px); --slide-handle-edge:#668a71; }
+.curve-switch-housing { position:absolute; pointer-events:none; top:50%; transform:translateY(-50%); left:12px; width:112px; height:30px; box-sizing:border-box; border:1px solid var(--slide-edge); border-radius:5px; background:var(--slide-flange); box-shadow:inset 0 1px 0 #fff3,0 2px 3px #0003; }
+.curve-switch-housing::before, .curve-switch-housing::after { content:''; position:absolute; top:12px; width:4px; height:4px; border-radius:50%; background:#121916; box-shadow:inset 0 1px 2px #000b,0 1px 0 #fff3; }
+.curve-switch-housing::before { left:4px; } .curve-switch-housing::after { right:4px; }
+.curve-switch-track { position:absolute; inset:5px 13px; border-radius:2px; background:var(--slide-slot); box-shadow:inset 0 2px 4px #000b; }
+.curve-switch-thumb { position:absolute; z-index:1; left:2px; top:-4px; bottom:-2px; width:30px; box-sizing:border-box; border:1px solid var(--slide-handle-edge); border-radius:3px; background:var(--slide-handle); box-shadow:inset 0 1px 1px #fff4,2px 3px 3px #0009; transition:left 160ms ease; }
+.curve-presentation-switch[data-position="graph"] .curve-switch-thumb { left:calc(100% - 32px); }
+.curve-switch-mark { position:absolute; top:50%; transform:translateY(-50%); width:17px; height:17px; fill:none; stroke:#eceddb; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.curve-switch-mark-knob { left:7px; } .curve-switch-mark-graph { right:7px; }
+.curve-presentation-switch button { z-index:2; min-width:0; min-height:44px; border:0; border-radius:6px; padding:0; background:transparent; cursor:pointer; }
+.curve-presentation-switch button:focus-visible { outline:2px solid var(--settings-accent); outline-offset:1px; }
+html[data-prakiva-skin="instrument"] .curve-presentation-switch { --slide-flange:linear-gradient(#454844,#232722); --slide-edge:#606257; --slide-slot:#10130f; --slide-handle:repeating-linear-gradient(90deg,#d63f31 0 4px,#a3221b 4px 6px); --slide-handle-edge:#f05f46; }
+html[data-prakiva-skin="instrument"] .curve-switch-housing { border-radius:3px; box-shadow:inset 0 1px 0 #fff3,0 2px 2px #0007; }
+html[data-prakiva-skin="digital"] .curve-presentation-switch { --slide-flange:linear-gradient(#30485b,#162938); --slide-edge:#4c6f88; --slide-slot:#06121c; --slide-handle:repeating-linear-gradient(90deg,#39cce0 0 4px,#168caa 4px 6px); --slide-handle-edge:#6deafa; }
+html[data-prakiva-skin="digital"] .curve-switch-thumb { box-shadow:inset 0 1px 1px #d5ffff99,0 0 5px #39cce044,2px 3px 3px #0009; }
+.curve-individual-workspace.is-knob { display:flex; justify-content:center; padding:0 0 6px; }
+.curve-individual-workspace .prakiva-fixed-knob-panel { justify-content:center; width:100%; }
+.curve-individual-workspace .prakiva-fixed-knob-label { display:none; }
+.curve-individual-workspace .prakiva-fixed-knob-station { margin-top:-28px !important; }
+.curve-individual-workspace .prakiva-fixed-knob-unit { min-height:174px; }
+/* The Default knob has a white face even when the device uses dark mode. */
+html[data-prakiva-skin="default"] .curve-individual-workspace .prakiva-fixed-knob-value { color:var(--ion-color-primary); }
+@media(max-width:600px) { .curve-individual-header { gap:10px; } .curve-editor-controls { flex-basis:100%; gap:12px; } .curve-editor-controls-single { flex-basis:136px; } }
+@media(prefers-reduced-motion:reduce) { .curve-switch-thumb { transition:none; } }

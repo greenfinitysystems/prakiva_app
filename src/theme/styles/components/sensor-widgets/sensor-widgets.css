@@ -44,87 +44,87 @@
 
 /* same history controls and geometry as Instrument, modern flat finish.
    Deliberately scoped to Default; Instrument CSS and control logic are untouched. */
-html[data-prakiva-skin="default"] .sensor-history-range-control { display: none; }
-html[data-prakiva-skin="default"] .instrument-history-footer {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .sensor-history-range-control { display: none; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-history-footer {
   display: flex; align-items: center; justify-content: center;
   gap: 8px; width: 100%; min-height: 150px;
   padding: 0 6px; box-sizing: border-box;
 }
-html[data-prakiva-skin="default"] .instrument-pushbutton-bank {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-pushbutton-bank {
   display: flex; align-items: center; justify-content: center; gap: 14px;
   flex: 0 0 auto;
 }
-html[data-prakiva-skin="default"] .instrument-pushbutton-unit {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-pushbutton-unit {
   display: flex; flex-direction: column-reverse; align-items: center;
   gap: 8px; color: var(--ion-color-medium-shade, #52675c);
   font: 700 10px Arial, sans-serif; letter-spacing: .7px;
 }
-html[data-prakiva-skin="default"] .instrument-pushbutton {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-pushbutton {
   appearance: none; width: 66px; height: 66px; padding: 0;
   border: 2px solid var(--ion-color-primary-shade, #2b644b); border-radius: 50%;
   background: var(--ion-color-primary-shade, #2b644b); cursor: pointer;
   box-shadow: 0 2px 4px rgba(25, 50, 35, .12);
   transition: transform 100ms ease, background 100ms ease;
 }
-html[data-prakiva-skin="default"] .instrument-pushbutton:active {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-pushbutton:active {
   transform: translateY(2px); background: var(--ion-color-primary-tint, #73a18a);
 }
-html[data-prakiva-skin="default"] .instrument-history-selector {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-history-selector {
   display: block; position: relative; flex: 0 0 116px;
   width: 116px; height: 130px;
 }
-html[data-prakiva-skin="default"] .instrument-history-selector-label {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-history-selector-label {
   display: none;
 }
-html[data-prakiva-skin="default"] .instrument-rotary-station {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-station {
   position: absolute; width: 230px; height: 160px; left: 50%; top: calc(50% - 14px);
   transform: translate(-50%, -50%) scale(.72); transform-origin: center;
 }
-html[data-prakiva-skin="default"] .instrument-rotary-scale {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-scale {
   display: block; position: absolute; inset: 0; width: 230px; height: 160px;
   color: var(--ion-color-primary, #39765b); pointer-events: none;
 }
-html[data-prakiva-skin="default"] .instrument-rotary-choice {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-choice {
   position: absolute; display: grid; place-items: center;
   min-width: 35px; height: 28px; padding: 0; border: 0;
   background: transparent; color: var(--ion-color-medium-shade, #52675c);
   font: 750 13px Arial, sans-serif; cursor: pointer;
 }
-html[data-prakiva-skin="default"] .instrument-rotary-choice.is-selected {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-choice.is-selected {
   color: var(--ion-color-primary, #39765b);
 }
-html[data-prakiva-skin="default"] .instrument-rotary-choice-1h { top: 99px; left: 18px; }
-html[data-prakiva-skin="default"] .instrument-rotary-choice-6h { top: 45px; left: 42px; }
-html[data-prakiva-skin="default"] .instrument-rotary-choice-24h { top: 45px; right: 42px; }
-html[data-prakiva-skin="default"] .instrument-rotary-choice-all { top: 99px; right: 18px; }
-html[data-prakiva-skin="default"] .instrument-rotary-knob {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-choice-1h { top: 99px; left: 18px; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-choice-6h { top: 45px; left: 42px; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-choice-24h { top: 45px; right: 42px; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-choice-all { top: 99px; right: 18px; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-knob {
   appearance: none; position: absolute; top: 67px; left: 69px;
   width: 92px; height: 92px; padding: 8px; border-radius: 50%;
   border: 3px solid var(--ion-color-primary, #39765b);
   background: var(--ion-color-primary, #39765b); cursor: pointer;
   box-shadow: 0 2px 5px rgba(25, 50, 35, .13);
 }
-html[data-prakiva-skin="default"] .instrument-rotary-knob-face {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-knob-face {
   display: block; position: relative; width: 100%; height: 100%;
   border-radius: 50%; background: #ffffff;
   transition: transform 180ms ease;
 }
-html[data-prakiva-skin="default"] .instrument-rotary-pointer {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-pointer {
   position: absolute; top: 4px; left: calc(50% - 3px);
   width: 6px; height: 28px; border-radius: 3px;
   background: var(--ion-color-primary-shade, #2b644b);
 }
-html[data-prakiva-skin="default"] .instrument-pushbutton:focus-visible,
-html[data-prakiva-skin="default"] .instrument-rotary-knob:focus-visible,
-html[data-prakiva-skin="default"] .instrument-rotary-choice:focus-visible {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-pushbutton:focus-visible,
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-knob:focus-visible,
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-choice:focus-visible {
   outline: 3px solid var(--ion-color-primary, #39765b); outline-offset: 3px;
 }
 @media (max-width: 390px) {
-  html[data-prakiva-skin="default"] .instrument-history-footer { gap: 4px; padding: 0; }
-  html[data-prakiva-skin="default"] .instrument-pushbutton-bank { gap: 7px; }
-  html[data-prakiva-skin="default"] .instrument-pushbutton { width: 57px; height: 57px; }
-  html[data-prakiva-skin="default"] .instrument-history-selector { flex-basis: 106px; width: 106px; }
-  html[data-prakiva-skin="default"] .instrument-rotary-station { transform: translate(-50%, -50%) scale(.62); }
+  html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-history-footer { gap: 4px; padding: 0; }
+  html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-pushbutton-bank { gap: 7px; }
+  html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-pushbutton { width: 57px; height: 57px; }
+  html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-history-selector { flex-basis: 106px; width: 106px; }
+  html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .instrument-rotary-station { transform: translate(-50%, -50%) scale(.62); }
 }
 
 /* history plot and instrument controls are sibling cards. */
@@ -172,44 +172,44 @@ html:not([data-prakiva-skin="instrument"]) .instrument-history-pulse {
 .sensor-panel-fastener-ml { top: 50%; left: 16px; transform: translateY(-50%); }
 .sensor-panel-fastener-mr { top: 50%; right: 16px; transform: translateY(-50%); }
 /* Unified controls: compact, centred; spacing is between the actual button stations. */
-html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-footer {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .sensor-controls-card .instrument-history-footer {
   display: flex; justify-content: center; align-items: center;
   width: 100%; padding: 0 24px; box-sizing: border-box;
 }
-html[data-prakiva-skin="default"] .sensor-controls-card .instrument-pushbutton-bank { gap: 35px; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .sensor-controls-card .instrument-pushbutton-bank { gap: 35px; }
 @media (max-width: 390px) {
- html[data-prakiva-skin="default"] .sensor-controls-card .instrument-pushbutton-bank { gap: 25px; }
+ html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .sensor-controls-card .instrument-pushbutton-bank { gap: 25px; }
 }
 /* One circular dial structure in every skin. Default uses clean, flat materials. */
-html[data-prakiva-skin="default"] .prakiva-vintage-gauge { padding: 14px; }
-html[data-prakiva-skin="default"] .prakiva-instrument-shell { width: 100%; margin: 0; padding: 0; background: transparent; }
-html[data-prakiva-skin="default"] .prakiva-instrument { width: min(100%, 440px); margin: 0 auto; }
-html[data-prakiva-skin="default"] .prakiva-instrument-bezel { position: relative; padding: 3.3%; border-radius: 50%; }
-html[data-prakiva-skin="default"] .prakiva-instrument-rim { position: relative; padding: 1.4%; border-radius: 50%; }
-html[data-prakiva-skin="default"] .prakiva-instrument-dial { display: block; width: 100%; height: auto; border-radius: 50%; }
-html[data-prakiva-skin="default"] .prakiva-dial-shadow {   stroke-width: 2; }
-html[data-prakiva-skin="default"] .prakiva-dial-face { fill: #ffffff; stroke: #dfe6df; stroke-width: 1.5; }
-html[data-prakiva-skin="default"] .prakiva-dial-inner-ring { fill: none;  stroke-width: 1; }
-html[data-prakiva-skin="default"] .prakiva-dial-index { fill: #39765b; }
-html[data-prakiva-skin="default"] .prakiva-dial-tick { stroke: #2c3530; }
-html[data-prakiva-skin="default"] .prakiva-dial-tick-warning { stroke: #39765b; }
-html[data-prakiva-skin="default"] .prakiva-dial-number { fill: #202820; font: 700 15px Arial,sans-serif; }
-html[data-prakiva-skin="default"] .prakiva-dial-brand-wordmark { fill: #59616b; font: 700 16px Arial,sans-serif; letter-spacing: 1.7px; }
-html[data-prakiva-skin="default"] .prakiva-dial-measurement-label { fill: #59616b; font: 700 8px Arial,sans-serif; letter-spacing: 1px; }
-html[data-prakiva-skin="default"] .prakiva-dial-unit-label { fill: #59616b; font: 700 11px Arial,sans-serif; }
-html[data-prakiva-skin="default"] .prakiva-instrument-needle { stroke: #39765b; stroke-width: 5; stroke-linecap: round; }
-html[data-prakiva-skin="default"] .prakiva-instrument-raw-needle { stroke: #929aa1; stroke-width: 2.7; opacity: .72; }
-html[data-prakiva-skin="default"] .prakiva-needle-hub-outer { fill: #ffffff; stroke: #65736b; stroke-width: 2; }
-html[data-prakiva-skin="default"] .prakiva-needle-hub-brass { fill: #39765b; stroke: #39765b; stroke-width: 1; }
-html[data-prakiva-skin="default"] .prakiva-needle-hub-pin { fill: #ffffff; }
-html[data-prakiva-skin="default"] .prakiva-digital-window { fill: #38d666; stroke: #38d666; stroke-width: 1; }
-html[data-prakiva-skin="default"] .prakiva-digital-reading { fill: #12351f; font: 800 22px Arial,sans-serif; }
-html[data-prakiva-skin="default"] .prakiva-status-lamp { stroke-width: 1; stroke: rgba(0,0,0,.15); }
-html[data-prakiva-skin="default"] .prakiva-status-lamp-online { fill: #2fae53; }
-html[data-prakiva-skin="default"] .prakiva-status-lamp-warning { fill: #e2a43b; }
-html[data-prakiva-skin="default"] .prakiva-status-lamp-error { fill: #c74949; }
-html[data-prakiva-skin="default"] .prakiva-overrange-caption { fill: #a52e24; font: 700 6px Arial,sans-serif; }
-html[data-prakiva-skin="default"] .prakiva-bezel-screw { display: none; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-vintage-gauge { padding: 14px; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument-shell { width: 100%; margin: 0; padding: 0; background: transparent; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument { width: min(100%, 440px); margin: 0 auto; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument-bezel { position: relative; padding: 3.3%; border-radius: 50%; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument-rim { position: relative; padding: 1.4%; border-radius: 50%; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument-dial { display: block; width: 100%; height: auto; border-radius: 50%; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-shadow {   stroke-width: 2; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-face { fill: #ffffff; stroke: #dfe6df; stroke-width: 1.5; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-inner-ring { fill: none;  stroke-width: 1; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-index { fill: #39765b; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-tick { stroke: #2c3530; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-tick-warning { stroke: #39765b; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-number { fill: #202820; font: 700 15px Arial,sans-serif; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-brand-wordmark { fill: #59616b; font: 700 16px Arial,sans-serif; letter-spacing: 1.7px; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-measurement-label { fill: #59616b; font: 700 8px Arial,sans-serif; letter-spacing: 1px; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-unit-label { fill: #59616b; font: 700 11px Arial,sans-serif; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument-needle { stroke: #39765b; stroke-width: 5; stroke-linecap: round; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument-raw-needle { stroke: #929aa1; stroke-width: 2.7; opacity: .72; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-needle-hub-outer { fill: #ffffff; stroke: #65736b; stroke-width: 2; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-needle-hub-brass { fill: #39765b; stroke: #39765b; stroke-width: 1; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-needle-hub-pin { fill: #ffffff; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-digital-window { fill: #38d666; stroke: #38d666; stroke-width: 1; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-digital-reading { fill: #12351f; font: 800 22px Arial,sans-serif; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-status-lamp { stroke-width: 1; stroke: rgba(0,0,0,.15); }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-status-lamp-online { fill: #2fae53; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-status-lamp-warning { fill: #e2a43b; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-status-lamp-error { fill: #c74949; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-overrange-caption { fill: #a52e24; font: 700 6px Arial,sans-serif; }
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-bezel-screw { display: none; }
 
 /* common instrument geometry and engraved panel fasteners. */
 .sensor-panel-fastener::after {
@@ -219,36 +219,36 @@ html[data-prakiva-skin="default"] .prakiva-bezel-screw { display: none; }
   box-shadow: 0 1px 0 var(--panel-screw-slot-highlight, transparent);
 }
 /* The same circular instrument diameter is used by all skins. */
-html[data-prakiva-skin="default"] .prakiva-vintage-gauge .prakiva-instrument {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-vintage-gauge .prakiva-instrument {
   width: min(100%, 420px);
 }
 /* Reserve the rotary selector's visual footprint consistently across skins. */
-html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-selector {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .sensor-controls-card .instrument-history-selector {
   flex: 0 0 145px; width: 145px;
 }
 /* Reduce the dead space while retaining room for the control labels. */
-html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-footer {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .sensor-controls-card .instrument-history-footer {
   gap: 12px;
   min-height: 132px;
 }
 @media (max-width: 390px) {
-  html[data-prakiva-skin="default"] .sensor-controls-card .instrument-history-selector {
+  html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .sensor-controls-card .instrument-history-selector {
     flex-basis: 125px; width: 125px;
   }
 }
 
 /* flatten the dial's concentric housing into the white card.
    Preserve the exact shared dial geometry and its internal scale rings. */
-html[data-prakiva-skin="default"] .prakiva-instrument-bezel,
-html[data-prakiva-skin="default"] .prakiva-instrument-rim {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument-bezel,
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-instrument-rim {
   background: #fff;
   box-shadow: none;
 }
-html[data-prakiva-skin="default"] .prakiva-dial-shadow {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-shadow {
   fill: #fff;
   stroke: #fff;
 }
-html[data-prakiva-skin="default"] .prakiva-dial-inner-ring {
+html:is([data-prakiva-skin="default"],[data-prakiva-skin="aurora"]) .prakiva-dial-inner-ring {
   stroke: #fff;
 }
 

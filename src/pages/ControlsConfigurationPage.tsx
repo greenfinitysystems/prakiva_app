@@ -1,3 +1,5 @@
+import { usePageBack } from '../hooks/usePageBack';
+import { useConfirmation } from '../hooks/useConfirmation';
 import { ProcedureDraftStore, effectiveProcedures } from '../services/procedure-configuration';
 import { EventDraftStore, parseEvents } from '../services/event-configuration';
 import { productSensors, productActuators } from '../services/product-definition';
@@ -5,11 +7,11 @@ import { effectiveSensorSources } from '../services/channel-contract';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonText, IonTitle, IonToolbar, useIonViewDidEnter } from '@ionic/react';
 import { arrowBack, optionsOutline, settingsOutline, pulseOutline, gitNetworkOutline } from 'ionicons/icons';
-import { SettingsHero, SettingsNotice, SettingsSummary, SettingsSection, SettingsRows } from '../components/settings/SettingsLayout';
+import { SettingsHero, SettingsNotice, SettingsSummary } from '../components/settings/SettingsLayout';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
 import { channelPolicyKey, type ControlPolicy, type SensorWidgetType } from '../config/controller-capabilities';
-import { ControlConfigurationStore, setControllerCapabilities } from '../services/control-configuration-store';
+import { ControlConfigurationStore } from '../services/control-configuration-store';
 import { ControllerSynchronizationStore } from '../services/controller-synchronization-store';
 import { SensorSourceConfigurationStore, parseSensorSources, type SensorSourceConfiguration } from '../services/sensor-source-configuration-store';
 import { markLocalConfigurationPending } from '../services/configuration-apply';
@@ -54,7 +56,6 @@ const ControlsConfigurationPage: React.FC = () => {
     const [sensorWidgets, setSensorWidgets] = useState<WidgetMap>({});
     const [sensorPrecision, setSensorPrecision] = useState<Record<string,number>>({});
     const [error, setError] = useState('');
-    const [previousParameters, setPreviousParameters] = useState<Record<string, Record<string, unknown>>>({});
     const [localResources, setLocalResources] = useState<import('../services/controller-api').LocalSourceResource[]>([]);
     const [functions, setFunctions] = useState<FunctionDefinitions>({});
     const [actuatorEditor, setActuatorEditor] = useState<RemoteActuatorDeclaration | null>(null);
@@ -84,10 +85,9 @@ const ControlsConfigurationPage: React.FC = () => {
             const projected = projectUserComponents(snapshot.capabilities, userComponents);
             const catalogue = projected.capabilities;
             setDiscovery(snapshot.capabilities); setDefinitions(userComponents);
-            setPreviousParameters(SensorSourceConfigurationStore.legacyParameterDrafts(controllerId));
             setLocalResources(snapshot.capabilities.function_capabilities?.local_resources ?? []);
             setFunctions(FunctionDraftStore.get(controllerId) ?? parseFunctions(config?.functions));
-            setControllerCapabilities(catalogue);
+            ControlConfigurationStore.activateController(controllerId, config?.app_configuration);
             setResources(ResourceDraftStore.get(controllerId) ?? resourceDeclarations(config?.user_resources));
             const widgets: WidgetMap = {};
             const precision: Record<string,number> = {};
@@ -137,7 +137,6 @@ const ControlsConfigurationPage: React.FC = () => {
                 const binding = sensorDrafts[declaration.component_id];
                 if (isSensorBinding(binding) && binding.resource_id && !sensorBindingValid(binding, resources, functions, localResources)) throw new Error(`Select a valid resource or function field for ${declaration.capability_id}.`);
             }
-            setControllerCapabilities(capabilities);
             const oldPolicies = ControlConfigurationStore.getChannelPolicies();
             for (const capability of capabilities) {
                 for (const channel of capability.channels) {
@@ -169,7 +168,9 @@ const ControlsConfigurationPage: React.FC = () => {
             if(leaveAfter)close();return true;
         } catch (e) { setError(e instanceof Error ? e.message : 'Could not save controls.');return false; }
     };
-    const removeComponent = (kind: 'sensor' | 'actuator', capabilityId: string) => {
+    usePageBack('/controls-configuration', requestClose, isDirty);
+    const confirm = useConfirmation();
+    const removeComponent = async (kind: 'sensor' | 'actuator', capabilityId: string) => {
         const collection = kind === 'sensor' ? 'user_sensors' : 'user_actuators';
         const found = Object.entries(definitions[collection]).find(([, definition]) => definition.capability_id === capabilityId);
         if (!found) return;
@@ -179,7 +180,7 @@ const ControlsConfigurationPage: React.FC = () => {
         for(const [name,event] of Object.entries(controllerId?EventDraftStore.get(controllerId)??eventDefinitions:eventDefinitions))if(event.kind==='threshold'&&event.source.kind==='sensor'&&event.source.id===id)users.push(`event ${name}`);
         if (users.length) { setError(`Cannot delete ${id}. Used by: ${users.join(', ')}. Remove those references and save first.`); return; }
         const consequence = kind === 'sensor' ? 'Its history column and calibration will be removed at reboot; other sensor history is preserved.' : 'Apply attempts the configured safe command at its old endpoint and stops normal commands. Delivery depends on endpoint availability.';
-        if (!window.confirm(`Delete ${kind} ${id}? Save, Apply and reboot to remove it. ${consequence}`)) return;
+        if (!await confirm('Delete component?',`Delete ${kind} ${id}? Save Locally, Apply Configuration and reboot to remove it. ${consequence}`)) return;
         setDefinitions(previous => ({ ...previous, [collection]: Object.fromEntries(Object.entries(previous[collection]).filter(([key]) => key !== id)) }));
         setSensorDrafts(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
         setRemoteDrafts(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
@@ -188,7 +189,7 @@ const ControlsConfigurationPage: React.FC = () => {
     return <IonPage className="settings-page">
         <IonHeader><IonToolbar>
             <IonButtons slot="start"><IonButton fill="clear" onClick={requestClose} aria-label="Back to dashboard"><IonIcon slot="icon-only" icon={arrowBack} /></IonButton></IonButtons>
-            <IonTitle>Controls</IonTitle><IonButtons slot="end"><IonButton onClick={()=>save()} disabled={!controller || !ready}>Save</IonButton></IonButtons>
+            <IonTitle>Controls</IonTitle><IonButtons slot="end"><IonButton onClick={()=>save()} disabled={!controller || !ready}>Save Locally</IonButton></IonButtons>
         </IonToolbar></IonHeader>
         {!controller ? <IonContent className="ion-padding"><IonText color="danger">Controller context is missing.</IonText><IonButton onClick={() => navigate('/home', { replace: true })}>Home</IonButton></IonContent> : <>
             <IonContent className="settings-content"><div className="settings-shell">
@@ -201,12 +202,9 @@ const ControlsConfigurationPage: React.FC = () => {
                     { label: 'Sensors', value: capabilities.filter(capability => capability.kind === 'sensor').length, icon: pulseOutline },
                     { label: 'Resources', value: Object.keys(resources).length, icon: gitNetworkOutline },
                 ]}/>
-                <div className="settings-save-banner"><div><strong>{isDirty ? 'Unsaved changes' : 'Local configuration'}</strong><span>Save here, then Apply Configuration from the dashboard.</span></div><IonButton size="small" onClick={()=>save()} disabled={!isDirty}>Save changes</IonButton></div>
+                <div className="settings-save-banner"><div><strong>{isDirty ? 'Unsaved changes' : 'Local configuration'}</strong><span>Save here, then Apply Configuration from the dashboard.</span></div><IonButton size="small" onClick={()=>save()} disabled={!isDirty}>Save Locally</IonButton></div>
             </>}
-            {ready && Object.keys(previousParameters).length > 0 && <SettingsSection title="Previous parameter drafts" description="Retained for review after the sensor source upgrade." icon={pulseOutline} collapsible>
-                <SettingsNotice tone="warning">Saved controller settings have moved into Lua functions. Compare these previous local values with those functions before applying. Restore from Controller discards these older drafts.</SettingsNotice>
-                {Object.entries(previousParameters).map(([id, values]) => <div key={id}><h3>{id}</h3><SettingsRows rows={Object.entries(values).map(([key, value]) => [key, String(value)] as const)}/></div>)}
-            </SettingsSection>}
+
             {ready && <SettingsNotice>New, changed or deleted user components take effect after Save, Apply Configuration and a separate reboot. Built-in hardware components remain developer-managed.</SettingsNotice>}
             {ready && <ControlsConfigurationModal key={entryRevision}
                 capabilities={capabilities} labels={labels} policies={policies} sensorWidgets={sensorWidgets}
@@ -245,7 +243,11 @@ const ControlsConfigurationPage: React.FC = () => {
             <IonAlert isOpen={showLeaveAlert} onDidDismiss={() => setShowLeaveAlert(false)} header="Unsaved configuration" message="Save your changes before leaving Controls?"
                 buttons={[{ text: 'Save and Leave', handler: ()=>save() }, { text: 'Discard and Leave', role: 'destructive', handler: discard }, { text: 'Stay', role: 'cancel' }]}/>
         </>}
-        {componentEditor && <UserComponentEditor procedures={procedureIds} key={`${componentEditor.kind}:${componentEditor.id}`} kind={componentEditor.kind} id={componentEditor.id} value={definitions[componentEditor.kind === 'sensor' ? 'user_sensors' : 'user_actuators'][componentEditor.id]} reserved={[...capabilities.map(capability => capability.id), ...sensorDeclarations.map(sensor => sensor.component_id), ...(discovery?.function_capabilities?.actuator_ids ?? []), ...Object.keys(definitions.user_actuators), ...Object.keys(definitions.user_sensors), ...Object.keys(resources)]} onClose={() => setComponentEditor(null)} onAccept={(id, value) => { setDefinitions(previous => ({ ...previous, [componentEditor.kind === 'sensor' ? 'user_sensors' : 'user_actuators']: { ...previous[componentEditor.kind === 'sensor' ? 'user_sensors' : 'user_actuators'], [id]: value } }));
+        {componentEditor && <UserComponentEditor discovery={proposed??undefined} procedures={procedureIds} key={`${componentEditor.kind}:${componentEditor.id}`} kind={componentEditor.kind} id={componentEditor.id} value={definitions[componentEditor.kind === 'sensor' ? 'user_sensors' : 'user_actuators'][componentEditor.id]} reserved={[...capabilities.map(capability => capability.id), ...sensorDeclarations.map(sensor => sensor.component_id), ...(discovery?.function_capabilities?.actuator_ids ?? []), ...Object.keys(definitions.user_actuators), ...Object.keys(definitions.user_sensors), ...Object.keys(resources)]} onClose={() => setComponentEditor(null)} onAccept={(id, value) => { const candidate = { ...definitions, [componentEditor.kind === 'sensor' ? 'user_sensors' : 'user_actuators']: { ...definitions[componentEditor.kind === 'sensor' ? 'user_sensors' : 'user_actuators'], [id]: value } }; if(discovery)projectUserComponents(discovery,candidate); setDefinitions(candidate);
+                if(value.hardware){
+                    if(componentEditor.kind==='sensor')setSensorDrafts(previous=>{const next={...previous};delete next[id];return next;});
+                    else setRemoteDrafts(previous=>{const next={...previous};delete next[id];return next;});
+                }
                 if (componentEditor.kind === 'actuator') setPolicies(previous => { const next = { ...previous }; const key = channelPolicyKey(value.capability_id, 'output'); if ((next[key] === 'analog_curve' && value.value_type === 'binary') || (next[key] === 'binary_curve' && value.value_type === 'analog')) delete next[key]; return next; });
                 setComponentEditor(null); }}/>}
     </IonPage>;

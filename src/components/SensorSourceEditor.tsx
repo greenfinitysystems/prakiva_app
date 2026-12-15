@@ -1,3 +1,4 @@
+import { useEditorDismiss } from '../hooks/useEditorDismiss';
 import { useEffect, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonItem, IonLabel, IonModal, IonSelect, IonSelectOption, IonText, IonTitle, IonToolbar } from '@ionic/react';
 import { pulseOutline, gitNetworkOutline } from 'ionicons/icons';
@@ -31,13 +32,15 @@ const SensorSourceEditor: React.FC<Props> = ({ isOpen, initial, resources, funct
         ...Object.entries(functions).filter(([, definition]) => numericReturnFields({ returns: definition.returns }).length > 0).map(([id, definition]): [string, Record<string, unknown>] => [`function:${id}`, { returns: definition.returns }]),
     ];
     const fields = numericReturnFields(eligible.find(([id]) => id === resourceId)?.[1] ?? {});
+    const confirmDismiss=useEditorDismiss({resourceId,returnField},isOpen,{resourceId:initial.resource_id??'',returnField:initial.return_field});
+    const cancel=async()=>{if(await confirmDismiss())onDismiss();};
     const save = () => {
         const binding = { resource_id: resourceId, return_field: returnField };
         if (resourceId && !sensorBindingValid(binding, resources, functions, localResources)) { setError('Select a resource or function and a numeric return field.'); return; }
         onSave(resourceId ? binding : { resource_id: '', return_field: '' });
     };
-    return <IonModal className="resource-editor-modal settings-page" isOpen={isOpen} onDidDismiss={onDismiss}>
-        <IonHeader><IonToolbar><IonTitle>Sensor Source</IonTitle><IonButtons slot="end"><IonButton onClick={onDismiss}>Cancel</IonButton></IonButtons></IonToolbar></IonHeader>
+    return <IonModal className="resource-editor-modal settings-page" isOpen={isOpen} canDismiss={confirmDismiss} onDidDismiss={onDismiss}>
+        <IonHeader><IonToolbar><IonTitle>Sensor Source</IonTitle><IonButtons slot="end"><IonButton onClick={()=>void cancel()}>Cancel</IonButton></IonButtons></IonToolbar></IonHeader>
         <IonContent className="settings-content"><div className="settings-shell">
             <SettingsHero controller="Sensor configuration" title="Measurement source" description="Choose a local reading, an endpoint or a reusable function output." icon={pulseOutline}/>
             <SettingsSection title="Source binding" description="Choose where the measurement comes from, then select a named numeric output." icon={gitNetworkOutline}>

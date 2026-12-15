@@ -22,11 +22,11 @@ for(const value of [undefined,NaN,Infinity])assert.equal(sensorReadout({...base,
 assert.equal(sensorReadout({...base,value:0,min:-Number.MAX_VALUE,max:Number.MAX_VALUE}).percent,50);
 assert.equal(sensorReadout({...base,value:Number.MIN_VALUE,min:0,max:Number.MIN_VALUE}).percent,100);
 assert.equal(sensorReadout({...base,precision:99}).text,'25.000000');
-const {ControlConfigurationStore:store,isControlConfigurationDocument:valid,setControllerCapabilities}=load(path.join(root,'src/services/control-configuration-store.ts'));
-setControllerCapabilities([{id:'volume',name:'Volume',kind:'sensor',channels:[{id:'value',label:'Volume',valueType:'analog',supportedPolicies:[]}]}]);
+const {ControlConfigurationStore:store,isControlConfigurationDocument:valid}=load(path.join(root,'src/services/control-configuration-store.ts'));
+store.activateController('widget-controller');
 store.setSensorWidget('volume','value','percentage');store.setSensorPrecision('volume','value',3);
 const document=store.save();assert(valid(document));assert.equal(document.controls.volume.sensorPrecision.value,3);
 store.replaceWithControllerDocument(document);assert.equal(store.getControl('volume').sensorWidgets.value,'percentage');assert.equal(store.getControl('volume').sensorPrecision.value,3);
 const legacy=structuredClone(document);legacy.controls.volume.sensorWidgets.value='text';delete legacy.controls.volume.sensorPrecision;assert(valid(legacy));store.replaceWithControllerDocument(legacy);assert.equal(store.getControl('volume').sensorWidgets.value,'text');
 for(const precision of [-1,7,NaN,1.5]){assert.throws(()=>store.setSensorPrecision('volume','value',precision));const bad=structuredClone(document);bad.controls.volume.sensorPrecision.value=precision;assert(!valid(bad));}
-console.log('Sensor widgets passed: normalized/clipped percentages, invalid/stale values, finite/extreme ranges, precision validation, legacy Text and configuration round-trip.');
+console.log('Sensor widgets passed: normalized/clipped percentages, invalid/stale values, finite/extreme ranges, precision validation, Digital display and configuration round-trip.');

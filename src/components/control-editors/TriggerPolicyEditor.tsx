@@ -1,3 +1,4 @@
+import { startPolling } from '../../services/polling';
 /**
  * PRAKIVA — TriggerPolicyEditor
  * Reusable UI or supporting logic for trigger policy editor.
@@ -10,7 +11,7 @@ import { validateTriggerRangeConfiguration } from '../../config/trigger-validati
 /** Data contract for trigger source. */
 type TriggerSource = 'schedule' | 'sensor' | 'system';
 /** Data contract for saved trigger config. */
-type SavedTriggerConfig = Omit<Partial<TriggerConfig>, 'source'> & { source?: TriggerSource | 'manual' };
+type SavedTriggerConfig = Partial<TriggerConfig>;
 /** Data contract for recurrence. */
 type Recurrence = 'hourly' | 'daily' | 'weekly' | 'monthly';
 /** Data contract for sensor condition. */
@@ -45,7 +46,7 @@ const finiteNumberOrBlank = (value: unknown): NumericInput => {
 };
 
 /** Render trigger policy editor using the supplied properties and local state. */
-const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, onChange, capabilities, capabilityId, channelId, onInvoke, onReadExecutionState }) => {
+const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ active = true, value = {}, onChange, capabilities, capabilityId, channelId, onInvoke, onReadExecutionState }) => {
     const [invoking, setInvoking] = useState(false);
     const [executionState, setExecutionState] = useState<'IDLE' | 'RUNNING' | 'UNKNOWN'>('UNKNOWN');
     const [invocationNotice, setInvocationNotice] = useState<{ message: string; error: boolean } | null>(null);
@@ -53,14 +54,16 @@ const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, o
     readStateRef.current = onReadExecutionState;
     const pollingBusy = useRef(false);
     const mounted = useRef(true);
+    const generation = useRef(0);
     const refreshState = useCallback(async () => {
         if (!readStateRef.current || pollingBusy.current) return;
         pollingBusy.current = true;
+        const started = generation.current;
         try {
             const state = await readStateRef.current();
-            if (mounted.current) setExecutionState(state);
+            if (mounted.current && started === generation.current) setExecutionState(state);
         } catch (error) {
-            if (mounted.current) {
+            if (mounted.current && started === generation.current) {
                 setExecutionState('UNKNOWN');
                 console.warn('[Prakiva] Could not read actuator execution state:', error);
             }
@@ -69,12 +72,13 @@ const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, o
         }
     }, []);
     useEffect(() => {
+        const currentGeneration = ++generation.current;
+        if (!active) { mounted.current = false; return; }
         mounted.current = true;
         setExecutionState('UNKNOWN');
-        void refreshState();
-        const timer = window.setInterval(() => { void refreshState(); }, 2000);
-        return () => { mounted.current = false; window.clearInterval(timer); };
-    }, [refreshState, capabilityId, channelId]);
+        const stop = startPolling(refreshState, 2000);
+        return () => { generation.current = currentGeneration + 1; mounted.current = false; stop(); };
+    }, [refreshState, capabilityId, channelId, active]);
     /** Run now. */
     const runNow = async () => {
         if (!onInvoke || invoking || executionState !== 'IDLE') return;
@@ -93,12 +97,10 @@ const TriggerPolicyEditor: React.FC<InlineChannelEditorProps> = ({ value = {}, o
         }
     };
     const saved = value as SavedTriggerConfig;
-    // Migrate the former "Started manually" selection into manual mode.
-    const legacyManual = saved.source === 'manual';
     const config: TriggerConfig = {
         ...DEFAULT_CONFIG,
         ...saved,
-        enabled: legacyManual ? false : (saved.enabled ?? DEFAULT_CONFIG.enabled),
+        enabled: saved.enabled ?? DEFAULT_CONFIG.enabled,
         source: saved.source === 'sensor' || saved.source === 'system' ? saved.source : 'schedule',
         schedule: { ...DEFAULT_CONFIG.schedule, ...(saved.schedule ?? {}) },
         sensor: {

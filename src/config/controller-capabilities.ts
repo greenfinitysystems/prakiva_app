@@ -7,7 +7,9 @@ export type CapabilityKind = 'actuator' | 'sensor';
 /** Data contract for capability value type. */
 export type CapabilityValueType = 'binary' | 'analog' | 'trigger';
 /** Data contract for control policy. */
-export type ControlPolicy = 'event_control' | 'manual_binary' | 'binary_curve' | 'analog_curve' | 'threshold_rules' | 'periodic_pulse' | 'trigger' | 'resource_value';
+const CONTROL_POLICIES = ['event_control', 'manual_binary', 'binary_curve', 'analog_curve', 'threshold_rules', 'periodic_pulse', 'trigger', 'resource_value'] as const;
+export type ControlPolicy = typeof CONTROL_POLICIES[number];
+export const isControlPolicy = (value: unknown): value is ControlPolicy => typeof value === 'string' && CONTROL_POLICIES.some(policy => policy === value);
 
 /** User-selected presentation for a sensor channel in the dashboard. */
 export type SensorWidgetType = 'none' | 'text' | 'gauge' | 'linear' | 'percentage';
@@ -55,7 +57,7 @@ export function isControllerCapability(value: unknown): value is ControllerCapab
         return typeof channel.id === 'string' && typeof channel.label === 'string' &&
             (channel.valueType === 'binary' || channel.valueType === 'analog' || channel.valueType === 'trigger') &&
             Array.isArray(channel.supportedPolicies) && channel.supportedPolicies.every(policy =>
-                ['event_control', 'manual_binary', 'binary_curve', 'analog_curve', 'threshold_rules', 'periodic_pulse', 'trigger', 'resource_value'].includes(String(policy))) &&
+                isControlPolicy(policy)) &&
             (channel.unit === undefined || typeof channel.unit === 'string') &&
             (channel.min === undefined || typeof channel.min === 'number') &&
             (channel.max === undefined || typeof channel.max === 'number');

@@ -6,13 +6,6 @@ import seedCatalog from '../assets/seed/profiles.v1.json';
 import type { ControlProfile, ProfileChannelDescriptor } from '../models/control-profile';
 import { ControlConfigurationStore } from './control-configuration-store';
 
-const STORAGE_PREFIX = 'prakiva.controls.profiles.control.';
-const LEGACY_CAPABILITY_PREFIX = 'prakiva.controls.profiles.';
-const LEGACY_LIGHTING_PROFILE_KEY = 'prakiva.lighting.customProfiles';
-const LEGACY_LIGHTING_CAPABILITY_ID = 'analog_channel_1';
-/** Storage key using controlId. */
-const storageKey = (controlId: string) => `${STORAGE_PREFIX}${controlId}`;
-
 /** Clone profile using profile. */
 const cloneProfile = (profile: ControlProfile): ControlProfile => ({
     ...profile,
@@ -34,45 +27,6 @@ const isProfile = (value: unknown): value is ControlProfile => {
             typeof channel.configuration === 'object' && !Array.isArray(channel.configuration));
 };
 
-/** Data contract for legacy curve point. */
-type LegacyCurvePoint = { x: number; y: number };
-/** Data contract for legacy curve. */
-type LegacyCurve = { id: string; label?: string; points: LegacyCurvePoint[]; [key: string]: unknown };
-/** Data contract for legacy curve profile. */
-type LegacyCurveProfile = { name: string; curves: LegacyCurve[] };
-
-/** Is record using value. */
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    value !== null && typeof value === 'object' && !Array.isArray(value);
-
-/** Is legacy curve using value. */
-const isLegacyCurve = (value: unknown): value is LegacyCurve =>
-    isRecord(value) && typeof value.id === 'string' && Array.isArray(value.points) &&
-    value.points.every(point => isRecord(point) && typeof point.x === 'number' && typeof point.y === 'number');
-
-/** Is legacy curve profile using value. */
-const isLegacyCurveProfile = (value: unknown): value is LegacyCurveProfile =>
-    isRecord(value) && typeof value.name === 'string' && Array.isArray(value.curves);
-
-/** Legacy curve profiles using parsed, controlId, capabilityId, channels. */
-const legacyCurveProfiles = (
-    parsed: unknown, controlId: string, capabilityId: string, channels: ProfileChannelDescriptor[],
-): ControlProfile[] => {
-    if (!Array.isArray(parsed)) return [];
-    const aliases: Record<string, string> = { W: 'white', R: 'red', G: 'green', B: 'blue' };
-    return parsed.filter(isLegacyCurveProfile)
-        .map(item => ({
-            profileId: `migrated:${controlId}:${item.name}`, controlId, capabilityId, name: item.name, source: 'custom' as const,
-            channels: item.curves.filter(isLegacyCurve)
-                .filter(curve => channels.some(channel => channel.id === curve.id || aliases[curve.id] === channel.id))
-                .map(curve => {
-                    const id = aliases[curve.id] ?? curve.id;
-                    const channel = channels.find(candidate => candidate.id === id);
-                    return { channelId: id, policy: 'analog_curve', configuration: { curve: { ...curve, id, label: channel?.label ?? curve.label, points: curve.points.map(point => ({ x: point.x, y: point.y })) } } };
-                }),
-        }));
-};
-
 /** Optional, data-only starter catalog. Seed profiles use the ordinary user profile format.
  * Imported as baseline (not a pending configuration edit); the user must explicitly apply.
  * A saved empty collection is respected, so deleted seeds do not reappear.
@@ -89,7 +43,7 @@ const seedProfiles = (controlId: string, capabilityId: string, channels: Profile
                     configuration: structuredCloneSafe(channel.configuration) })),
         }))
         .filter(profile => profile.channels.length > 0 && isProfile(profile));
-    if (profiles.length) ControlConfigurationStore.importProfilesAsBaseline(capabilityId, controlId, profiles);
+    if (profiles.length) ControlConfigurationStore.installProfileDefaults(capabilityId, controlId, profiles);
     return profiles.map(cloneProfile);
 };
 
@@ -99,29 +53,7 @@ export const ControlProfileStore = {
         const stored = ControlConfigurationStore.getProfiles(capabilityId, controlId);
         if (ControlConfigurationStore.hasProfileCollection(capabilityId, controlId)) return stored.filter(isProfile).map(cloneProfile);
 
-        // Import legacy profile keys into the working configuration without writing storage.
-        try {
-            const current = localStorage.getItem(storageKey(controlId));
-            if (current !== null) {
-                const parsed: unknown = JSON.parse(current);
-                const profiles = Array.isArray(parsed) ? parsed.filter(isProfile).map(cloneProfile) : [];
-                if (profiles.length) ControlConfigurationStore.importProfilesAsBaseline(capabilityId, controlId, profiles);
-                return profiles.length ? profiles : seedProfiles(controlId, capabilityId, channels);
-            }
-            const legacyRaw = localStorage.getItem(`${LEGACY_CAPABILITY_PREFIX}${capabilityId}`);
-            let migrated: ControlProfile[] = [];
-            if (legacyRaw !== null) {
-                const parsed: unknown = JSON.parse(legacyRaw);
-                migrated = Array.isArray(parsed) && parsed.every(isProfile)
-                    ? parsed.map((profile: ControlProfile) => ({ ...profile, profileId: `migrated:${controlId}:${profile.name}`, controlId, capabilityId, source: 'custom' }))
-                    : legacyCurveProfiles(parsed, controlId, capabilityId, channels);
-            } else if (capabilityId === LEGACY_LIGHTING_CAPABILITY_ID) {
-                const legacyLighting = localStorage.getItem(LEGACY_LIGHTING_PROFILE_KEY);
-                if (legacyLighting) migrated = legacyCurveProfiles(JSON.parse(legacyLighting), controlId, capabilityId, channels);
-            }
-            if (migrated.length) ControlConfigurationStore.importProfilesAsBaseline(capabilityId, controlId, migrated);
-            return migrated.length ? migrated.map(cloneProfile) : seedProfiles(controlId, capabilityId, channels);
-        } catch { return seedProfiles(controlId, capabilityId, channels); }
+        return seedProfiles(controlId, capabilityId, channels);
     },
 
     /** Save custom profiles using controlId, capabilityId, profiles. */

@@ -4,12 +4,13 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-    IonAlert, IonButton, IonCard, IonCardContent, IonContent, IonHeader,
-    IonIcon, IonItem, IonLabel, IonList, IonPage, IonSpinner, IonText,
+    IonAlert, IonButton, IonContent, IonHeader,
+    IonIcon, IonItem, IonLabel, IonList, IonPage, IonSpinner,
     IonTitle, IonToolbar, IonPopover, useIonViewWillEnter,
 } from '@ionic/react';
 import {
     add, settingsOutline, hardwareChipOutline, trashOutline, logOutOutline, informationCircleOutline,
+    arrowForwardOutline, wifiOutline, leafOutline, shieldCheckmarkOutline, layersOutline,
 } from 'ionicons/icons';
 import { useNavigate } from 'react-router-dom';
 import type { SavedController } from '../models/saved-controller';
@@ -17,6 +18,7 @@ import { ControllerStore } from '../services/controller-store';
 import { getDeviceInfo, validateOwnerSession } from '../services/controller-api';
 import { ControllerSessionStore } from '../services/controller-session-store';
 import '../theme/styles/pages/Home.css';
+import '../theme/styles/pages/HomeLanding.css';
 
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -25,11 +27,15 @@ import { Capacitor } from '@capacitor/core';
 type AuthState = 'checking' | 'ready' | 'action';
 
 /** With timeout using promise, ms. */
-const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> =>
-    Promise.race([
-        promise,
-        new Promise<T>((_, reject) => window.setTimeout(() => reject(new Error('Controller request timed out')), ms)),
-    ]);
+const withTimeout = async <T,>(promise: Promise<T>, ms: number): Promise<T> => {
+    let timer: number | undefined;
+    try {
+        return await Promise.race([
+            promise,
+            new Promise<T>((_, reject) => { timer = window.setTimeout(() => reject(new Error('Controller request timed out')), ms); }),
+        ]);
+    } finally { if (timer !== undefined) window.clearTimeout(timer); }
+};
 
 /** Render home using the supplied properties and local state. */
 const Home: React.FC = () => {
@@ -143,7 +149,7 @@ const Home: React.FC = () => {
     };
 
     return (
-        <IonPage>
+        <IonPage className="landing-page">
             <IonHeader><IonToolbar>
                 <IonTitle className="prakiva-toolbar-title">Prakiva</IonTitle>
                 <IonButton
@@ -160,57 +166,55 @@ const Home: React.FC = () => {
                     <IonIcon icon={settingsOutline} />
                 </IonButton>
             </IonToolbar></IonHeader>
-            <IonContent fullscreen className="prakiva-home ion-padding">
-                <section className="prakiva-hero">
-                    <img
-                        src="/assets/prakiva_logo.png"
-                        alt="Prakiva"
-                        className="prakiva-home-logo"
-                    />
-                    <h1>Your world, in balance.</h1>
-                    <p>Connect with your world through intelligent control.</p>
-                </section>
-                <p className="prakiva-controller-summary">Controllers · {controllers.length} saved</p>
-
-                {loading && <div className="prakiva-loading"><IonSpinner name="crescent" /></div>}
-                {error && <IonText color="danger"><p>{error}</p></IonText>}
-                {!loading && !error && controllers.length === 0 && (
-                    <IonCard className="prakiva-card"><IonCardContent>
-                        <IonItem lines="none" className="prakiva-empty">
-                            <IonIcon slot="start" icon={hardwareChipOutline} color="medium" />
-                            <IonLabel className="ion-text-wrap"><h3>No saved controllers</h3><p>Add a controller to discover and save it on this phone.</p></IonLabel>
-                        </IonItem>
-                        <IonButton expand="block" onClick={() => navigate('/discovery')}><IonIcon slot="start" icon={add} />Add controller</IonButton>
-                    </IonCardContent></IonCard>
-                )}
-                {controllers.length > 0 && (
-                    <IonList className="prakiva-controller-list">
-                        {controllers.map(controller => {
-                            const status = authState[controller.deviceId] ?? 'checking';
-                            return <IonItem key={controller.deviceId} button detail onClick={() => void connect(controller)} className="prakiva-controller-item">
-                                <span slot="start"
-                                    className={`prakiva-controller-status ${status === 'ready' ? 'is-ready' : status === 'checking' ? 'is-checking' : 'needs-action'}`}
-                                    role="img"
-                                    aria-label={status === 'ready' ? 'Authenticated and ready' : status === 'checking' ? 'Checking status' : 'Login or connection attention required'}
-                                    title={status === 'ready' ? 'Good to go' : status === 'checking' ? 'Checking status' : 'Login or connection attention required'} />
-                                <IonIcon slot="start" icon={hardwareChipOutline} color="primary" />
-                                <IonLabel className="ion-text-wrap">
-                                    <h2>{controller.name}</h2>
-                                    <p>{controller.product} · {controller.hardwareFamily}</p>
-                                    <p>{controller.address}:{controller.httpPort}</p>
-                                    <p>Software version {controller.firmwareVersion}</p>
-                                    {busyId === controller.deviceId && <p>Connecting…</p>}
-                                </IonLabel>
-                                <IonButton slot="end" fill="clear" color="medium" aria-label={`Remove ${controller.name}`}
-                                    onClick={event => { event.stopPropagation(); setRemoveTarget(controller); }}>
-                                    <IonIcon icon={trashOutline} />
-                                </IonButton>
-                            </IonItem>;
-                        })}
-                    </IonList>
-                )}
-                {controllers.length > 0 && <IonButton expand="block" onClick={() => navigate('/discovery')}><IonIcon slot="start" icon={add} />Add controller</IonButton>}
-                <p className="prakiva-footer">Designed for connected environments.</p>
+            <IonContent fullscreen className="prakiva-home landing-content">
+                <main className="landing-shell">
+                    <section className="landing-hero" aria-labelledby="landing-title">
+                        <div className="landing-hero-art" aria-hidden="true"/>
+                        <div className="landing-hero-copy">
+                            <img src="/assets/prakiva_logo.png" alt="" className="landing-logo"/>
+                            <p className="landing-eyebrow">YOUR ENVIRONMENT. YOUR CONTROL.</p>
+                            <h1 id="landing-title">Your world,<br/>in balance.</h1>
+                            <p className="landing-description">A home for your controllers.<br/>Connected locally. Designed around you.</p>
+                            <span className="landing-local-badge"><IonIcon icon={shieldCheckmarkOutline} aria-hidden="true"/>Independent by design</span>
+                        </div>
+                    </section>
+                    <section className="landing-controllers" aria-labelledby="landing-controllers-title">
+                        <header className="landing-section-header">
+                            <div><p className="landing-eyebrow">YOUR CONTROL ROOM</p><h2 id="landing-controllers-title">Your controllers <span className="landing-count" aria-label={`${controllers.length} saved controllers`}>{controllers.length}</span></h2><p>Choose an environment to continue.</p></div>
+                            <IonButton onClick={() => navigate('/discovery')}><IonIcon slot="start" icon={add}/>Add controller</IonButton>
+                        </header>
+                        {loading && <div className="landing-loading" role="status"><IonSpinner name="crescent"/><span>Loading your controllers…</span></div>}
+                        {error && <div className="landing-error" role="alert"><p>{error}</p><IonButton fill="outline" onClick={()=>void loadControllers()}>Try again</IonButton></div>}
+                        {!loading && !error && controllers.length === 0 && <div className="landing-empty">
+                            <span className="landing-empty-emblem"><IonIcon icon={hardwareChipOutline} aria-hidden="true"/></span>
+                            <h3>Make room for your first environment.</h3><p>Add a controller on your local network.<br/>Your saved environments will appear here.</p>
+                            <div className="landing-empty-steps"><span>01 · Connect to Wi-Fi</span><span>02 · Add your controller</span><span>03 · Make it yours</span></div>
+                        </div>}
+                        {controllers.length > 0 && <div className="prakiva-controller-list landing-controller-grid" role="list">
+                            {controllers.map(controller => {
+                                const status = authState[controller.deviceId] ?? 'checking';
+                                const connecting = busyId === controller.deviceId;
+                                const statusText = connecting ? 'Opening controller…' : status === 'ready' ? 'Ready to open' : status === 'checking' ? 'Checking connection' : 'Connect or sign in';
+                                return <article className="landing-controller-card" role="listitem" key={controller.deviceId} aria-busy={connecting}>
+                                    <button type="button" className="prakiva-controller-item" aria-label={`Open ${controller.name}`} disabled={busyId !== null} onClick={()=>void connect(controller)}>
+                                        <span className="landing-controller-emblem"><IonIcon icon={hardwareChipOutline} aria-hidden="true"/></span>
+                                        <span className="landing-controller-heading"><span className="landing-controller-name">{controller.name}</span><span className="landing-controller-product">{controller.product}</span></span>
+                                        <span className="landing-open-indicator">{connecting ? <IonSpinner name="crescent"/> : <IonIcon icon={arrowForwardOutline} aria-hidden="true"/>}</span>
+                                        <span className={`landing-controller-state state-${status}`}><span className={`prakiva-controller-status ${status === 'ready' ? 'is-ready' : status === 'checking' ? 'is-checking' : 'needs-action'}`} aria-hidden="true"/>{statusText}</span>
+                                        <span className="landing-controller-details"><span><IonIcon icon={wifiOutline} aria-hidden="true"/>{controller.address}:{controller.httpPort}</span><span>Firmware {controller.firmwareVersion || 'Not recorded'}</span></span>
+                                    </button>
+                                    <footer className="landing-controller-footer"><span><IonIcon icon={layersOutline} aria-hidden="true"/>{controller.hardwareFamily || 'Prakiva controller'}</span><IonButton fill="clear" size="small" aria-label={`Remove ${controller.name}`} disabled={busyId !== null} onClick={()=>setRemoveTarget(controller)}><IonIcon slot="icon-only" icon={trashOutline}/></IonButton></footer>
+                                </article>;
+                            })}
+                        </div>}
+                    </section>
+                    <aside className="landing-principles" aria-label="About Prakiva">
+                        <div><IonIcon icon={wifiOutline} aria-hidden="true"/><span><strong>Local by design</strong><small>Your network. Your control.</small></span></div>
+                        <div><IonIcon icon={leafOutline} aria-hidden="true"/><span><strong>Built around your world</strong><small>From one device to a whole environment.</small></span></div>
+                        <div><IonIcon icon={shieldCheckmarkOutline} aria-hidden="true"/><span><strong>Room to make it yours</strong><small>One platform. Your possibilities.</small></span></div>
+                    </aside>
+                    <p className="landing-signature">P R A K I V A <span>Thoughtful control, naturally.</span></p>
+                </main>
             </IonContent>
             <IonAlert isOpen={removeTarget !== null} header="Remove controller?"
                 message={removeTarget ? `Remove “${removeTarget.name}” from this phone? Your controller and its settings will not be changed.` : ''}

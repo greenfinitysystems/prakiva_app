@@ -1,3 +1,4 @@
+import { createDraftStore } from './draft-store';
 import { isRecord } from './resource-bindings';
 import type { ControllerCapabilitiesDocument } from './controller-api';
 import type { ControlConfigurationDocument } from './control-configuration-store';
@@ -24,7 +25,7 @@ export function parseEvents(raw: unknown): EventDefinitions {
     const incoming = new Set<string>();
     for (const [id,d] of Object.entries(raw)) {
         if (!identifier(id) || !isRecord(d) || (d.name !== undefined && (typeof d.name !== 'string' || new TextEncoder().encode(d.name).length > 80))) throw new Error(`Invalid event ${id}.`);
-        const allowed = ['kind','name',...(d.kind==='threshold'?['source','condition','threshold','rearm','fire_initial']:d.kind==='function'?['source']:d.kind==='in_received'?['endpoint_id']:d.kind==='cycles'?['every']:['conditions','minute_of_day','weekdays'])];
+        const allowed = ['kind','name',...(d.kind==='threshold'?['source','condition','threshold','rearm','fire_initial']:d.kind==='function'?['source']:d.kind==='in_received'?['endpoint_id']:d.kind==='cycles'?['every']:['conditions'])];
         if (Object.keys(d).some(k=>!allowed.includes(k))) throw new Error(`Unknown setting in event ${id}.`);
         if (d.kind === 'threshold') {
             if (!isRecord(d.source) || Object.keys(d.source).length!==3 || !['sensor','function','endpoint'].includes(String(d.source.kind)) || typeof d.source.id!=='string'||!identifier(d.source.id)||typeof d.source.field!=='string'||!identifier(d.source.field) || !['above','below'].includes(String(d.condition)) || !finite(d.threshold)||!finite(d.rearm)||(d.condition==='above'?d.rearm>d.threshold:d.rearm<d.threshold)||(d.fire_initial!==undefined&&typeof d.fire_initial!=='boolean')) throw new Error(`Invalid source, threshold or rearm value in ${id}.`);
@@ -36,13 +37,7 @@ export function parseEvents(raw: unknown): EventDefinitions {
         } else if (d.kind === 'cycles') {
             if (!Number.isInteger(d.every)||Number(d.every)<1||Number(d.every)>0xffffffff) throw new Error('Cycle interval must be a positive integer.');
         } else if (d.kind === 'schedule') {
-            if (d.conditions === undefined) {
-                if (!Number.isInteger(d.minute_of_day)||Number(d.minute_of_day)<0||Number(d.minute_of_day)>=1440||!Array.isArray(d.weekdays)||!d.weekdays.length||d.weekdays.length>7||new Set(d.weekdays).size!==d.weekdays.length||!d.weekdays.every(n=>Number.isInteger(n)&&n>=1&&n<=7)) throw new Error('Invalid saved weekly schedule.');
-                const time = { hour: Math.floor(Number(d.minute_of_day)/60), minute: Number(d.minute_of_day)%60 };
-                Object.defineProperty(result,id,{value:{kind:'schedule',...(d.name === undefined ? {} : {name:d.name}),conditions:d.weekdays.length===7?[time]:d.weekdays.map(day=>({...time,day_of_week:day}))},enumerable:true});
-                continue;
-            }
-            if (d.minute_of_day !== undefined || d.weekdays !== undefined || !Array.isArray(d.conditions) || !d.conditions.length || d.conditions.length > 16) throw new Error('Provide 1-16 schedule conditions.');
+            if (!Array.isArray(d.conditions) || !d.conditions.length || d.conditions.length > 16) throw new Error('Provide 1-16 schedule conditions.');
             const inRange = (value:unknown, min:number, max:number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
             for (const row of d.conditions) {
                 if (!isRecord(row) || Object.keys(row).some(key=>!['minute','hour','day_of_week','day_of_month','clamp_to_month_end'].includes(key)) || !inRange(row.minute,0,59) || (row.hour!==undefined&&!inRange(row.hour,0,23)) || (row.day_of_week!==undefined&&!inRange(row.day_of_week,1,7)) || (row.day_of_month!==undefined&&!inRange(row.day_of_month,1,31)) || (row.day_of_month!==undefined&&row.day_of_week!==undefined) || (row.clamp_to_month_end!==undefined&&(typeof row.clamp_to_month_end!=='boolean'||row.day_of_month===undefined))) throw new Error('Each condition needs a minute (0-59), valid optional date/hour, and either day of month or day of week.');
@@ -84,8 +79,4 @@ export function validateEventPolicies(events: EventDefinitions, document: Contro
 export function eventUsers(id: string, document: ControlConfigurationDocument): string[] {
     return Object.entries(document.controls).flatMap(([cap,c])=>Object.entries(c.channelPolicies).filter(([ch,p])=>p==='event_control'&&[c.inlineConfigurations[ch]?.flip_event,c.inlineConfigurations[ch]?.flop_event].includes(id)).map(([ch])=>`${cap}.${ch}`));
 }
-export const EventDraftStore = {
-    get(id: string): EventDefinitions|null {const raw=localStorage.getItem(`prakiva.events.${id}`);return raw===null?null:parseEvents(JSON.parse(raw));},
-    set(id: string,value: EventDefinitions){localStorage.setItem(`prakiva.events.${id}`,JSON.stringify(parseEvents(value)));},
-    clear(id: string){localStorage.removeItem(`prakiva.events.${id}`);},
-};
+export const EventDraftStore = createDraftStore(id => `prakiva.events.${id}`, parseEvents);

@@ -56,6 +56,7 @@ function page(name){
     };
     const navigate=(destination,options)=>{navigation.push({destination,options});pathname=destination;};
     const require=module=>{
+        if(module.endsWith('settings/SecretInput'))return{default:'SecretInput'};
         if(module==='react')return react;
         if(module==='react/jsx-runtime')return{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
         if(module==='@ionic/react')return new Proxy({useIonViewWillEnter(callback,deps=[]){react.useCallback(callback,deps);}},{get:(target,key)=>target[key]??key});
@@ -70,22 +71,30 @@ function page(name){
             authenticateOwner:async()=>({session_token:token,device_id:controller.deviceId}),
         };
         if(module.endsWith('controller-biometric-vault'))return{ControllerBiometricVault:{has:async()=>true,available:async()=>true,get:async()=>{++prompts;return{userId:'owner',password:'password'};}}};
-        if(module.endsWith('controller-synchronization'))return{synchronizeControllerAfterLogin:async()=>{++synchronizations;return{configuration:{configuration_exists:true,configuration:{app_configuration:{}}}};}};
-        if(module.endsWith('control-configuration-store'))return{isControlConfigurationDocument:()=>true,ControlConfigurationStore:{replaceWithControllerDocument(){++replacements;}}};
+        if(module.endsWith('controller-synchronization'))return{synchronizeControllerAfterLogin:async()=>{++synchronizations;return{capabilities:{capabilities:[]},configuration:{configuration_exists:true,configuration:{app_configuration:{}}}};}};
+        if(module.endsWith('control-configuration-store'))return{isControlConfigurationDocument:()=>true,ControlConfigurationStore:{activateController(){},replaceWithControllerDocument(){++replacements;}}};
         throw new Error(`Unexpected import: ${module}`);
     };
     const module={exports:{}};
-    new Function('require','module','exports','window',compile(path.join(root,`src/pages/${name}.tsx`)))(require,module,module.exports,{setTimeout:()=>0});
+    new Function('require','module','exports','window',compile(path.join(root,`src/pages/${name}.tsx`)))(require,module,module.exports,{setTimeout:()=>0,clearTimeout:()=>{}});
     return{render(){cursor=0;tree=module.exports.default();return tree;},async flush(){for(let i=0;i<8;++i){this.render();await settle();}return tree;}};
 }
 function find(tree,predicate){if(!tree||typeof tree!=='object')return null;if(predicate(tree))return tree;for(const child of [tree.props?.children].flat(Infinity)){const result=find(child,predicate);if(result)return result;}return null;}
 const login=page('ControllerLogin');await login.flush();assert.equal(prompts,0,'Inactive cached login cannot prompt');
 const home=page('Home');let homeTree=await home.flush();find(homeTree,node=>node.props?.className==='prakiva-controller-item').props.onClick();await settle();
-assert.equal(pathname,'/controller-login','A fresh run cannot bypass enrolled biometrics with a persisted token');
-await login.flush();assert.equal(prompts,1);assert.equal(pathname,'/controller-dashboard');assert(app.store.isUnlocked(controller.deviceId,token));
+assert.equal(pathname,'/controller-login','A fresh run validates and synchronizes the saved session without a credential prompt');
+await login.flush();assert.equal(prompts,0);assert.equal(pathname,'/controller-dashboard');assert(app.store.isUnlocked(controller.deviceId,token));
 assert.equal(synchronizations,1);assert.equal(replacements,1);
 pathname='/home';await login.flush();homeTree=await home.flush();find(homeTree,node=>node.props?.className==='prakiva-controller-item').props.onClick();await settle();
 assert.equal(pathname,'/controller-dashboard');await login.flush();
-assert.equal(prompts,1,'Home/theme navigation never prompts again');assert.equal(synchronizations,1,'Ordinary navigation preserves local drafts');assert.equal(replacements,1);
+assert.equal(prompts,0,'Home/theme navigation never prompts again');assert.equal(synchronizations,1,'Ordinary navigation preserves local drafts');assert.equal(replacements,1);
 await app.store.clear(controller.deviceId);pathname='/home';await home.flush();assert(!app.store.isUnlocked(controller.deviceId,token));
-console.log('Session unlock passed: fresh launch, cached login inactivity, biometric-first login, Home/theme return without re-prompt/resync, logout, invalidation, replacement-token races and failed persistence.');
+// A second controller keeps its own authenticated token while switching back and forth.
+const second={deviceId:'b'.repeat(32),sessionToken:nextToken,ownerUserId:'owner'};
+await app.store.save(saved);await app.store.save(second);
+assert(app.store.isUnlocked(saved.deviceId,token));assert(app.store.isUnlocked(second.deviceId,nextToken));
+await app.store.clear(second.deviceId);assert(app.store.isUnlocked(saved.deviceId,token));assert(!app.store.isUnlocked(second.deviceId,nextToken));
+// Missing credentials still trigger biometric login to mint a replacement session.
+await app.store.clear(controller.deviceId);pathname='/home';await login.flush();pathname='/controller-login';await login.flush();
+assert.equal(prompts,1);assert.equal(pathname,'/controller-dashboard');assert(app.store.isUnlocked(controller.deviceId,token));
+console.log('Session unlock passed: saved-token reuse after fresh launch, independent controllers, biometric login when missing, Home/theme return without re-prompt/resync, logout, invalidation, replacement-token races and failed persistence.');

@@ -29,3 +29,7 @@ yarn-error.log*
 
 # Optional eslint cache
 .eslintcache
+
+# Local release build transcripts
+/.release-*.log
+/.rationalization-*.log

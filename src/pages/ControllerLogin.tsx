@@ -1,3 +1,4 @@
+import SecretInput from '../components/settings/SecretInput';
 /**
  * PRAKIVA — ControllerLogin
  * Page-level presentation and interaction for controller login.
@@ -9,7 +10,7 @@ import {
   IonTitle, IonToolbar,
 } from '@ionic/react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { eyeOutline, eyeOffOutline, fingerPrintOutline, shieldCheckmarkOutline } from 'ionicons/icons';
+import { fingerPrintOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 import type { SavedController } from '../models/saved-controller';
 import { authenticateOwner, validateOwnerSession, ControllerApiError } from '../services/controller-api';
 import { ControllerSessionStore } from '../services/controller-session-store';
@@ -30,7 +31,6 @@ const ControllerLogin: React.FC = () => {
   const returnTo = loginState?.returnTo;
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progressMessage, setProgressMessage] = useState('');
   const [message, setMessage] = useState('');
@@ -52,6 +52,7 @@ const ControllerLogin: React.FC = () => {
     setProgressMessage('Preparing your dashboard…');
     const snapshot = await synchronizeControllerAfterLogin(controller, token);
     if(signal?.aborted)return;
+    ControlConfigurationStore.activateController(controller.deviceId, snapshot.configuration.configuration?.app_configuration);
     const remoteAppConfiguration = snapshot.configuration.configuration?.app_configuration;
     if (snapshot.configuration.configuration_exists && isControlConfigurationDocument(remoteAppConfiguration)) {
       // The controller is authoritative for a previously applied app configuration.
@@ -72,7 +73,6 @@ const ControllerLogin: React.FC = () => {
         const session = await ControllerSessionStore.load(controller.deviceId);
         if (!session) return;
         const unlocked = ControllerSessionStore.isUnlocked(controller.deviceId, session.sessionToken);
-        if (!unlocked && await ControllerBiometricVault.has(controller.deviceId)) return;
         const valid = await validateOwnerSession(controller.address, controller.httpPort, session.sessionToken);
         if (!active) return;
         if (!valid) {
@@ -86,8 +86,8 @@ const ControllerLogin: React.FC = () => {
           navigate(returnTo ?? '/controller-dashboard', { replace: true, state: { controller } });
           return;
         }
-        // Without enrolled biometrics, a server-validated saved session can
-        // establish local access for this app run as before.
+        // A server-validated saved token is sufficient, including after app restart.
+        // Biometrics are needed only to obtain a new session.
         await ControllerSessionStore.save(session);
         setPendingSessionToken(session.sessionToken);
         setBusy(true);
@@ -232,7 +232,7 @@ const ControllerLogin: React.FC = () => {
         {(checkingSession || !biometricChecked || (busy && !!progressMessage)) ? (!progressMessage && <div className="controller-access-progress"><IonSpinner name="crescent"/><span>Preparing secure access...</span></div>) : <>
         {(!biometricSaved || passwordMode) && <div className="controller-access-fields">
         <IonItem><IonLabel position="stacked">Owner user ID</IonLabel><IonInput value={userId} autocomplete="username" onIonInput={e => setUserId(e.detail.value ?? '')} /></IonItem>
-        <IonItem><IonLabel position="stacked">Password</IonLabel><IonInput type={showPassword ? 'text' : 'password'} value={password} autocomplete="current-password" onIonInput={e => setPassword(e.detail.value ?? '')} onKeyDown={e => { if (e.key === 'Enter') void login(); }} /><IonButton slot="end" fill="clear" size="small" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}><IonIcon icon={showPassword ? eyeOffOutline : eyeOutline} /></IonButton></IonItem>
+        <IonItem><SecretInput label="Password" value={password} autocomplete="current-password" onIonInput={e => setPassword(e.detail.value ?? '')} onKeyDown={e => { if (e.key === 'Enter') void login(); }} /></IonItem>
         {biometricAvailable && !biometricSaved && <IonItem><IonCheckbox checked={enableBiometric} disabled={busy || checkingSession} onIonChange={e => setEnableBiometric(e.detail.checked)}>Enable biometric login</IonCheckbox></IonItem>}
         </div>}
         {message && <IonText color="danger"><p>{message}</p></IonText>}

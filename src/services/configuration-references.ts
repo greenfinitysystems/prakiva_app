@@ -3,8 +3,9 @@ import type { ResourceDeclarations } from './resource-draft-store';
 import type { SensorSourceConfiguration } from './sensor-source-configuration-store';
 import type { RemoteActuatorDraft } from './remote-actuator-configuration-store';
 import type { ControlConfigurationDocument } from './control-configuration-store';
-export function resourceUsers(kind: 'function' | 'endpoint', id: string, functions: FunctionDefinitions, sensors: SensorSourceConfiguration, actuators: Record<string, RemoteActuatorDraft>, document?: ControlConfigurationDocument): string[] {
+export function resourceUsers(kind: 'function' | 'endpoint', id: string, functions: FunctionDefinitions, sensors: SensorSourceConfiguration, actuators: Record<string, RemoteActuatorDraft>, document?: ControlConfigurationDocument, endpoints:ResourceDeclarations={}): string[] {
     const users: string[] = [];
+    if(kind==='function')for(const [name,endpoint]of Object.entries(endpoints))if(endpoint.response_function===id)users.push(`response of endpoint ${name}`);
     for (const [sensor, binding] of Object.entries(sensors)) if (binding.resource_id === (kind === 'function' ? `function:${id}` : id)) users.push(`sensor ${sensor}`);
     if (kind === 'endpoint') for (const [actuator, binding] of Object.entries(actuators)) if (binding.resource_id === id) users.push(`actuator ${actuator}`);
     for (const [name, definition] of Object.entries(functions)) if ((kind === 'function' ? definition.dependencies : definition.resource_dependencies).includes(id)) users.push(`function ${name}`);

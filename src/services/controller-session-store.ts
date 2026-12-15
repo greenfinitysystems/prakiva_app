@@ -6,7 +6,7 @@ import { Preferences } from '@capacitor/preferences';
 import { subscribeSessionInvalidation } from './controller-session-events';
 
 // Local unlock proof belongs to this JS/app run, never persistent preferences.
-// A saved token alone must not bypass enrolled biometrics after a fresh launch.
+// Saved tokens are reusable after controller validation; credentials mint new sessions.
 const unlockedSessions = new Map<string, string>();
 subscribeSessionInvalidation(event => {
     for (const [id, token] of unlockedSessions) if (token === event.sessionToken) unlockedSessions.delete(id);

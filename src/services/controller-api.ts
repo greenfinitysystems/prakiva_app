@@ -19,6 +19,7 @@ export interface DeviceInfo {
     protocol_version?: string;
     product?: string;
     firmware_version?: string;
+    product_version?: string;
     hardware_family?: string;
     firmware_build?: string;
     mac_address?: string;
@@ -85,6 +86,7 @@ export interface ControllerCapabilitiesDocument {
     controller: {
         product: string;
         firmware_version: string;
+        product_version?: string;
         hardware_family: string;
         flash_mb: number;
         psram_mb: number;
@@ -100,7 +102,7 @@ export interface ControllerCapabilitiesDocument {
     function_capabilities?: FunctionCapabilities;
     endpoint_contract_version?: number;
     channel_command_version?: number;
-    user_component_capabilities?: { max_sensors: number; max_actuators: number; activation: 'reboot'; actuator_value_types: ('binary' | 'analog' | 'trigger')[]; legacy_sensors?: Record<string, unknown>; legacy_actuators?: Record<string, unknown> };
+    user_component_capabilities?: { max_sensors: number; max_actuators: number; activation: 'reboot'; actuator_value_types: ('binary' | 'analog' | 'trigger')[] };
     [key: string]: unknown;
 }
 
@@ -511,14 +513,6 @@ export function savedControllerFromDevice(
     };
 }
 
-/** Data contract for owner session. */
-export interface OwnerSession {
-    device_id: string;
-    authenticated: true;
-    owner_user_id?: string;
-    session_token: string;
-}
-
 /** Validate owner session using address, httpPort, sessionToken. */
 export async function validateOwnerSession(
     address: string,
@@ -530,21 +524,6 @@ export async function validateOwnerSession(
         address, httpPort, 'validate_session', { session_token: sessionToken },
     );
     return response.data.session_valid === true;
-}
-
-/** Hello world using address, httpPort, sessionToken. */
-export async function helloWorld(
-    address: string,
-    httpPort: number,
-    sessionToken: string,
-): Promise<string> {
-    const response = await controllerRequest(
-        address, httpPort, 'hello_world', { session_token: sessionToken },
-    );
-    if (typeof response.data.message !== 'string' || response.data.message.length === 0) {
-        throw new ControllerApiError('The controller returned no hello-world message.');
-    }
-    return response.data.message;
 }
 
 /** Logout owner using address, httpPort, sessionToken. */

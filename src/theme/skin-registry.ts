@@ -11,6 +11,7 @@ export const SKINS = [
     { id: 'default', label: 'Default', description: 'PRAKIVA standard appearance' },
     { id: 'instrument', label: 'Analog', description: 'Classic precision instrument console' },
     { id: 'digital', label: 'Digital', description: 'Modern graphite HMI with illuminated controls' },
+    { id: 'aurora', label: 'Aurora', description: 'Warm charcoal console, amber controls and mint telemetry' },
 ] as const;
 
 /** Data contract for skin id. */

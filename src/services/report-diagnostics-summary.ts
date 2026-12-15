@@ -20,7 +20,7 @@ export function summarizeDiagnosticsReport(detailed:ControllerReport,d:SystemDia
     const recent=alerts.slice(0,3);
     const groups:ReportSummaryGroup[]=[
         {title:'Resources at a glance',description:'A compact record of controller identity, uptime, memory and storage.',rows:[
-            [{title:'Controller snapshot',rows:[['Uptime / reset',`${uptime(d.uptime_ms)} / ${d.reset_reason}`],['Firmware / hardware',`${observation('Product & firmware','Firmware version')} / ${observation('Product & firmware','Hardware family')}`]]}],
+            [{title:'Controller snapshot',rows:[['Uptime / reset',`${uptime(d.uptime_ms)} / ${d.reset_reason}`],['Product version',observation('Product & firmware','Product version')],['Firmware / hardware',`${observation('Product & firmware','Firmware version')} / ${observation('Product & firmware','Hardware family')}`]]}],
             [memory('Internal RAM',d.internal_heap),memory('External PSRAM',d.psram)],
             [storage,settings],
             [{title:'Capture & coverage',description:`Collected ${detailed.captureStartedAt} to ${detailed.generatedAt} (UTC). `+detailed.coverage.filter(note=>!note.startsWith('The latest 500')).join(' ')}],

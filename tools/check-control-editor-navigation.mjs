@@ -35,6 +35,7 @@ function editor(id) {
     const capability = { id, name: id, kind: 'actuator', channels: [{ id: 'output', label: 'Output', valueType: 'binary' }] };
     const route = { controller: { deviceId: 'test-controller' }, capability, capabilities: [capability] };
     const require = name => {
+        if (name.endsWith('CurvePresentationSwitch')) return { default: 'CurvePresentationSwitch' };
         if (name === 'react') return react;
         if (name === 'react/jsx-runtime') return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
         if (name === '@ionic/react') return new Proxy({

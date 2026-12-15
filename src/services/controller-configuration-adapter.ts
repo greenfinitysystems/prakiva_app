@@ -1,10 +1,11 @@
+import { isControlPolicy } from '../config/controller-capabilities';
 import { BleConnectionDraftStore, validateBleReferences, type BleConnections } from './ble-connections';
 import { EventDraftStore, parseEvents, validateEvents, type EventDefinitions } from './event-configuration';
 import { ProcedureDraftStore, parseProcedures, validateProcedureReferences, type ProcedureDefinitions } from './procedure-configuration';
 import { productSensors, productActuators } from './product-definition';
-import { effectiveSensorSources, migrateChannelConfiguration, validateResourceValuePolicies } from './channel-contract';
+import { effectiveSensorSources, validateResourceValuePolicies } from './channel-contract';
 import { configurationBudget, validateConfigurationBudget } from './configuration-budget';
-import { migrateEndpointConfiguration, validateEndpoint } from './endpoint-contract';
+import { validateEndpoint, validateEndpointResponseReferences } from './endpoint-contract';
 import { UserComponentDraftStore, parseUserComponents, projectUserComponents, loadUserComponents, type UserComponents } from './user-component-configuration';
 import type { SavedController } from '../models/saved-controller';
 import { ControlConfigurationStore, isControlConfigurationDocument, type ControlConfigurationDocument } from './control-configuration-store';
@@ -24,11 +25,13 @@ export function buildControllerConfiguration(
     actuatorDrafts: Record<string, RemoteActuatorDraft>, resourceDraft: ResourceDeclarations | null,
     functionDraft: FunctionDefinitions | null = null, userComponentDraft: UserComponents | null = null, procedureDraft: ProcedureDefinitions | null = null, eventDraft: EventDefinitions | null = null, bleDraft: BleConnections | null = null,
 ): Record<string, unknown> {
+    if (existing.channel_command_version !== undefined && existing.channel_command_version !== 1) throw new Error('Unsupported channel command contract.');
+    for (const control of Object.values(appDocument.controls)) if (!Object.values(control.channelPolicies).every(isControlPolicy)) throw new Error('Unsupported control policy. Select a current policy.');
     const userComponents = userComponentDraft ?? parseUserComponents(existing);
     const limits = discovery.user_component_capabilities;
     if (Object.keys(userComponents.user_sensors).length > (limits?.max_sensors ?? 0) || Object.keys(userComponents.user_actuators).length > (limits?.max_actuators ?? 0)) throw new Error('User component capacity exceeded or unsupported by firmware.');
     discovery = projectUserComponents(discovery, userComponents);
-    const configuration: Record<string, unknown> = migrateChannelConfiguration(migrateEndpointConfiguration({
+    const configuration: Record<string, unknown> = {
         ...existing, ...userComponents, user_components_migration: 1, script_dependencies_version: 1,
         schema_version: typeof existing.schema_version === 'number' ? existing.schema_version : 1,
         sensors: isRecord(existing.sensors) ? existing.sensors : {},
@@ -40,13 +43,14 @@ export function buildControllerConfiguration(
         functions: functionDraft ?? existing.functions,
         events: parseEvents(eventDraft ?? existing.events),
         procedures: parseProcedures(procedureDraft ?? existing.procedures),
-    }), discovery.capabilities);
-    appDocument = configuration.app_configuration as unknown as ControlConfigurationDocument;
+        channel_command_version: 1,
+    };
     delete configuration.actuator_channels;
     const resources = resourceDeclarations(configuration.user_resources);
     for (const endpoint of Object.values(resources)) validateEndpoint(endpoint);
     const functions = parseFunctions(configuration.functions);
     configuration.functions = functions;
+    validateEndpointResponseReferences(resources,functions);
     configuration.user_resources = resources;
     validateBleReferences(configuration);
     const sensors = effectiveSensorSources(productSensors(discovery) ?? [], parseSensorSources(existing.sensor_sources), sensorDrafts);
@@ -122,7 +126,6 @@ export async function previewAppConfigurationToController(controller: SavedContr
     const current = await getControllerConfiguration(controller.address, controller.httpPort, sessionToken);
     const discovery = await getControllerCapabilities(controller.address, controller.httpPort, sessionToken);
     if (discovery.device_id !== controller.deviceId) throw new Error('Controller identity mismatch.');
-    ResourceDraftStore.migrateLegacy(controller.deviceId, current.configuration?.user_resources);
     let configuration = buildControllerConfiguration(current.configuration ?? {}, discovery, appDocument,
         SensorSourceConfigurationStore.getAll(controller.deviceId), RemoteActuatorConfigurationStore.getAll(controller.deviceId), ResourceDraftStore.get(controller.deviceId), FunctionDraftStore.get(controller.deviceId), loadUserComponents(discovery, current.configuration, controller.deviceId), ProcedureDraftStore.get(controller.deviceId), EventDraftStore.get(controller.deviceId), BleConnectionDraftStore.get(controller.deviceId));
     let rebootRequired = ['user_sensors','user_actuators','remote_actuators','user_resources','ble_connections'].some(key=>canonicalConfiguration(configuration[key]??{})!==canonicalConfiguration(current.configuration?.[key]??{}));

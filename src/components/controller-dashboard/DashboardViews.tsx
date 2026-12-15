@@ -14,8 +14,8 @@ export default function DashboardViews({ deviceId, phoneDiagram, savedDiagram, r
     const [storageFailed, setStorageFailed] = useState(false);
     const [source, setSource] = useState<DiagramSource>('phone');
     const diagram = source === 'phone' ? phoneDiagram : savedDiagram;
-    const arranged = useMemo(() => arrangeDiagram(diagram), [diagram]);
-    const positions = mergeDiagramPositions(diagram, arranged, preferences.positions);
+    const arranged = useMemo(() => preferences.view === 'graph' ? arrangeDiagram(diagram) : {}, [diagram, preferences.view]);
+    const positions = useMemo(() => preferences.view === 'graph' ? mergeDiagramPositions(diagram, arranged, preferences.positions) : {}, [diagram, arranged, preferences.positions, preferences.view]);
     const latestPreferences = useRef(preferences); latestPreferences.current = preferences;
     useEffect(() => () => { saveDashboardPreferences(deviceId, latestPreferences.current); }, [deviceId]);
     useEffect(() => {
@@ -30,7 +30,7 @@ export default function DashboardViews({ deviceId, phoneDiagram, savedDiagram, r
         {storageFailed && <p className="dashboard-view-notice" role="status">This device could not save your view preferences. You can still use all views.</p>}
         {preferences.view === 'tiles' ? children : <>
             <div className="dashboard-view-heading"><div><h2>{preferences.view === 'graph' ? 'System connections' : 'System objects'}</h2><p>All declared objects · open an object for its latest status.</p></div>
-                <label>Configuration<select aria-label="Diagram configuration" value={source} onChange={event => setSource(event.target.value as DiagramSource)}><option value="phone">Phone configuration</option><option value="controller">Controller saved</option></select></label>
+                <label>Configuration<select aria-label="Diagram configuration" value={source} onChange={event => setSource(event.target.value as DiagramSource)}><option value="phone">Local</option><option value="controller">Controller</option></select></label>
             </div>
             <p className="dashboard-view-notice">{source === 'phone' ? 'Includes local settings and drafts; these may not be applied to the controller.' : 'Last synchronized saved declarations; these may differ from the running configuration.'}{rebootRequired ? ' Topology changes are waiting for a separate reboot.' : ''}</p>
             {diagram.nodes.some(node => node.unresolved) && <p className="dashboard-view-notice">Dashed nodes are unresolved references or actuator state IDs whose capability mapping is not published. No connection is guessed.</p>}

@@ -14,7 +14,7 @@ Object.assign(fixture.configuration.configuration,{user_resources:{},functions:{
 fixture.configuration.configuration.app_configuration.controls={};
 const browser=await chromium.launch({headless:true,...(process.env.PRAKIVA_BROWSER?{executablePath:process.env.PRAKIVA_BROWSER}:{})});
 try{
- for(const skin of ['default','instrument','digital'])for(const width of [390,1100]){
+ for(const skin of ['default','instrument','digital','aurora'])for(const width of [390,1100]){
   const page=await browser.newPage({viewport:{width,height:1000},colorScheme:width===390?'light':'dark',reducedMotion:'reduce'}),errors=[],operations=[];
   page.on('pageerror',e=>errors.push(e.message));
   let jobId=0,job,scanCount=0;
@@ -42,22 +42,23 @@ try{
   await page.locator('#controller-menu-trigger').click();await page.locator('ion-popover').getByText('Connectivity',{exact:true}).click();
   const panel=page.locator('.connectivity-page:not(.ion-page-hidden):not(.ion-page-invisible)');
   await panel.getByRole('button',{name:'Add connection',exact:true}).click();
-  await panel.locator('ion-input').nth(0).locator('input').fill('companion');
-  await panel.locator('ion-input').nth(1).locator('input').fill('Test board');
-  await panel.getByRole('button',{name:'Scan nearby devices',exact:true}).click();
-  await panel.locator('.ble-scan-results button').first().click();
-  assert.equal(await panel.getByRole('button',{name:'Accept connection',exact:true}).isDisabled(),true);
-  await panel.getByRole('button',{name:'Test device',exact:true}).click();
-  await page.waitForFunction(()=>Array.from(document.querySelectorAll('ion-button')).some(b=>b.textContent==='Accept connection'&&!b.disabled));
-  await panel.getByRole('button',{name:'Accept connection',exact:true}).click();
+  const editor=page.locator('ion-modal.resource-editor-modal:not(.overlay-hidden)');
+  await editor.locator('ion-input').nth(0).locator('input').fill('companion');
+  await editor.locator('ion-input').nth(1).locator('input').fill('Test board');
+  await editor.getByRole('button',{name:'Scan nearby devices',exact:true}).click();
+  await editor.locator('.ble-scan-results button').first().click();
+  assert.equal(await editor.getByRole('button',{name:'Save Locally',exact:true}).isDisabled(),true);
+  await editor.getByRole('button',{name:'Test device',exact:true}).click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('ion-button')).some(b=>b.textContent==='Save Locally'&&!b.disabled));
+  await editor.getByRole('button',{name:'Save Locally',exact:true}).click();
   await panel.locator('.ble-connection').waitFor();
   await panel.getByRole('button',{name:'Inspect / replace device',exact:true}).click();
-  assert.equal(await panel.locator('ion-input').nth(0).locator('input').inputValue(),'companion');
-  await panel.getByRole('button',{name:'Scan nearby devices',exact:true}).click();
-  await panel.locator('.ble-scan-results button').filter({hasText:'aa:bb:cc:dd:ee:02'}).click();
-  await panel.getByRole('button',{name:'Test device',exact:true}).click();
-  await page.waitForFunction(()=>Array.from(document.querySelectorAll('ion-button')).some(b=>b.textContent==='Accept connection'&&!b.disabled));
-  await panel.getByRole('button',{name:'Accept connection',exact:true}).click();
+  assert.equal(await editor.locator('ion-input').nth(0).locator('input').inputValue(),'companion');
+  await editor.getByRole('button',{name:'Scan nearby devices',exact:true}).click();
+  await editor.locator('.ble-scan-results button').filter({hasText:'aa:bb:cc:dd:ee:02'}).click();
+  await editor.getByRole('button',{name:'Test device',exact:true}).click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('ion-button')).some(b=>b.textContent==='Save Locally'&&!b.disabled));
+  await editor.getByRole('button',{name:'Save Locally',exact:true}).click();
   const saved=await page.evaluate(id=>JSON.parse(localStorage.getItem(`prakiva.ble-connections.v1.${id}`)),fixture.controller.deviceId);
   assert.deepEqual(Object.keys(saved),['companion']);assert.equal(saved.companion.address,'aa:bb:cc:dd:ee:02');
   assert.equal(await panel.evaluate(el=>el.scrollWidth>el.clientWidth+2),false);
@@ -80,7 +81,7 @@ try{
    const nested=page.locator('ion-modal.resource-editor-modal:not(.overlay-hidden)').last();
    await nested.locator('.ble-connection').waitFor();await nested.getByRole('button',{name:'Done',exact:true}).click();
    await modal.getByRole('button',{name:'Accept Changes',exact:true}).click();
-   await resources.getByRole('button',{name:'Save',exact:true}).click();
+   await resources.getByRole('button',{name:'Save Locally',exact:true}).click();
    const declarations=await page.evaluate(id=>JSON.parse(localStorage.getItem(`prakiva.resource-draft.v1.${id}`)),fixture.controller.deviceId);
    assert(declarations,await resources.locator('.settings-notice-error').allTextContents());
    assert.deepEqual(declarations.ble_test.ble,{connection_id:'companion',path:'/temperature',secret_key:'bench-key'});
@@ -89,5 +90,5 @@ try{
   assert.deepEqual(errors,[]);assert(!operations.some(op=>['set_configuration','set_capability','invoke_resource'].includes(op)));
   await page.close();
  }
- console.log('Six BLE browser cases passed: controller scan, test-before-accept, stable-ID replacement, scoped drafts, actual navigation and phone/tablet theme layouts.');
+ console.log('Eight BLE browser cases passed: controller scan, test-before-accept, stable-ID replacement, scoped drafts, actual navigation and phone/tablet theme layouts.');
 }finally{await browser.close();}

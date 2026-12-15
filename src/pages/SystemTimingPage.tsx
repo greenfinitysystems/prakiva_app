@@ -1,3 +1,4 @@
+import { usePageBack } from '../hooks/usePageBack';
 /**
  * PRAKIVA — SystemTimingPage
  * Page-level presentation and interaction for system timing page.
@@ -69,6 +70,7 @@ const SystemTimingPage: React.FC = () => {
         Number.isInteger(draft.incoming) && draft.incoming >= minHttp && draft.incoming <= maxHttp;
     /** Leave. */
     const leave = () => { setLeaveOpen(false); navigate('/controller-dashboard', { state: { controller } }); };
+    usePageBack('/system-timing', () => { if (!busy) { if (dirty) setLeaveOpen(true); else leave(); } }, dirty);
     /** Apply using leaveAfter. */
     const apply = async (leaveAfter: boolean) => {
         if (!valid || busy) return;
@@ -108,12 +110,12 @@ const SystemTimingPage: React.FC = () => {
                 ]}/>
                 <div className="settings-stack">
                     <SettingsSection title="Automation cycle" description="How often controller policies are evaluated" icon={pulseOutline}>
-                        <div className="settings-form"><div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">Controller cycle (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minCycle)} max={String(maxCycle)} step="1" value={draft.cycle} onIonInput={e => setDraft(p => ({ ...p, cycle: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Choose a whole number from {minCycle} to {maxCycle} seconds.</p></div></div>
+                        <div className="settings-form"><div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">Controller cycle (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minCycle)} max={String(maxCycle)} step="1" value={Number.isFinite(draft.cycle)?draft.cycle:''} onIonInput={e => setDraft(p => ({ ...p, cycle: e.detail.value?.trim()?Number(e.detail.value):NaN }))}/></IonItem><p className="settings-help">Choose a whole number from {minCycle} to {maxCycle} seconds.</p></div></div>
                     </SettingsSection>
                     <SettingsSection title="Endpoint flood control" description="Protect external services and this controller from request bursts" icon={gitNetworkOutline} collapsible initialOpen>
                         <div className="settings-form">
-                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">OUT endpoint flood control (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.outgoing} onIonInput={e => setDraft(p => ({ ...p, outgoing: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Minimum spacing between all outgoing exchanges, also the per-endpoint cooldown floor. Cache reads never initiate requests. Range: {minHttp}–{maxHttp} seconds.</p></div>
-                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">IN endpoint flood control (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={draft.incoming} onIonInput={e => setDraft(p => ({ ...p, incoming: Number(e.detail.value) }))}/></IonItem><p className="settings-help">Minimum spacing between incoming endpoint attempts. Excess requests receive HTTP 429 with Retry-After. Range: {minHttp}–{maxHttp} seconds.</p></div>
+                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">OUT endpoint flood control (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={Number.isFinite(draft.outgoing)?draft.outgoing:''} onIonInput={e => setDraft(p => ({ ...p, outgoing: e.detail.value?.trim()?Number(e.detail.value):NaN }))}/></IonItem><p className="settings-help">Minimum spacing between all outgoing exchanges, also the per-endpoint cooldown floor. Cache reads never initiate requests. Range: {minHttp}–{maxHttp} seconds.</p></div>
+                            <div className="settings-field"><IonItem lines="none"><IonLabel position="stacked">IN endpoint flood control (seconds)</IonLabel><IonInput disabled={busy} type="number" min={String(minHttp)} max={String(maxHttp)} step="1" value={Number.isFinite(draft.incoming)?draft.incoming:''} onIonInput={e => setDraft(p => ({ ...p, incoming: e.detail.value?.trim()?Number(e.detail.value):NaN }))}/></IonItem><p className="settings-help">Minimum spacing between incoming endpoint attempts. Excess requests receive HTTP 429 with Retry-After. Range: {minHttp}–{maxHttp} seconds.</p></div>
                         </div>
                     </SettingsSection>
                 </div>

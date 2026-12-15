@@ -59,8 +59,8 @@ const Settings: React.FC = () => {
                             if (isSkinId(value)) void chooseTheme(value);
                         }}>
                             {SKINS.map(skin => (
-                                <IonItem key={skin.id}>
-                                    <IonRadio value={skin.id} justify="start" />
+                                <IonItem className="theme-choice" key={skin.id}>
+                                    <IonRadio slot="start" value={skin.id} aria-label={skin.label} />
                                     <IonLabel className="ion-text-wrap">
                                         <h3>{skin.label}</h3>
                                         <p>{skin.description}</p>

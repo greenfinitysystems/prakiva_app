@@ -2,8 +2,7 @@
  * PRAKIVA — control-configuration-store
  * Application support module for control configuration store.
  */
-import { CONTROL_POLICY_STORAGE_KEY, DEFAULT_CONTROL_POLICIES } from '../config/control-policies';
-import { channelPolicyKey, type ControlPolicy, type ControllerCapability, type SensorWidgetType } from '../config/controller-capabilities';
+import { isControlPolicy, channelPolicyKey, type ControlPolicy, type SensorWidgetType } from '../config/controller-capabilities';
 
 /**
  * Canonical, app-local configuration document.
@@ -18,7 +17,7 @@ export const CONTROL_CONFIGURATION_SCHEMA_VERSION = 1 as const;
 export interface StoredControlConfiguration {
     capabilityId: string;
     channelPolicies: Record<string, ControlPolicy>;
-    /** Per-sensor-channel dashboard presentation; absent in older saved documents. */
+    /** Per-sensor-channel dashboard presentation. */
     sensorWidgets: Record<string, SensorWidgetType>;
     sensorPrecision?: Record<string, number>;
     curves: unknown[];
@@ -47,36 +46,26 @@ export interface ControlConfigurationDocument {
         capabilityLabels: Record<string, string>;
         channelColors: Record<string, string>;
     };
-    migration: {
-        legacyLocalStorageImportedAt: string;
-        sourceKeys: string[];
-        warnings: string[];
-    };
+
 }
 
 /** Data contract for json record. */
 type JsonRecord = Record<string, unknown>;
 
 let workingDocument: ControlConfigurationDocument | null = null;
-let controllerCapabilities: ControllerCapability[] | null = null;
-
-/** Set the authenticated controller's catalogue before loading or migrating app configuration. */
-export function setControllerCapabilities(capabilities: ControllerCapability[]): void {
-    controllerCapabilities = capabilities.map(capability => ({ ...capability, channels: capability.channels.map(channel => ({ ...channel, supportedPolicies: [...channel.supportedPolicies] })) }));
-}
+let activeControllerId: string | null = null;
+const controllerDrafts = new Map<string, { document: ControlConfigurationDocument; savedContent: string }>();
+const storageKey = () => {
+    if (!activeControllerId) throw new Error('Select a controller before loading settings.');
+    return `${CONTROL_CONFIGURATION_STORAGE_KEY}.${activeControllerId}`;
+};
 let savedContent = '';
 const draftListeners = new Set<() => void>();
 /** Clone document using document. */
-const cloneDocument = (document: ControlConfigurationDocument): ControlConfigurationDocument => {
-    const cloned = JSON.parse(JSON.stringify(document)) as ControlConfigurationDocument;
-    // Drop the legacy local revision field when reading documents created by the previous build.
-    delete (cloned as ControlConfigurationDocument & { revision?: number }).revision;
-    for (const control of Object.values(cloned.controls)) {
-        control.profilesByControlId ??= {};
-        control.sensorWidgets ??= {};
-    }
-    return cloned;
-};
+const cloneDocument = (document: ControlConfigurationDocument): ControlConfigurationDocument => JSON.parse(JSON.stringify({
+    format: document.format, schemaVersion: document.schemaVersion, updatedAt: document.updatedAt,
+    controls: document.controls, presentation: document.presentation,
+})) as ControlConfigurationDocument;
 /** Content of using document. */
 const contentOf = (document: ControlConfigurationDocument): string => JSON.stringify({
     controls: document.controls,
@@ -89,20 +78,6 @@ const notifyDraftListeners = () => draftListeners.forEach(listener => listener()
 /** Is record using value. */
 const isRecord = (value: unknown): value is JsonRecord =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Parse record using raw. */
-const parseRecord = (raw: string | null): JsonRecord => {
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    return isRecord(parsed) ? parsed : {};
-};
-
-/** Parse array using raw. */
-const parseArray = (raw: string | null): unknown[] => {
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-};
 
 /** Empty control using capabilityId. */
 const emptyControl = (capabilityId: string): StoredControlConfiguration => ({
@@ -122,120 +97,30 @@ const createEmptyDocument = (): ControlConfigurationDocument => ({
     updatedAt: new Date().toISOString(),
     controls: {},
     presentation: { capabilityLabels: {}, channelColors: {} },
-    migration: {
-        legacyLocalStorageImportedAt: new Date().toISOString(),
-        sourceKeys: [],
-        warnings: [],
-    },
+
 });
 
 /** Is valid document using value. */
 const isValidDocument = (value: unknown): value is ControlConfigurationDocument => {
     if (!isRecord(value)) return false;
     if (value.format !== 'prakiva-control-configuration' || value.schemaVersion !== CONTROL_CONFIGURATION_SCHEMA_VERSION) return false;
-    // `revision` is accepted only as a legacy field and is ignored; timestamps from the
-    // controller, not a phone-local counter, identify the applied configuration.
     if (typeof value.updatedAt !== 'string') return false;
-    if (!isRecord(value.controls) || !isRecord(value.presentation) || !isRecord(value.migration)) return false;
+    if (!isRecord(value.controls) || !isRecord(value.presentation)) return false;
     if (!isRecord(value.presentation.capabilityLabels) || !isRecord(value.presentation.channelColors)) return false;
     for (const [capabilityId, control] of Object.entries(value.controls)) {
         if (!isRecord(control) || control.capabilityId !== capabilityId) return false;
-        if (!isRecord(control.channelPolicies) ||
-            !(control.sensorWidgets === undefined || (isRecord(control.sensorWidgets) && Object.values(control.sensorWidgets).every(value => ['none', 'text', 'gauge', 'linear', 'percentage'].includes(String(value))))) ||
+        if (!isRecord(control.channelPolicies) || !Object.values(control.channelPolicies).every(isControlPolicy) ||
+            !(isRecord(control.sensorWidgets) && Object.values(control.sensorWidgets).every(value => ['none', 'text', 'gauge', 'linear', 'percentage'].includes(String(value)))) ||
             !(control.sensorPrecision === undefined || (isRecord(control.sensorPrecision) && Object.values(control.sensorPrecision).every(value => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6))) ||
-            !Array.isArray(control.curves) || !isRecord(control.inlineConfigurations) || !(control.profilesByControlId === undefined || isRecord(control.profilesByControlId)) ||
+            !Array.isArray(control.curves) || !isRecord(control.inlineConfigurations) || !isRecord(control.profilesByControlId) ||
             !(control.workspace === null || isRecord(control.workspace))) return false;
     }
-    if (typeof value.migration.legacyLocalStorageImportedAt !== 'string' ||
-        !Array.isArray(value.migration.sourceKeys) || !Array.isArray(value.migration.warnings)) return false;
     return true;
 };
 
 /** Type guard for an app editor document embedded in the controller-owned JSON configuration. */
 export function isControlConfigurationDocument(value: unknown): value is ControlConfigurationDocument {
     return isValidDocument(value);
-}
-
-/** Read legacy document using capabilities. */
-function readLegacyDocument(capabilities: ControllerCapability[]): ControlConfigurationDocument {
-    const document = createEmptyDocument();
-    const sourceKeys: string[] = [];
-    const warnings: string[] = [];
-
-    /** Read using key. */
-    const read = (key: string): string | null => {
-        const value = localStorage.getItem(key);
-        if (value !== null) sourceKeys.push(key);
-        return value;
-    };
-    /** Read object using key. */
-    const readObject = (key: string): JsonRecord => {
-        try { return parseRecord(read(key)); }
-        catch { warnings.push(`Ignored malformed legacy data in ${key}.`); return {}; }
-    };
-    /** Read list using key. */
-    const readList = (key: string): unknown[] => {
-        try { return parseArray(read(key)); }
-        catch { warnings.push(`Ignored malformed legacy data in ${key}.`); return []; }
-    };
-
-    // Channel policy assignments, including the older capability-level format.
-    const currentPolicies = readObject(CONTROL_POLICY_STORAGE_KEY);
-    const legacyPolicies = readObject('prakiva.dashboard.control-policies');
-    for (const capability of capabilities) {
-        const control = document.controls[capability.id] ?? emptyControl(capability.id);
-        for (const channel of capability.channels) {
-            const compositeKey = channelPolicyKey(capability.id, channel.id);
-            const current = currentPolicies[compositeKey];
-            const legacy = legacyPolicies[capability.id];
-            const candidate = typeof current === 'string' ? current : legacy ?? DEFAULT_CONTROL_POLICIES[compositeKey];
-            if (typeof candidate === 'string' && channel.supportedPolicies.includes(candidate as ControlPolicy)) {
-                control.channelPolicies[channel.id] = candidate as ControlPolicy;
-            }
-        }
-        document.controls[capability.id] = control;
-    }
-
-    document.presentation.capabilityLabels = Object.fromEntries(
-        Object.entries(readObject('prakiva.dashboard.capability-labels')).filter(([, value]) => typeof value === 'string'),
-    ) as Record<string, string>;
-    document.presentation.channelColors = Object.fromEntries(
-        Object.entries(readObject('prakiva.dashboard.channel-colors')).filter(([, value]) => typeof value === 'string'),
-    ) as Record<string, string>;
-
-    for (const capability of capabilities) {
-        const control = document.controls[capability.id] ?? emptyControl(capability.id);
-        const groupCurves = readList(`prakiva.controls.group-curves.${capability.id}`);
-        if (groupCurves.length) {
-            control.curves = groupCurves;
-        } else {
-            const legacyCurveData = readObject(`prakiva.controls.curves.${capability.id}`);
-            const legacyConfiguration = isRecord(legacyCurveData.configuration) ? legacyCurveData.configuration : {};
-            const legacyCurves = Array.isArray(legacyConfiguration.curves) ? legacyConfiguration.curves : [];
-            if (legacyCurves.length) {
-                const legacyIds: Record<string, string> = { W: 'white', R: 'red', G: 'green', B: 'blue' };
-                control.curves = legacyCurves.map(item => {
-                    if (!isRecord(item)) return item;
-                    const id = typeof item.id === 'string' ? (legacyIds[item.id] ?? item.id) : item.id;
-                    const channel = capability.channels.find(candidate => candidate.id === id);
-                    return { ...item, id, ...(channel ? { label: channel.label } : {}) };
-                });
-            }
-        }
-
-        control.inlineConfigurations = readObject(`prakiva.controls.inline-editors.${capability.id}`) as Record<string, Record<string, unknown>>;
-        const workspace = readObject(`prakiva.controls.workspace.${capability.id}`);
-        if (Object.keys(workspace).length) control.workspace = workspace;
-        if (typeof workspace.savedAt === 'string') control.savedAt = workspace.savedAt;
-        document.controls[capability.id] = control;
-    }
-
-    document.migration = {
-        legacyLocalStorageImportedAt: new Date().toISOString(),
-        sourceKeys: [...new Set(sourceKeys)],
-        warnings,
-    };
-    return document;
 }
 
 /** Persist using document. */
@@ -247,30 +132,39 @@ function persist(document: ControlConfigurationDocument): void {
 
 /** Encapsulates control configuration store operations. */
 export class ControlConfigurationStore {
-    /** Load the canonical document, importing legacy keys once and non-destructively. */
+    /** Select a device without importing another controller's global or legacy settings. */
+    static activateController(deviceId: string, remote?: unknown): void {
+        if (!deviceId) throw new Error('Controller identity is required.');
+        if (activeControllerId === deviceId) return;
+        if (activeControllerId && workingDocument) controllerDrafts.set(activeControllerId, {document: workingDocument, savedContent});
+        activeControllerId = deviceId;
+        const retained = controllerDrafts.get(deviceId);
+        workingDocument = retained?.document ?? null;
+        savedContent = retained?.savedContent ?? '';
+        if (!localStorage.getItem(storageKey())) {
+            const initial = isValidDocument(remote) ? cloneDocument(remote) : createEmptyDocument();
+            localStorage.setItem(storageKey(), JSON.stringify(initial));
+        }
+        notifyDraftListeners();
+    }
+
+    /** Load only this controller's canonical document. Missing settings start empty. */
     static load(): ControlConfigurationDocument {
         if (workingDocument) return workingDocument;
-        if (!controllerCapabilities) throw new Error('Controller capabilities must be synchronized before loading control configuration.');
-        const raw = localStorage.getItem(CONTROL_CONFIGURATION_STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey());
         if (raw !== null) {
             let decoded: unknown;
             try { decoded = JSON.parse(raw); }
-            catch { throw new Error('The saved Prakiva configuration is not valid JSON. Legacy data has been left untouched.'); }
-            if (!isValidDocument(decoded)) throw new Error('The saved Prakiva configuration has an unsupported or invalid structure. Legacy data has been left untouched.');
+            catch { throw new Error('The saved Prakiva configuration is not valid JSON. Stored settings have been left untouched.'); }
+            if (!isValidDocument(decoded)) throw new Error('The saved Prakiva configuration has an unsupported or invalid structure. Stored settings have been left untouched.');
             workingDocument = cloneDocument(decoded);
-            // Normalize the previous build's unused revision field out of persisted storage.
-            if (Object.prototype.hasOwnProperty.call(decoded, 'revision')) {
-                localStorage.setItem(CONTROL_CONFIGURATION_STORAGE_KEY, JSON.stringify(workingDocument));
-            }
             savedContent = contentOf(workingDocument);
             return workingDocument;
         }
 
-        const migrated = readLegacyDocument(controllerCapabilities);
-        // One-time migration establishes the canonical baseline. Legacy keys remain untouched.
-        localStorage.setItem(CONTROL_CONFIGURATION_STORAGE_KEY, JSON.stringify(migrated));
-        workingDocument = cloneDocument(migrated);
-        savedContent = contentOf(migrated);
+        workingDocument = createEmptyDocument();
+        localStorage.setItem(storageKey(), JSON.stringify(workingDocument));
+        savedContent = contentOf(workingDocument);
         return workingDocument;
     }
 
@@ -287,7 +181,7 @@ export class ControlConfigurationStore {
 
     /** Return a detached copy of the locally saved document for controller apply operations. */
     static getSavedDocument(): ControlConfigurationDocument {
-        const raw = localStorage.getItem(CONTROL_CONFIGURATION_STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey());
         if (!raw) throw new Error('No locally saved configuration is available.');
         const decoded: unknown = JSON.parse(raw);
         if (!isValidDocument(decoded)) throw new Error('The locally saved configuration is invalid.');
@@ -299,7 +193,7 @@ export class ControlConfigurationStore {
         if (!isValidDocument(remoteDocument)) throw new Error('The controller configuration has an unsupported or invalid structure.');
         const committed = cloneDocument(remoteDocument);
         committed.updatedAt = new Date().toISOString();
-        localStorage.setItem(CONTROL_CONFIGURATION_STORAGE_KEY, JSON.stringify(committed));
+        localStorage.setItem(storageKey(), JSON.stringify(committed));
         workingDocument = committed;
         savedContent = contentOf(committed);
         notifyDraftListeners();
@@ -312,7 +206,7 @@ export class ControlConfigurationStore {
         if (!this.hasUnsavedChanges()) return document;
         const committed = cloneDocument(document);
         committed.updatedAt = new Date().toISOString();
-        localStorage.setItem(CONTROL_CONFIGURATION_STORAGE_KEY, JSON.stringify(committed));
+        localStorage.setItem(storageKey(), JSON.stringify(committed));
         workingDocument = committed;
         savedContent = contentOf(committed);
         notifyDraftListeners();
@@ -321,7 +215,7 @@ export class ControlConfigurationStore {
 
     /** Discard. */
     static discard(): ControlConfigurationDocument {
-        const raw = localStorage.getItem(CONTROL_CONFIGURATION_STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey());
         if (!raw) throw new Error('No saved configuration is available to restore.');
         const decoded: unknown = JSON.parse(raw);
         if (!isValidDocument(decoded)) throw new Error('The saved configuration is invalid.');
@@ -475,12 +369,11 @@ export class ControlConfigurationStore {
     }
 
     /**
-     * Import already-persisted legacy profiles into the in-memory document
-     * without treating the migration itself as a user edit. The legacy source
-     * remains intact; the imported profiles are committed to the canonical
+     * Install data-only starter profiles into the in-memory document
+     * without treating defaults as a user edit. Profiles are committed to the canonical
      * document the next time the user explicitly saves a real change.
      */
-    static importProfilesAsBaseline(capabilityId: string, controlId: string, profiles: unknown[]): void {
+    static installProfileDefaults(capabilityId: string, controlId: string, profiles: unknown[]): void {
         const document = this.load();
         const current = document.controls[capabilityId] ?? emptyControl(capabilityId);
         if (Object.prototype.hasOwnProperty.call(current.profilesByControlId ?? {}, controlId)) return;
@@ -492,7 +385,7 @@ export class ControlConfigurationStore {
         };
         document.controls[capabilityId] = nextControl;
 
-        // Extend the saved comparison baseline with the same legacy data,
+        // Extend the saved comparison baseline with the same defaults,
         // preserving any unrelated unsaved edits already in the working copy.
         const baseline = JSON.parse(savedContent || '{}') as {
             controls?: Record<string, StoredControlConfiguration>;

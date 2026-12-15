@@ -1,9 +1,9 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { IonIcon } from '@ionic/react';
 import { addOutline, removeOutline, scanOutline, gitNetworkOutline } from 'ionicons/icons';
 import { ComponentIcon } from './ComponentIcon';
-import { NODE_HEIGHT, NODE_WIDTH, type DashboardDiagram as Diagram, type DiagramNode, type DiagramPositions, type DiagramPoint } from '../../services/dashboard-diagram';
+import { NODE_HEIGHT, NODE_WIDTH, indexDiagramLinks, relatedDiagramNodes, type DashboardDiagram as Diagram, type DiagramNode, type DiagramPositions, type DiagramPoint } from '../../services/dashboard-diagram';
 import '../../theme/styles/pages/DashboardViews.css';
 
 interface Props {
@@ -17,10 +17,11 @@ const NodeIdentity = ({ node }: { node: DiagramNode }) => <>
 </>;
 
 export function DashboardList({ diagram, onOpen, disabled }: Pick<Props, 'diagram' | 'onOpen' | 'disabled'>) {
+    const links = useMemo(() => indexDiagramLinks(diagram), [diagram]);
     return <div className="dashboard-list">{(['actuator', 'sensor', 'endpoint', 'function', 'procedure', 'event'] as const).map(kind => {
         const nodes = diagram.nodes.filter(node => node.kind === kind);
         return nodes.length > 0 && <section key={kind} aria-label={`${kind}s`}><h2>{kind === 'endpoint' ? 'Endpoints' : `${kind[0].toUpperCase()}${kind.slice(1)}s`} <span>{nodes.length}</span></h2>
-            {nodes.map(node => <button className="dashboard-list-row" key={node.id} disabled={disabled} onClick={() => onOpen(node)}><NodeIdentity node={node}/><span className="dashboard-list-links">{diagram.edges.filter(edge => edge.source === node.id || edge.target === node.id).length} links</span><span aria-hidden="true">›</span></button>)}
+            {nodes.map(node => <button className="dashboard-list-row" key={node.id} disabled={disabled} onClick={() => onOpen(node)}><NodeIdentity node={node}/><span className="dashboard-list-links">{(links.counts.get(node.id) ?? 0)} links</span><span aria-hidden="true">›</span></button>)}
         </section>;
     })}{!diagram.nodes.length && <p>No objects are declared yet.</p>}</div>;
 }
@@ -125,20 +126,8 @@ export default function DashboardDiagram({ diagram, positions, onPositionsChange
         // A remaining finger after a pinch may pan, but must never open a node.
         if (pointers.current.size === 1) gesture.current = { start: [...pointers.current.values()][0], camera: cameraRef.current };
     };
-    const related = new Set(selected ? [selected] : []);
-    if (selected) {
-        for (const direction of ['source', 'target'] as const) {
-            const pending = [selected], visited = new Set(pending);
-            while (pending.length) {
-                const id = pending.pop()!;
-                for (const edge of diagram.edges) if (edge[direction] === id) {
-                    const next = edge[direction === 'source' ? 'target' : 'source'];
-                    related.add(next);
-                    if (!visited.has(next)) { visited.add(next); pending.push(next); }
-                }
-            }
-        }
-    }
+    const links = useMemo(() => indexDiagramLinks(diagram), [diagram]);
+    const related = useMemo(() => relatedDiagramNodes(selected, links), [selected, links]);
     return <section className="dashboard-diagram" aria-label="Declared dependency graph">
         <div className="dashboard-graph-toolbar"><span><IonIcon icon={gitNetworkOutline}/> {diagram.nodes.length} nodes · {diagram.edges.length} links</span><div>
             <button onClick={() => { onPositionsChange({}); window.requestAnimationFrame(() => fitRef.current()); }} disabled={disabled || !diagram.nodes.length}>Arrange</button>

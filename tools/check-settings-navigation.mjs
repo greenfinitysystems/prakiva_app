@@ -37,6 +37,8 @@ function harness(page) {
     };
     const module = { exports: {} };
     const require = name => {
+        if(name.endsWith('usePageBack'))return{usePageBack:()=>{}};
+        if(name.endsWith('settings/SecretInput'))return{default:'SecretInput'};
         if (name === 'react') return react;
         if (name === 'react/jsx-runtime') return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
         if (name === '@ionic/react') return new Proxy({ useIonViewDidEnter: lifecycle, useIonViewWillEnter: lifecycle }, { get: (target, key) => target[key] ?? key });

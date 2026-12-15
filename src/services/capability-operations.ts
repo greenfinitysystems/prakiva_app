@@ -6,7 +6,6 @@ import {
     controllerRequest,
     ControllerApiError,
 } from './controller-api';
-import type { CapabilityValueType } from '../config/controller-capabilities';
 
 /** Numeric transport types accepted by the firmware capability API. */
 export type CapabilityTransportValueType = 'int32' | 'uint32' | 'float32' | 'float64';
@@ -34,17 +33,6 @@ export interface CapabilityReadResult {
     sample?: { id: string; ageMilliseconds?: number; freshnessLimitMilliseconds: number };
     /** Actuator-only read failure detail. */
     readStatus?: string;
-}
-
-/** Data contract for capability write result. */
-export interface CapabilityWriteResult {
-    capabilityId: string;
-    channelId: string;
-    kind: 'actuator';
-    writeApplied: boolean;
-    readbackAvailable: boolean;
-    appliedValue: CapabilityNumericValue;
-    currentValue?: CapabilityNumericValue;
 }
 
 /** Data contract for unknown record. */
@@ -227,81 +215,4 @@ export async function getSensorHistory(
         ...(typeof data.component_id === 'string' ? { componentId: data.component_id } : {}),
         points,
     };
-}
-
-/**
- * Write one actuator channel.
- *
- * Binary and analog commands use float64 in the normalized 0-1 domain.
- * Firmware clamps and maps to the declared destination range; binary positive is ON.
- */
-export async function setCapability(
-    address: string,
-    httpPort: number,
-    sessionToken: string,
-    capabilityId: string,
-    channelId: string,
-    channelValueType: CapabilityValueType,
-    numericValue: number | string,
-): Promise<CapabilityWriteResult> {
-    validateAddressAndIdentity(capabilityId, channelId, sessionToken);
-
-    if (typeof numericValue !== 'number' && typeof numericValue !== 'string') {
-        throw new ControllerApiError('Capability value must be numeric.');
-    }
-
-    const parsedValue = typeof numericValue === 'number'
-        ? numericValue
-        : Number(numericValue);
-
-    if (!Number.isFinite(parsedValue)) {
-        throw new ControllerApiError('Capability value must be a finite number.');
-    }
-
-    if(channelValueType !== 'binary' && channelValueType !== 'analog') throw new ControllerApiError('Unsupported channel command type.');
-    const transportValueType = 'float64';
-    const response = await controllerRequest<UnknownRecord>(
-        address,
-        httpPort,
-        'set_capability',
-        {
-            session_token: sessionToken,
-            capability_id: capabilityId,
-            channel_id: channelId,
-            value: {
-                // Normalize the lexical representation so values such as "1.0"
-                // become "1" for the firmware's strict binary 0/1 validation.
-                numeric_value: String(parsedValue),
-                value_type: transportValueType,
-            },
-        },
-    );
-
-    const data = response.data;
-    if (data.capability_id !== capabilityId ||
-        data.channel_id !== channelId ||
-        data.kind !== 'actuator' ||
-        typeof data.write_applied !== 'boolean' ||
-        typeof data.readback_available !== 'boolean') {
-        throw new ControllerApiError('Controller returned an invalid capability-write response.');
-    }
-
-    const result: CapabilityWriteResult = {
-        capabilityId,
-        channelId,
-        kind: 'actuator',
-        writeApplied: data.write_applied,
-        readbackAvailable: data.readback_available,
-        appliedValue: readNumericValue(data.applied_value, 'applied capability value'),
-    };
-
-    if (data.readback_available) {
-        result.currentValue = readNumericValue(data.current_value, 'capability readback value');
-    }
-
-    if (!result.writeApplied) {
-        throw new ControllerApiError('Controller acknowledged the request but did not apply the actuator value.');
-    }
-
-    return result;
 }

@@ -143,3 +143,25 @@ html[data-prakiva-skin="instrument"] .settings-page { --settings-surface: #f8edd
 .settings-page ion-text[color="warning"] { --ion-color-warning: var(--settings-warning); }
 .settings-page ion-text[color="danger"] { --ion-color-danger: var(--settings-danger); }
 .settings-page ion-text[color="medium"] { --ion-color-medium: var(--settings-muted); }
+
+/* Shared credential controls keep labels and reveal targets usable on small screens. */
+.secret-input { display: flex; align-items: center; width: 100%; min-width: 0; gap: 6px; }
+.secret-input ion-input { flex: 1; min-width: 0; }
+.secret-input > ion-button { flex: 0 0 44px; min-height: 44px; margin: 8px 0 0; }
+.controller-navigation { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.controller-navigation ion-list-header { min-height: 34px; padding-top: 12px; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ion-color-primary); font-weight: 700; }
+.controller-navigation ion-item { --min-height: 44px; }
+.controller-navigation ion-icon { font-size: 21px; margin-inline-end: 14px; }
+.resource-editor-modal ion-footer ion-toolbar { --padding-start: 12px; --padding-end: 12px; padding-bottom: env(safe-area-inset-bottom); }
+.resource-editor-modal ion-footer ion-button { min-height: 44px; }
+.resource-editor-modal .resource-editor { --padding-bottom: 24px; }
+.resource-editor .settings-help, .resource-editor p { line-height: 1.55; overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+ .settings-shell { padding: 20px 14px 28px; }
+ .settings-hero { gap: 12px; margin-bottom: 20px; }
+ .settings-hero h1 { font-size: 1.6rem; }
+ .settings-section-body { padding: 16px 12px; }
+ .settings-actions, .ble-actions { flex-wrap: wrap; }
+ .settings-actions ion-button, .ble-actions ion-button { min-height: 44px; }
+ .resource-editor-modal .function-return-row { gap: 8px; }
+}

@@ -1,9 +1,10 @@
+import SecretInput from '../components/settings/SecretInput';
 /**
  * PRAKIVA — WifiConfiguration
  * Page-level presentation and interaction for wifi configuration.
  */
 import { useEffect, useState } from 'react';
-import { IonBackButton, IonButton, IonButtons, IonCheckbox, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage, IonRadio, IonRadioGroup, IonSpinner, IonTitle, IonToolbar, useIonViewWillEnter } from '@ionic/react';
+import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonPage, IonRadio, IonRadioGroup, IonSpinner, IonTitle, IonToolbar, useIonViewWillEnter } from '@ionic/react';
 import { informationCircleOutline, refreshOutline, wifiOutline, shieldCheckmarkOutline, settingsOutline, radioOutline } from 'ionicons/icons';
 import { SettingsHero, SettingsSection, SettingsNotice, SettingsSummary, SettingsRows } from '../components/settings/SettingsLayout';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -38,7 +39,6 @@ const WifiConfiguration: React.FC = () => {
   const [mode, setMode] = useState<Mode>('KEEP');
   const [ssid, setSsid] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -135,14 +135,13 @@ const WifiConfiguration: React.FC = () => {
             <IonRadioGroup className="settings-options" value={mode} onIonChange={e => { setMode(e.detail.value as Mode); setError(''); setNotice(''); }}>
               <IonItem lines="none" className={`settings-option${mode === 'KEEP' ? ' is-selected' : ''}`}><IonRadio slot="start" aria-label="Keep current Wi-Fi" disabled={busy} value="KEEP"/><IonLabel><h3>Keep current Wi-Fi</h3><p>Leave the saved network configuration unchanged.</p></IonLabel></IonItem>
               <IonItem lines="none" className={`settings-option${mode === 'AP' ? ' is-selected' : ''}`}><IonRadio slot="start" aria-label="Customize Prakiva Wi-Fi" disabled={busy} value="AP"/><IonLabel><h3>Customize Prakiva Wi-Fi</h3><p>Use an access point with your chosen name and password.</p></IonLabel></IonItem>
-              <IonItem lines="none" className={`settings-option${mode === 'STA' ? ' is-selected' : ''}`}><IonRadio slot="start" aria-label="Join home Wi-Fi" disabled={busy} value="STA"/><IonLabel><h3>Join home Wi-Fi</h3><p>Connect the controller to your router.</p></IonLabel></IonItem>
+              <IonItem lines="none" className={`settings-option${mode === 'STA' ? ' is-selected' : ''}`}><IonRadio slot="start" aria-label="Join WiFi" disabled={busy} value="STA"/><IonLabel><h3>Join WiFi</h3><p>Connect the controller to your router.</p></IonLabel></IonItem>
             </IonRadioGroup>
             {mode === 'KEEP' ? <p className="settings-help">No network changes will be sent to the controller.</p> : <>
               <div className="settings-form" style={{ marginTop: 18 }}>
                 <IonItem lines="none"><IonLabel position="stacked">Wi-Fi name (SSID)</IonLabel><IonInput disabled={busy} value={ssid} maxlength={32} autocomplete="off" autocapitalize="off" onIonInput={e => setSsid(e.detail.value ?? '')} placeholder={mode === 'AP' ? 'Prakiva WiFi' : 'Your home Wi-Fi'}/></IonItem>
-                <IonItem lines="none"><IonLabel position="stacked">{mode === 'AP' ? 'Prakiva Wi-Fi password' : 'Home Wi-Fi password'}</IonLabel><IonInput disabled={busy} type={showPassword ? 'text' : 'password'} value={password} maxlength={63} autocomplete="new-password" onIonInput={e => setPassword(e.detail.value ?? '')} placeholder="Leave blank for an open network"/></IonItem>
+                <IonItem lines="none"><SecretInput label={mode === 'AP' ? 'Prakiva Wi-Fi password' : 'Home Wi-Fi password'} disabled={busy} value={password} maxlength={63} autocomplete="new-password" onIonInput={e => setPassword(e.detail.value ?? '')} placeholder="Leave blank for an open network"/></IonItem>
               </div>
-              <div className="settings-inline-toggle"><IonCheckbox aria-label="Show password" checked={showPassword} onIonChange={e => setShowPassword(e.detail.checked)}/><span>Show password</span></div>
               {mode === 'STA' ? <p className="settings-help">Credentials are tested before they are saved. An open home network can use an empty password.</p> : <p className="settings-help">A non-empty password must have at least 8 characters. Leave it blank only if you want an open access point.</p>}
             </>}
             <div className="settings-actions"><IonButton onClick={() => void save()} disabled={busy || mode === 'KEEP'}>{busy ? <><IonSpinner name="crescent"/>Applying…</> : mode === 'STA' ? 'Verify and connect' : mode === 'AP' ? 'Save Prakiva Wi-Fi' : 'No changes'}</IonButton></div>

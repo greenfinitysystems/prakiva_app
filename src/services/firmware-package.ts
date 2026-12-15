@@ -12,6 +12,7 @@ export interface FirmwareManifest {
     hardware_revision: string;
     hardware_family: string;
     firmware_version: string;
+    product_version: string;
     firmware_build: string;
     release_sequence: number;
     size_bytes: number;
@@ -44,6 +45,7 @@ export async function readFirmwarePackage(file: File): Promise<FirmwarePackage> 
     for (const key of ['product_id', 'hardware_revision', 'hardware_family', 'firmware_version', 'firmware_build'] as const) {
         if (typeof manifest[key] !== 'string' || !/^[A-Za-z0-9_.+-]+$/.test(manifest[key])) throw new Error('Invalid manifest field: ' + key);
     }
+    if (typeof manifest.product_version !== 'string' || !/^[A-Za-z0-9_.+-]{1,31}$/.test(manifest.product_version)) throw new Error('Invalid manifest product version.');
     // Check image integrity locally; this is not signature authentication.
     const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(image).buffer);
     const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');

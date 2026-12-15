@@ -90,6 +90,7 @@ export function buildDashboardDiagram(discovery: ControllerCapabilitiesDocument,
         if (source && binding?.resource_id) edge(source, referenceNode('endpoint', binding.resource_id), 'Command');
     }
     for (const [id, declaration] of Object.entries(resources)) {
+        if(typeof declaration.response_function==='string')edge(referenceNode('function',declaration.response_function),`endpoint:${id}`,'Snapshot response');
         if (!isRecord(declaration.request) || !Array.isArray(declaration.request.sensor_mappings)) continue;
         for (const mapping of declaration.request.sensor_mappings) if (isRecord(mapping) && mapping.include !== false && typeof mapping.component_id === 'string') edge(referenceNode('sensor', mapping.component_id), `endpoint:${id}`, typeof mapping.field === 'string' ? mapping.field : 'Request input');
     }
@@ -124,6 +125,34 @@ export function buildDashboardDiagram(discovery: ControllerCapabilitiesDocument,
     return { nodes: [...nodes.values()], edges: [...edges.values()] };
 }
 
+/** Index links once for list counts and directional dependency highlighting. */
+export function indexDiagramLinks({ nodes, edges }: DashboardDiagram) {
+    const incoming = new Map(nodes.map(node => [node.id, new Set<string>()]));
+    const outgoing = new Map(nodes.map(node => [node.id, new Set<string>()]));
+    const counts = new Map<string, number>();
+    for (const edge of edges) {
+        outgoing.get(edge.source)?.add(edge.target);
+        incoming.get(edge.target)?.add(edge.source);
+        counts.set(edge.source, (counts.get(edge.source) ?? 0) + 1);
+        if (edge.target !== edge.source) counts.set(edge.target, (counts.get(edge.target) ?? 0) + 1);
+    }
+    return { incoming, outgoing, counts };
+}
+
+/** Ancestors and descendants separately: a selected node must not highlight siblings. */
+export function relatedDiagramNodes(selected: string | null, links: ReturnType<typeof indexDiagramLinks>): Set<string> {
+    const related = new Set(selected ? [selected] : []);
+    if (!selected) return related;
+    for (const adjacency of [links.incoming, links.outgoing]) {
+        const pending = [selected], visited = new Set(pending);
+        while (pending.length) for (const next of adjacency.get(pending.pop()!) ?? []) {
+            related.add(next);
+            if (!visited.has(next)) { visited.add(next); pending.push(next); }
+        }
+    }
+    return related;
+}
+
 /** Condense cycles before assigning dependency layers. Feedback relationships remain visible. */
 export function arrangeDiagram({ nodes, edges }: DashboardDiagram): DiagramPositions {
     const adjacency = new Map(nodes.map(node => [node.id, [] as string[]]));
@@ -146,10 +175,15 @@ export function arrangeDiagram({ nodes, edges }: DashboardDiagram): DiagramPosit
     };
     for (const node of nodes) if (!indices.has(node.id)) visit(node.id);
     const groupFor = new Map(groups.flatMap((group, i) => group.map(id => [id, i] as const)));
+    const incomingGroups = new Map(groups.map((_, group) => [group, new Set<number>()]));
+    for (const edge of edges) {
+        const source = groupFor.get(edge.source), target = groupFor.get(edge.target);
+        if (source !== undefined && target !== undefined && source !== target) incomingGroups.get(target)!.add(source);
+    }
     const layers = new Map<number, number>();
     const layerFor = (group: number): number => {
         if (layers.has(group)) return layers.get(group)!;
-        const incoming = edges.filter(edge => groupFor.get(edge.target) === group && groupFor.get(edge.source) !== group).map(edge => groupFor.get(edge.source)!);
+        const incoming = [...incomingGroups.get(group)!];
         const layer = incoming.length ? 1 + Math.max(...incoming.map(layerFor)) : 0;
         layers.set(group, layer); return layer;
     };

@@ -36,7 +36,7 @@ const discovery = {
 const fn = (overrides = {}) => ({ source: 'return { value = 1 }', returns: { value: 'float' }, dependencies: [], sensor_dependencies: [], actuator_dependencies: [], resource_dependencies: [], ...overrides });
 const functions = { first: fn({ sensor_dependencies: ['probe_driver'], actuator_dependencies: ['pump_driver', 'native_heater_driver'], resource_dependencies: ['weather'] }), second: fn({ dependencies: ['first'] }), independent: fn() };
 const configuration = {
-    user_resources: { weather: { direction: 'in', protocol: 'http' }, outlet: { direction: 'out', protocol: 'http', request: { sensor_mappings: [{ component_id: 'probe_driver', field: 'temp' }, { component_id: 'derived_driver', field: 'omit', include: false }] } } },
+    user_resources: { weather: { contract_version: 2, direction: 'in', protocol: 'http' }, outlet: { contract_version: 2, direction: 'out', protocol: 'http', request: { sensor_mappings: [{ component_id: 'probe_driver', field: 'temp' }, { component_id: 'derived_driver', field: 'omit', include: false }] } } },
     sensor_sources: { derived_driver: { resource_id: 'function:second', return_field: 'value' } },
     remote_actuators: { pump_driver: { resource_id: 'outlet' } },
     app_configuration: { controls: { pump: { channelPolicies: { output: 'threshold_rules' }, inlineConfigurations: { output: { sensorId: 'derived.value' } } } } },

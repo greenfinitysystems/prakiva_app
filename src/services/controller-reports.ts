@@ -36,7 +36,7 @@ export async function collectControllerReport(controller: SavedController, kind:
     }
     progress('Collecting system measurements…');
     const diagnostics=await getControllerSystemDiagnostics(controller.address,controller.httpPort,token), coverage:string[]=[], extras:ReportSection[]=[];
-    extras.push({title:'Product & firmware',rows:diagnosticRows(pick(discovery.controller,['product','firmware_version','firmware_build','hardware_family','flash_mb','psram_mb']))});
+    extras.push({title:'Product & firmware',rows:diagnosticRows(pick(discovery.controller,['product','firmware_version','product_version','firmware_build','hardware_family','flash_mb','psram_mb']))});
     const optional=async <T,>(label: string, work:()=>Promise<T>):Promise<T|undefined>=>{
         progress(`Reading ${label.toLowerCase()}…`);
         try{return await work();}catch(error){if(error instanceof ControllerApiError&&error.code==='UNAUTHENTICATED')throw error;coverage.push(`${label}: unavailable during this collection. No values were assumed.`);}
@@ -55,7 +55,7 @@ export async function collectControllerReport(controller: SavedController, kind:
         ['Controller clock','get_time_status',['clock_valid','unix_time','rtc_available','sync_source','last_sync_unix','schedule_offset_minutes','schedule_unix_time','wifi_sta_connected']],
         ['System timing','get_system_timing',['controller_cycle_seconds','sensor_poll_interval_seconds','out_endpoint_flood_control_seconds','in_endpoint_flood_control_seconds','actuator_dispatch_spacing_ms','minimum_seconds','maximum_seconds','endpoint_interval_minimum_seconds','endpoint_interval_maximum_seconds']],
         ['Network monitor','get_network_monitor',['enabled','target_mode','monitor_address','interval_cycles','interval_seconds','controller_cycle_seconds','failure_threshold','consecutive_failures','alert_active','effective_target','monitoring_active']],
-        ['OTA & firmware health','get_ota_status',['firmware_version','firmware_build','hardware_family','product_id','hardware_revision','upgrade_enabled','signed_manifest_required','health_state','transfer_state','activation_pending','activation_pending_reboot','trial_watchdog_armed','trial_watchdog_timeout_ms','release_sequence','received_bytes','expected_bytes','last_error','ota_partition_available','rollback_config_enabled']],
+        ['OTA & firmware health','get_ota_status',['firmware_version','product_version','firmware_build','hardware_family','product_id','hardware_revision','upgrade_enabled','signed_manifest_required','health_state','transfer_state','activation_pending','activation_pending_reboot','trial_watchdog_armed','trial_watchdog_timeout_ms','release_sequence','received_bytes','expected_bytes','last_error','ota_partition_available','rollback_config_enabled']],
     ];
     for(const [title,operation,keys]of requests){
         if(!discovery.operations[operation]){coverage.push(`${title}: not advertised by this firmware.`);continue;}

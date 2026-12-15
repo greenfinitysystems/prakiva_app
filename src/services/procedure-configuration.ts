@@ -1,3 +1,4 @@
+import { createDraftStore } from './draft-store';
 import { isRecord } from './resource-bindings';
 import type { ControllerCapabilitiesDocument } from './controller-api';
 export interface ProcedureChannel { capability_id: string; channel_id: string; safe_value: number; completion_value?: number }
@@ -46,8 +47,4 @@ export function effectiveProcedures(product: { procedures?: unknown } | null | u
     for (const id of Object.keys(definitions)) if (Object.hasOwn(builtins,id)) throw new Error(`Built-in procedure ${id} cannot be overridden.`);
     return {...builtins,...definitions};
 }
-export const ProcedureDraftStore = {
-    get(id: string): ProcedureDefinitions | null {const raw=localStorage.getItem(`prakiva.procedures.${id}`);return raw===null?null:parseProcedures(JSON.parse(raw));},
-    set(id: string, definitions: ProcedureDefinitions){localStorage.setItem(`prakiva.procedures.${id}`,JSON.stringify(parseProcedures(definitions)));},
-    clear(id: string){localStorage.removeItem(`prakiva.procedures.${id}`);},
-};
+export const ProcedureDraftStore = createDraftStore(id => `prakiva.procedures.${id}`, parseProcedures);

@@ -1,3 +1,5 @@
+import CurvePresentationSwitch from '../components/control-editors/CurvePresentationSwitch';
+import { startPolling } from '../services/polling';
 import GraphColorPicker, { GRAPH_COLORS } from '../components/GraphColorPicker';
 import { EventDraftStore, parseEvents, validateEventPolicies, type EventDefinitions } from '../services/event-configuration';
 import { ControllerSynchronizationStore } from '../services/controller-synchronization-store';
@@ -47,9 +49,12 @@ const ControlEditorPage: React.FC = () => {
     const controllerAddress = controller?.address;
     const controllerHttpPort = controller?.httpPort;
     const [aquariumTime, setAquariumTime] = useState<Date | null>(null);
+    const editorPrefix = `/control-editor/${encodeURIComponent(capabilityId ?? '')}`;
+    const isActiveEditorRoute = location.pathname === editorPrefix || location.pathname.startsWith(editorPrefix + '/');
     // Use the controller's schedule-adjusted clock for the curve NOW marker.
     // Anchor the controller timestamp to the phone's monotonic passage of time between refreshes.
     useEffect(() => {
+        if (!isActiveEditorRoute || !controllerDeviceId || !controllerAddress || controllerHttpPort == null) return;
         let active = true;
         let baseScheduleUnix = 0;
         let basePhoneMillis = 0;
@@ -62,20 +67,19 @@ const ControlEditorPage: React.FC = () => {
                 const status = await getTimeStatus(controllerAddress, controllerHttpPort, session.sessionToken);
                 if (!active || !status.clock_valid) return;
                 baseScheduleUnix = status.schedule_unix_time;
-                basePhoneMillis = Date.now();
+                basePhoneMillis = performance.now();
                 setAquariumTime(new Date(baseScheduleUnix * 1000));
             } catch (error) {
                 console.warn('[Prakiva] Could not refresh aquarium clock for curve editor:', error);
             }
         };
-        void refresh();
-        const refreshTimer = window.setInterval(() => { void refresh(); }, 60_000);
-        const tickTimer = window.setInterval(() => {
+        const stopRefresh = startPolling(refresh, 60_000);
+        const stopTicks = startPolling(() => {
             if (!active || !baseScheduleUnix) return;
-            setAquariumTime(new Date((baseScheduleUnix + (Date.now() - basePhoneMillis) / 1000) * 1000));
+            setAquariumTime(new Date((baseScheduleUnix + (performance.now() - basePhoneMillis) / 1000) * 1000));
         }, 5_000);
-        return () => { active = false; window.clearInterval(refreshTimer); window.clearInterval(tickTimer); };
-    }, [controllerDeviceId, controllerAddress, controllerHttpPort]);
+        return () => { active = false; stopRefresh(); stopTicks(); };
+    }, [controllerDeviceId, controllerAddress, controllerHttpPort, isActiveEditorRoute]);
     /** Invoke manual operation using capabilityId, channelId. */
     const invokeManualOperation = async (capabilityId: string, channelId: string) => {
         if (!controller) throw new Error('Controller connection is unavailable.');
@@ -91,7 +95,10 @@ const ControlEditorPage: React.FC = () => {
         return getActuatorExecutionState(controller.address, controller.httpPort, session.sessionToken, capabilityId, channelId);
     };
     const availableCapabilities = route?.capabilities ?? (route?.capability ? [route.capability] : []);
-    const thresholdSensors = configuredThresholdSensors(ControlConfigurationStore.load(), availableCapabilities, route?.sensorDeclarations ?? [], { ...route?.sensorSources, ...(controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {}) }, (controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {}, (controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {});
+    const resourceInputs = (controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {};
+    const functionInputs = (controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {};
+    const sensorInputs = { ...route?.sensorSources, ...(controller ? SensorSourceConfigurationStore.getAll(controller.deviceId) : {}) };
+    const thresholdSensors = configuredThresholdSensors(ControlConfigurationStore.load(), availableCapabilities, route?.sensorDeclarations ?? [], sensorInputs, resourceInputs, functionInputs);
     const parent = availableCapabilities.find(c => c.id === capabilityId);
     const channelId = search.get('channel');
     const selectedChannel = route?.channel ?? parent?.channels.find(c => c.id === channelId);
@@ -457,22 +464,21 @@ const ControlEditorPage: React.FC = () => {
                 <CurveEditor xAxis={X_AXIS} yAxis={axisFor(group)} mode="analog" curves={curves.filter(c => group.some(a => a.id === c.id))} onChange={() => undefined} readOnly selectedCurveId={selectedAnalogChannel} currentTime={aquariumTime} />
                 <div className="graph-color-list">{group.map((c,i)=><GraphColorPicker key={c.id} label={c.label} value={colors[channelPolicyKey(capability.id,c.id)]??curves.find(curve=>curve.id===c.id)?.color??palette[i%palette.length]} onChange={color=>saveColor(c.id,color)}/>)}</div>
             </IonCardContent></IonCard>)}
-            <IonCard className="control-policy-card"><IonCardContent>
-                <h2>{analogChannels.length > 1 ? 'Individual channel editor' : analogChannels[0].label}</h2>
-                {analogChannels.length > 1 && <IonItem><IonLabel>Channel</IonLabel><IonSelect interface="popover" slot="end" value={activeAnalogChannel?.id ?? ''} onIonChange={e => setSelectedAnalogChannel(String(e.detail.value))}>{analogChannels.map(c => <IonSelectOption key={c.id} value={c.id}>{c.label}</IonSelectOption>)}</IonSelect></IonItem>}
-                {activeAnalogChannel && <IonItem><IonLabel>Presentation</IonLabel>
-                    <IonSelect interface="popover" slot="end" value={fixedModes[activeAnalogChannel.id] ? 'knob' : 'curve'}
-                        onIonChange={event => setFixedMode(activeAnalogChannel.id, event.detail.value === 'knob')}>
-                        <IonSelectOption value="curve">Graph</IonSelectOption>
-                        <IonSelectOption value="knob">Knob</IonSelectOption>
-                    </IonSelect>
-                </IonItem>}
-                {activeAnalogCurve && activeAnalogChannel && !fixedModes[activeAnalogChannel.id] && <CurveEditor xAxis={X_AXIS} yAxis={axisFor([activeAnalogChannel])} mode="analog" curves={[activeAnalogCurve]} onChange={updateActiveCurve} title={`Edit ${activeAnalogChannel.label}`} currentTime={aquariumTime} />}
+            <IonCard className="control-policy-card curve-individual-card"><IonCardContent>
+                <div className="curve-individual-header"><h2>{analogChannels.length > 1 ? 'Individual channel editor' : analogChannels[0].label}</h2>
+                <div className={`curve-editor-controls${analogChannels.length > 1 ? '' : ' curve-editor-controls-single'}`}>
+                    {analogChannels.length > 1 && <IonItem className="curve-channel-field" lines="none"><IonSelect aria-label="Channel" interface="popover" value={activeAnalogChannel?.id ?? ''} onIonChange={e => setSelectedAnalogChannel(String(e.detail.value))}>{analogChannels.map(c => <IonSelectOption key={c.id} value={c.id}>{c.label}</IonSelectOption>)}</IonSelect></IonItem>}
+                    {activeAnalogChannel && <CurvePresentationSwitch knob={!!fixedModes[activeAnalogChannel.id]} onChange={knob => setFixedMode(activeAnalogChannel.id, knob)}/>}
+                </div>
+                </div>
+                <div className={`curve-individual-workspace ${activeAnalogChannel && fixedModes[activeAnalogChannel.id] ? 'is-knob' : 'is-graph'}`}>
+                {activeAnalogCurve && activeAnalogChannel && !fixedModes[activeAnalogChannel.id] && <CurveEditor xAxis={X_AXIS} yAxis={axisFor([activeAnalogChannel])} mode="analog" curves={[activeAnalogCurve]} onChange={updateActiveCurve} currentTime={aquariumTime} />}
                 {activeAnalogChannel && fixedModes[activeAnalogChannel.id] && <div className="prakiva-fixed-knob-panel">
                     <FixedValueKnob label={activeAnalogChannel.label} min={activeAnalogChannel.min ?? 0} max={activeAnalogChannel.max ?? 100}
                         value={activeAnalogCurve?.points[0]?.y ?? (activeAnalogChannel.min ?? 0)}
                         onChange={value => updateFixedValue(activeAnalogChannel.id, value)} />
                 </div>}
+                </div>
             </IonCardContent></IonCard>
         </>}
         {binaryCurveChannels.length > 0 && <>
@@ -500,13 +506,13 @@ const ControlEditorPage: React.FC = () => {
             return <IonCard className="control-policy-card" key={c.id}><IonCardContent>
                 <h2>{c.label}</h2>
                 <IonNote>{policy ? POLICY_LABELS[policy] : 'No control surface assigned in Control Settings'}</IonNote>
-                {policy && policy !== 'periodic_pulse' && <InlineChannelEditor events={events} functions={(controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {}} resources={(controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {}} capabilities={policy === 'threshold_rules' ? thresholdSensors : availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy={policy} unit={c.unit} min={c.min} max={c.max} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />}
+                {policy && policy !== 'periodic_pulse' && <InlineChannelEditor active={isActiveEditorRoute} events={events} functions={functionInputs} resources={resourceInputs} capabilities={policy === 'threshold_rules' ? thresholdSensors : availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy={policy} unit={c.unit} min={c.min} max={c.max} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />}
             </IonCardContent></IonCard>;
         })}
         {triggerChannels.map(c => <IonCard className="control-policy-card" key={c.id}><IonCardContent>
             <h2>{c.label}</h2>
             <IonNote>{POLICY_LABELS.trigger}</IonNote>
-            <InlineChannelEditor events={events} functions={(controller ? FunctionDraftStore.get(controller.deviceId) : null) ?? route?.functions ?? {}} resources={(controller ? ResourceDraftStore.get(controller.deviceId) : null) ?? route?.resources ?? {}} capabilities={availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy="trigger" onInvoke={controller ? () => invokeManualOperation(capability.id, c.id) : undefined} onReadExecutionState={controller ? () => readExecutionState(capability.id, c.id) : undefined} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />
+            <InlineChannelEditor active={isActiveEditorRoute} events={events} functions={functionInputs} resources={resourceInputs} capabilities={availableCapabilities} currentTime={aquariumTime} capabilityId={capability.id} channelId={c.id} channelLabel={c.label} policy="trigger" onInvoke={controller ? () => invokeManualOperation(capability.id, c.id) : undefined} onReadExecutionState={controller ? () => readExecutionState(capability.id, c.id) : undefined} value={inlineConfigs[c.id]} onChange={value => setInlineConfigs(current => { const next = { ...current, [c.id]: value }; ControlConfigurationStore.saveInlineConfigurations(capability.id, next); return next; })} />
         </IonCardContent></IonCard>)}
     </main></IonContent>
         <IonAlert isOpen={leaveAlertOpen} header="Unsaved changes" message={leaveError || "You have changes that have not been saved. What would you like to do?"} onDidDismiss={() => { setLeaveAlertOpen(false); setLeaveError(''); setPendingLeave(null); }} buttons={[
