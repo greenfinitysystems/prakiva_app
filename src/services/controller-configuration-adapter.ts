@@ -1,3 +1,4 @@
+import { MqttConnectionDraftStore, validateMqttReferences, type MqttConnections } from './mqtt-connections';
 import { isControlPolicy } from '../config/controller-capabilities';
 import { BleConnectionDraftStore, validateBleReferences, type BleConnections } from './ble-connections';
 import { EventDraftStore, parseEvents, validateEvents, type EventDefinitions } from './event-configuration';
@@ -23,7 +24,7 @@ export function buildControllerConfiguration(
     existing: Record<string, unknown>, discovery: ControllerCapabilitiesDocument,
     appDocument: ControlConfigurationDocument, sensorDrafts: SensorSourceConfiguration,
     actuatorDrafts: Record<string, RemoteActuatorDraft>, resourceDraft: ResourceDeclarations | null,
-    functionDraft: FunctionDefinitions | null = null, userComponentDraft: UserComponents | null = null, procedureDraft: ProcedureDefinitions | null = null, eventDraft: EventDefinitions | null = null, bleDraft: BleConnections | null = null,
+    functionDraft: FunctionDefinitions | null = null, userComponentDraft: UserComponents | null = null, procedureDraft: ProcedureDefinitions | null = null, eventDraft: EventDefinitions | null = null, bleDraft: BleConnections | null = null, mqttDraft: MqttConnections | null = null,
 ): Record<string, unknown> {
     if (existing.channel_command_version !== undefined && existing.channel_command_version !== 1) throw new Error('Unsupported channel command contract.');
     for (const control of Object.values(appDocument.controls)) if (!Object.values(control.channelPolicies).every(isControlPolicy)) throw new Error('Unsupported control policy. Select a current policy.');
@@ -39,6 +40,7 @@ export function buildControllerConfiguration(
         schedules: isRecord(existing.schedules) ? existing.schedules : {},
         app_configuration: appDocument,
         ...(bleDraft !== null ? { ble_connections: bleDraft } : {}),
+        ...(mqttDraft !== null ? { mqtt_connections: mqttDraft } : {}),
         user_resources: resourceDraft ?? existing.user_resources,
         functions: functionDraft ?? existing.functions,
         events: parseEvents(eventDraft ?? existing.events),
@@ -53,6 +55,7 @@ export function buildControllerConfiguration(
     validateEndpointResponseReferences(resources,functions);
     configuration.user_resources = resources;
     validateBleReferences(configuration);
+    validateMqttReferences(configuration);
     const sensors = effectiveSensorSources(productSensors(discovery) ?? [], parseSensorSources(existing.sensor_sources), sensorDrafts);
     const sensorSources: SensorSourceConfiguration = {};
     for (const declaration of productSensors(discovery) ?? []) {
@@ -119,7 +122,7 @@ export interface ConfigurationPreview {
     summary: string[];
 }
 function draftFingerprint(id: string, document: ControlConfigurationDocument): string {
-    return canonicalConfiguration({ble:BleConnectionDraftStore.get(id),document,sensors:SensorSourceConfigurationStore.getAll(id),actuators:RemoteActuatorConfigurationStore.getAll(id),resources:ResourceDraftStore.get(id),functions:FunctionDraftStore.get(id),events:EventDraftStore.get(id),procedures:ProcedureDraftStore.get(id),components:UserComponentDraftStore.get(id)});
+    return canonicalConfiguration({mqtt:MqttConnectionDraftStore.get(id),ble:BleConnectionDraftStore.get(id),document,sensors:SensorSourceConfigurationStore.getAll(id),actuators:RemoteActuatorConfigurationStore.getAll(id),resources:ResourceDraftStore.get(id),functions:FunctionDraftStore.get(id),events:EventDraftStore.get(id),procedures:ProcedureDraftStore.get(id),components:UserComponentDraftStore.get(id)});
 }
 export async function previewAppConfigurationToController(controller: SavedController, sessionToken: string, appDocument: ControlConfigurationDocument): Promise<ConfigurationPreview> {
     if (!sessionToken) throw new Error('An authenticated controller session is required.');
@@ -127,8 +130,8 @@ export async function previewAppConfigurationToController(controller: SavedContr
     const discovery = await getControllerCapabilities(controller.address, controller.httpPort, sessionToken);
     if (discovery.device_id !== controller.deviceId) throw new Error('Controller identity mismatch.');
     let configuration = buildControllerConfiguration(current.configuration ?? {}, discovery, appDocument,
-        SensorSourceConfigurationStore.getAll(controller.deviceId), RemoteActuatorConfigurationStore.getAll(controller.deviceId), ResourceDraftStore.get(controller.deviceId), FunctionDraftStore.get(controller.deviceId), loadUserComponents(discovery, current.configuration, controller.deviceId), ProcedureDraftStore.get(controller.deviceId), EventDraftStore.get(controller.deviceId), BleConnectionDraftStore.get(controller.deviceId));
-    let rebootRequired = ['user_sensors','user_actuators','remote_actuators','user_resources','ble_connections'].some(key=>canonicalConfiguration(configuration[key]??{})!==canonicalConfiguration(current.configuration?.[key]??{}));
+        SensorSourceConfigurationStore.getAll(controller.deviceId), RemoteActuatorConfigurationStore.getAll(controller.deviceId), ResourceDraftStore.get(controller.deviceId), FunctionDraftStore.get(controller.deviceId), loadUserComponents(discovery, current.configuration, controller.deviceId), ProcedureDraftStore.get(controller.deviceId), EventDraftStore.get(controller.deviceId), BleConnectionDraftStore.get(controller.deviceId), MqttConnectionDraftStore.get(controller.deviceId));
+    let rebootRequired = ['user_sensors','user_actuators','remote_actuators','user_resources','ble_connections','mqtt_connections'].some(key=>canonicalConfiguration(configuration[key]??{})!==canonicalConfiguration(current.configuration?.[key]??{}));
     if(discovery.operations.prepare_configuration) {
         const prepared=await controllerRequest(controller.address,controller.httpPort,'prepare_configuration',{session_token:sessionToken,configuration});
         if(!isRecord(prepared.data.configuration))throw new Error('Invalid prepared controller configuration.');
@@ -137,7 +140,7 @@ export async function previewAppConfigurationToController(controller: SavedContr
         if(typeof prepared.data.reboot_required==='boolean')rebootRequired=prepared.data.reboot_required;
     }
     validateConfigurationBudget(configuration,discovery.configuration_limits?.max_record_bytes);
-    const labels:Record<string,string>={ble_connections:'BLE connections',app_configuration:'Controls and presentation',sensor_sources:'Sensor sources',functions:'Functions',events:'Events',procedures:'Procedures',user_resources:'Endpoints',remote_actuators:'Channel destinations',user_sensors:'User sensor definitions',user_actuators:'User actuator definitions'};
+    const labels:Record<string,string>={mqtt_connections:'MQTT connections',ble_connections:'BLE connections',app_configuration:'Controls and presentation',sensor_sources:'Sensor sources',functions:'Functions',events:'Events',procedures:'Procedures',user_resources:'Endpoints',remote_actuators:'Channel destinations',user_sensors:'User sensor definitions',user_actuators:'User actuator definitions'};
     const summary=Object.entries(labels).filter(([key])=>canonicalConfiguration(configuration[key]??{})!==canonicalConfiguration(current.configuration?.[key]??{})).map(([,label])=>label);
     const budget=configurationBudget(configuration,discovery.configuration_limits?.max_record_bytes);
     summary.push(`${budget.recordBytes} of ${budget.maxRecordBytes} configuration bytes used.`);
@@ -159,7 +162,7 @@ export async function applyAppConfigurationToController(
         isRecord(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
     if (canonical(expected) !== canonical(actual)) throw new Error('Configuration was acknowledged, but saved function definitions do not match. Local drafts were kept.');
     if (canonical(parseUserComponents(configuration)) !== canonical(parseUserComponents(readback.configuration))) throw new Error('Saved component declarations do not match. Local drafts were kept.');
-    for (const key of ['user_resources', 'sensor_sources', 'remote_actuators', 'ble_connections']) if (canonical(configuration[key] ?? {}) !== canonical(readback.configuration?.[key] ?? {})) throw new Error(`Saved ${key} declarations do not match. Local drafts were kept.`);
+    for (const key of ['user_resources', 'sensor_sources', 'remote_actuators', 'ble_connections','mqtt_connections']) if (canonical(configuration[key] ?? {}) !== canonical(readback.configuration?.[key] ?? {})) throw new Error(`Saved ${key} declarations do not match. Local drafts were kept.`);
     if (discovery.operations.get_functions && saved.reboot_required !== true) {
         const response = await controllerRequest(controller.address, controller.httpPort, 'get_functions', { session_token: sessionToken });
         if (!Array.isArray(response.data.functions) || !response.data.functions.every(item => isRecord(item) && typeof item.id === 'string')) throw new Error('Could not verify controller function registration. Local drafts were kept.');
@@ -172,6 +175,7 @@ export async function applyAppConfigurationToController(
     if (isControlConfigurationDocument(configuration.app_configuration) && canonical(configuration.app_configuration) !== canonical(appDocument)) ControlConfigurationStore.replaceWithControllerDocument(configuration.app_configuration);
     ResourceDraftStore.clear(controller.deviceId);
     BleConnectionDraftStore.clear(controller.deviceId);
+    MqttConnectionDraftStore.clear(controller.deviceId);
     FunctionDraftStore.clear(controller.deviceId);
     ProcedureDraftStore.clear(controller.deviceId);
     EventDraftStore.clear(controller.deviceId);

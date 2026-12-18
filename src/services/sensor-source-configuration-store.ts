@@ -11,6 +11,7 @@ export function parseSensorSources(raw: unknown): SensorSourceConfiguration {
     return result;
 }
 export class SensorSourceConfigurationStore {
+    static storageKey = keyFor;
     static getAll(id: string): SensorSourceConfiguration {
         const raw = localStorage.getItem(keyFor(id));
         return raw === null ? {} : parseSensorSources(JSON.parse(raw));

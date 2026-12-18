@@ -103,3 +103,76 @@ Input changes require preparation before policy evaluation. Event-flag overrides
 prepared inputs but invalidate control results. Previous control records remain readable
 with an Outdated label until evaluation uses the current input revision. Captured and
 working actuator state values are shown separately from calculated command previews.
+
+## Guided object inspection (17 December 2026)
+
+The object inspector now presents existing recorded facts as inputs, a decision summary,
+outputs and comparisons. This extension is app-side; it uses the current frozen-image,
+phased workflow, traces and isolated-function API. No new firmware operation, production
+state, acquisition or physical command is introduced.
+
+### Follow a problem
+
+1. Enter debug, capture/prepare inputs and evaluate policies using the existing four steps.
+2. Choose a function, event, actuator/channel, sensor, endpoint or procedure.
+3. Inspect the recorded decision and source cards. **Recorded read** means the controller
+   recorded a read; **Declared connection** means only a declared relationship is known.
+   Available snapshot values are never labelled as evidence that a script read them.
+4. Tap **Inspect source** to follow the connection. **Back to ...** restores the previous
+   object and its selected channel. History is bounded and cleared on controller reload
+   or a new debug session. Navigation sends no acquisition, mutation, evaluation or OUT call.
+   Normal debug heartbeats still run.
+5. When an evaluation/input is unavailable, an upstream card can identify an unavailable
+   value on a declared path. This is a lead, not a claimed cause of arbitrary Lua behavior.
+   Captured endpoint caches and actuator states remain terminal input boundaries; their
+   request mappings or unexecuted policies are not treated as freshly computed causes.
+
+Source rows preserve false, zero, quality and override flags. Status-only endpoint reads
+are identified separately; an intentionally handled invalid cache does not make a valid
+function result fail. Named business fields such as `valid`, `status` and `timestamp` are
+not treated as function/endpoint quality metadata. Selected actuator channels show their
+own policy sources and declared procedure ownership, not unrelated channels' sources.
+
+### Read the result
+
+- Functions show recorded reads, named outputs, duration and declared return types.
+  **Evaluate this object** is now directly available. Its isolated result has separately
+  labelled inputs/outputs and revision; it never replaces prepared readings or policies.
+- Events reuse the firmware's recorded threshold/rearm, Boolean, schedule, cycle or IN-call
+  reason. Condition/rearm settings and previous-state/time inputs remain foldable.
+- Actuator channels show recorded policy reasons, fallback, normalized command, destination
+  preview and retained input state. No proposed command is presented as physical delivery.
+  Captured/working actuator state remains a separate snapshot card. Before evaluation,
+  there is no invented proposed output.
+- Sensors show captured/working readings and recorded derived-source information.
+- Endpoints show frozen working cache values and quality. Action-only endpoints explicitly
+  declare no business return values. Last explicit OUT-call inputs are marked historical;
+  a later override is not replaced by the old request result. Real OUT requests keep their
+  existing separate action, required arguments, pacing and warning.
+- Procedures show declared ownership, permitted OUT actions and runtime limit. Admission
+  required idle procedures; no current running/waiting state or execution is simulated.
+
+Other recorded inputs, such as manual OFF, snapshot time and previous desired commands,
+are available even when they have no graph node. Decision settings use a whitelist; endpoint
+credentials, headers and request configuration are not copied into the inspector model.
+Existing technical sections retain the complete image/trace records.
+
+**Compare values** uses captured versus working data for readings and named business values.
+Actuator comparisons use the previous command preview in this app session, never a physical
+state with potentially different units. Old control records stay labelled Outdated until
+policies are evaluated against prepared current inputs. Inspector sections remain foldable
+on phones/tablets and use the existing theme colours.
+
+`npm.cmd run validate` includes pure inspector tests in `check:debug`: read evidence,
+quality/business-field separation, false/zero, channel isolation, status guards, cycle-safe
+navigation leads, frozen boundaries, preview comparison, secret omission and no state/I/O
+side effects. `check:debug-ui` exercises source/back navigation, isolated tests, explicit
+OUT calls, fold persistence and no hidden evaluation across four skins, light/dark and
+phone/tablet widths. The browser controller is mocked; real-device usability remains a
+separate acceptance step.
+
+### Controller isolation
+
+The Ionic route keeps its outer page stable, while the debugger session is keyed by device identity, address and HTTP port. Changing that scope discards catalogues, configuration, snapshots, revisions, selection and inspector history. Route entry reloads the current controller; leaving invalidates pending responses and stops heartbeat polling. Late responses from an unmounted session cannot update the next controller.
+
+Run `npm run check:debug-isolation-ui` against the local Vite server with the same Playwright/browser environment as `check:debug-ui`. It navigates the cached real router from controller 1 to 2 and back, checking disjoint catalogues, session tokens and policy revision/target.

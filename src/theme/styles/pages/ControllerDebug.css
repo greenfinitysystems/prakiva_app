@@ -121,3 +121,24 @@
 .debug-card .debug-inspector-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }.debug-actuator-state { margin-top:16px; padding:12px; border:1px solid var(--settings-border); border-radius:10px; }.debug-actuator-state>summary { cursor:pointer; font-size:.78rem; font-weight:600; }
 
 .debug-node-stale { background:#bc913c; }
+
+/* Guided inspection keeps decision evidence readable on phones and all skins. */
+.debug-assistance { display:grid; gap:12px; margin:14px 0; min-width:0; }
+.debug-assistance button { white-space:normal; text-align:left; }
+.debug-inspect-back { justify-self:start; font-size:.76rem; }
+.debug-decision { padding:14px; border-left:3px solid var(--settings-accent); border-radius:8px; background:var(--settings-soft); }
+.debug-decision small { display:block; color:var(--settings-muted); font-size:.68rem; margin-bottom:7px; }
+.debug-decision h3 { margin:0 0 7px; line-height:1.5; }.debug-decision p { margin:0; }
+.debug-decision.has-error { border-left-color:var(--ion-color-danger); }
+.debug-assist-warning,.debug-upstream-check { padding:12px; border:1px solid var(--settings-border); border-left:3px solid #bc913c; border-radius:8px; background:var(--settings-soft); }
+.debug-upstream-check strong,.debug-upstream-check small { display:block; }.debug-upstream-check p { margin:7px 0; }.debug-upstream-check small { color:var(--settings-muted); line-height:1.6; }.debug-upstream-check button { margin-top:10px; }
+.debug-assistance>details { border:1px solid var(--settings-border); border-radius:10px; padding:12px; min-width:0; }
+.debug-assistance summary { cursor:pointer; font-size:.8rem; font-weight:600; line-height:1.6; }
+.debug-input-card { padding:12px 0; border-top:1px solid var(--settings-border); margin-top:10px; }
+.debug-input-card header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; font-size:.8rem; }
+.debug-input-card header span { font-size:.65rem; color:var(--settings-muted); }.debug-input-card p { margin:5px 0; }.debug-input-card>small { display:block; color:var(--settings-muted); font-size:.72rem; line-height:1.6; margin-bottom:8px; }.debug-input-card>button { margin-top:10px; }
+.debug-assist-values { margin:10px 0 0; min-width:0; }.debug-assist-values>div { display:grid; gap:4px; padding:8px 0; border-bottom:1px solid var(--settings-border); }
+.debug-assist-values dt { color:var(--settings-muted); font-size:.7rem; overflow-wrap:anywhere; }.debug-assist-values dd { margin:0; font-size:.82rem; overflow-wrap:anywhere; }.debug-assist-values .debug-assist-values { margin:0 0 0 8px; }
+.debug-inspect-comparison .is-changed { background:var(--settings-soft); }.debug-inspect-comparison .debug-change-table { max-width:100%; }.debug-inspect-comparison th,.debug-inspect-comparison td { overflow-wrap:anywhere; }
+
+.debug-inspect-back ion-icon { width:14px; height:14px; vertical-align:middle; margin-right:4px; }

@@ -354,6 +354,7 @@ export async function controllerRequest<T extends Record<string, unknown> = Reco
         const body = decodeResponse(response.data);
         const protocolError = isRecord(body) ? describeProtocolError(body, operation) : undefined;
         const detail = protocolError?.message ?? JSON.stringify(body);
+        if (protocolError?.code==='CONTROLLER_RECOVERY_REQUIRED')window.dispatchEvent(new CustomEvent('prakiva:recovery-required',{detail:{address,httpPort}}));
         if (session && protocolError?.code === 'UNAUTHENTICATED') reportSessionInvalidation(session);
         throw new ControllerApiError(`Controller returned HTTP ${response.status}: ${detail}`, {
             httpStatus: response.status,
@@ -368,6 +369,7 @@ export async function controllerRequest<T extends Record<string, unknown> = Reco
 
     if (decoded.status !== 'ok') {
         const error = describeProtocolError(decoded, operation);
+        if (error.code==='CONTROLLER_RECOVERY_REQUIRED')window.dispatchEvent(new CustomEvent('prakiva:recovery-required',{detail:{address,httpPort}}));
         if (session && error.code === 'UNAUTHENTICATED') reportSessionInvalidation(session);
         throw error;
     }
@@ -378,6 +380,7 @@ export async function controllerRequest<T extends Record<string, unknown> = Reco
         throw new ControllerApiError('Controller response request ID does not match the request.');
     }
 
+    if(session&&decoded.data.recovery_active===true&&decoded.data.session_valid!==false)window.dispatchEvent(new CustomEvent('prakiva:recovery-required',{detail:{address,httpPort}}));
     return decoded as unknown as ControllerApiResponse<T>;
 }
 

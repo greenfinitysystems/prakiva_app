@@ -8,3 +8,8 @@
 
 .connectivity-page .settings-shell { max-width: none; }
 .ble-connections { display: grid; gap: 16px; }
+
+.mqtt-connections { margin-top: 20px; color: var(--settings-text); }
+.mqtt-connection { border: 1px solid var(--settings-border); background: var(--settings-surface); border-radius: 14px; margin: 18px 0; padding: 16px; }
+.mqtt-connection h3 { font-size: 1rem; margin: 0 0 12px; color: var(--settings-text); }
+.mqtt-connection .settings-data { margin-bottom: 12px; }

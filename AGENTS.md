@@ -287,3 +287,57 @@ npx.cmd cap open android
 ```
 
 Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Gradle uses AGP 8.13.0, Gradle 8.14.3, min SDK 24, compile/target SDK 36. The wrapper currently requires the local archive `C:/Users/Bibhas/Documents/Projects/gradle-8.14.3-all.zip`; account for that machine-specific path on another PC. Rebuild web assets and sync before packaging updated UI.
+
+## Configuration recovery and build ceiling (2026-12-16)
+
+Read docs/configuration-recovery.md and sibling firmware products/BUILD_AND_RECOVERY.md.
+Recovery must work before a valid automation snapshot exists. Keep device-scoped API
+signals, owner authentication, strict status/revision checks and synchronous Ionic routing.
+Never clear local drafts/credentials on a controller recovery action; explicit repair
+and reboot remain separate. Raw configuration exports contain secrets and need private-data
+confirmation; never display them as diagnostics. Hardware/transport choices remain capped
+by firmware discovery from build.json. Run validate and check:recovery-ui.
+
+## Guided debugger inspection (2026-12-17)
+
+Read docs/debugger.md. debug-inspection.ts is a pure client-side projection of existing
+frozen images/traces and declarations. Keep recorded reads distinct from available but
+unread declared inputs. Business return fields named valid/status/timestamp are not
+quality metadata. Control sources are channel-specific; cached endpoint/actuator state
+is a terminal boundary for upstream diagnostic walks. Never infer arbitrary Lua causes.
+Function tests remain isolated, no implicit acquisition/evaluation/OUT calls on navigation.
+Compare command previews only with command previews, not captured physical state. Preserve
+outdated revisions, typed false/zero values, full technical records, bounded per-session
+back history and all four workflow steps. Procedure details are declarations, not running
+simulation. Do not expose endpoint keys/headers. Run validate and check:debug-ui across
+all skins/phone/tablet layouts; package Android after web build. No new firmware API.
+
+## Debugger controller isolation (2026-12-17)
+
+Keep the outer Ionic page stable and scope its debugger session by device ID, address and HTTP port. Entry must use the current route/controller; never retain an initial lifecycle callback with stale controller data. Invalidate late requests on leave/unmount and stop heartbeats while hidden. Run check:debug-isolation-ui after controller-context or debugger lifecycle changes; it exercises cached 1 -> 2 -> 1 navigation.
+
+## Dashboard hardware schematic (2026-12-17)
+
+Read docs/hardware-view.md. Hardware is a fourth per-controller view, projected from
+fresh active discovery plus registered active endpoint declarations, never phone drafts
+or saved topology projections. Saved presentation supplies display names only. Include
+service GPIO bindings and multichannel ports; unknown pins remain unknown. Endpoints
+are detached and logical components stay inspectable without invented GPIO wiring.
+Do not retain credentials/URLs/business data in the model or add acquisition/polling.
+Scope reads by identity/address/port, load the device's session and reject late replies.
+Run validate, check:hardware-ui and check:dashboard-ui; sync/rebuild Android after web.
+
+Hardware schematic caching: DashboardViews owns a memory-only cache scoped by device,
+address/port, session and Apply/restore revision. Reuse across view switches even with
+pending phone edits. Explicit Refresh and dashboard reconnect must reload; never cache
+failed/late requests or persist credentials. check:hardware-ui asserts zero definition
+reads across view switches, explicit Refresh and reload after route re-entry.
+
+## MQTT app configuration (2026-12-17)
+
+MQTT-JSON is advertised by compiled firmware only. Connectivity owns stable broker
+IDs and credentials; ResourceEditor owns exact topics/retained flags. IN caches
+message fields; OUT is publish-only with no returns/polling. Preserve broker drafts
+through Apply fingerprint/readback, backup/restore, reset and deletion references.
+Reports omit credentials and CA PEM. Run check:mqtt, check:mqtt-ui, BLE regression
+and full validation after related changes. See firmware docs/mqtt-endpoints.md.

@@ -30,10 +30,10 @@ export function endpointAcceptsActuator(endpoint: Record<string, unknown> | unde
     return ['float', 'int', 'bool'].includes(String(type)) && !endpointRequiredArguments(endpoint, { [endpoint.command_field]: type === 'bool' ? false : 0 }).length;
 }
 export function validateEndpoint(endpoint: Record<string, unknown>): void {
-    const allowed = ['contract_version', 'direction', 'protocol', 'endpoint_uri', 'path', 'secret_key', 'request', 'returns', 'arguments', 'command_field', 'poll_interval_seconds', 'flood_control_seconds', 'stale_after_seconds', 'response', 'ble', 'response_function'];
+    const allowed = ['contract_version', 'direction', 'protocol', 'endpoint_uri', 'path', 'secret_key', 'request', 'returns', 'arguments', 'command_field', 'poll_interval_seconds', 'flood_control_seconds', 'stale_after_seconds', 'response', 'ble', 'mqtt', 'response_function'];
     if (Object.keys(endpoint).some(key => !allowed.includes(key))) throw new Error('Unknown endpoint declaration field.');
     if (endpoint.contract_version !== ENDPOINT_CONTRACT_VERSION || !['in', 'out'].includes(String(endpoint.direction))) throw new Error('Invalid endpoint contract or direction.');
-    if (!['http-get', 'http-post', 'ble-json'].includes(String(endpoint.protocol))) throw new Error('Select a supported protocol.');
+    if (!['http-get', 'http-post', 'ble-json', 'mqtt-json'].includes(String(endpoint.protocol))) throw new Error('Select a supported protocol.');
     if(endpoint.response_function!==undefined&&(endpoint.direction!=='in'||typeof endpoint.response_function!=='string'||!identifier(endpoint.response_function)))throw new Error('Response function must select a function for an IN endpoint.');
     for (const name of ['arguments', 'returns']) {
         if (endpoint[name] === undefined) continue;
@@ -44,6 +44,15 @@ export function validateEndpoint(endpoint: Record<string, unknown>): void {
         const value = endpoint[key] ?? 0;
         if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > maximum) throw new Error(`${key.replace(/_/g, ' ')} must be a whole number from 0 to ${maximum}.`);
     }
+    if(endpoint.protocol==='mqtt-json'){
+        const m=endpoint.mqtt;
+        if(!record(m)||typeof m.connection_id!=='string'||!identifier(m.connection_id)||typeof m.topic!=='string'||!m.topic||new TextEncoder().encode(m.topic).length>128||[...m.topic].some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127||c==='+'||c==='#')||Object.keys(m).some(k=>!['connection_id','topic','retain','accept_retained'].includes(k)))throw new Error('MQTT needs a saved broker and an exact topic (1-128 bytes, no wildcards).');
+        for(const flag of ['retain','accept_retained'])if(m[flag]!==undefined&&typeof m[flag]!=='boolean')throw new Error('MQTT retain settings must be Boolean.');
+        if(['endpoint_uri','path','secret_key','response','response_function'].some(k=>endpoint[k]!==undefined))throw new Error('MQTT uses broker authentication and topics, not endpoint keys or request/reply.');
+        if(endpoint.direction==='out'&&(endpointHasData(endpoint)||Number(endpoint.poll_interval_seconds)||m.accept_retained!==undefined))throw new Error('MQTT OUT publishes only. Use a separate IN endpoint for business data.');
+        if(endpoint.direction==='in'&&m.retain!==undefined)throw new Error('Publish retain applies only to MQTT OUT.');
+        if(record(endpoint.request)&&endpoint.request.headers!==undefined&&(!record(endpoint.request.headers)||Object.keys(endpoint.request.headers).length))throw new Error('MQTT does not use HTTP headers.');
+    }else if(endpoint.mqtt!==undefined)throw new Error('MQTT settings apply only to MQTT endpoints.');
     if (endpoint.protocol === 'ble-json' && endpoint.direction === 'out') {
         const ble = endpoint.ble;
         if (!record(ble) || Object.keys(ble).length !== 3 || typeof ble.connection_id !== 'string' || !identifier(ble.connection_id) || typeof ble.path !== 'string' || !/^\/[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(ble.path) || typeof ble.secret_key !== 'string' || !ble.secret_key || new TextEncoder().encode(ble.secret_key).length > 128) throw new Error('Select a BLE connection, remote endpoint path and endpoint secret key.');
@@ -51,7 +60,7 @@ export function validateEndpoint(endpoint: Record<string, unknown>): void {
     } else if (endpoint.ble !== undefined) throw new Error('Connection settings apply only to BLE OUT endpoints.');
     if (endpoint.protocol === 'ble-json' && endpoint.direction === 'in' && new TextEncoder().encode(JSON.stringify(endpoint.response ?? {})).length > 320) throw new Error('BLE response exceeds 320 bytes.');
     if (endpoint.direction === 'out') {
-        if (endpoint.protocol !== 'ble-json' && (typeof endpoint.endpoint_uri !== 'string' || !/^http:\/\/[^\s]+$/.test(endpoint.endpoint_uri) || endpoint.endpoint_uri.length > 256)) throw new Error('Provide an HTTP URL, at most 256 characters.');
+        if (endpoint.protocol !== 'ble-json' && endpoint.protocol !== 'mqtt-json' && (typeof endpoint.endpoint_uri !== 'string' || !/^http:\/\/[^\s]+$/.test(endpoint.endpoint_uri) || endpoint.endpoint_uri.length > 256)) throw new Error('Provide an HTTP URL, at most 256 characters.');
         if (endpoint.path !== undefined || endpoint.secret_key !== undefined || endpoint.response !== undefined) throw new Error('Incoming route settings do not apply to OUT endpoints.');
         const request = record(endpoint.request) ? endpoint.request : {};
         const headers = request.headers;
@@ -64,8 +73,8 @@ export function validateEndpoint(endpoint: Record<string, unknown>): void {
         if (Number(endpoint.poll_interval_seconds) > 0 && !endpointHasData(endpoint)) throw new Error('Automatic acquisition requires cached business fields. Interaction-only endpoints must be invoked explicitly.');
         if (Number(endpoint.poll_interval_seconds) > 0 && endpointRequiredArguments(endpoint).length) throw new Error('Automatic polling cannot supply every required argument. Disable polling or provide fixed/mapped arguments.');
     } else {
-        if (typeof endpoint.path !== 'string' || !/^\/[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(endpoint.path) || ['/api', '/health'].includes(endpoint.path)) throw new Error('Choose an incoming path such as /water_reading; /api and /health are reserved.');
-        if (typeof endpoint.secret_key !== 'string' || !endpoint.secret_key || new TextEncoder().encode(endpoint.secret_key).length > 128) throw new Error('Incoming endpoints require a secret key, at most 128 UTF-8 bytes.');
+        if (endpoint.protocol !== 'mqtt-json' && (typeof endpoint.path !== 'string' || !/^\/[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(endpoint.path) || ['/api', '/health'].includes(endpoint.path))) throw new Error('Choose an incoming path such as /water_reading; /api and /health are reserved.');
+        if (endpoint.protocol !== 'mqtt-json' && (typeof endpoint.secret_key !== 'string' || !endpoint.secret_key || new TextEncoder().encode(endpoint.secret_key).length > 128)) throw new Error('Incoming endpoints require a secret key, at most 128 UTF-8 bytes.');
         if (endpoint.endpoint_uri !== undefined || endpoint.command_field !== undefined || endpoint.request !== undefined || (record(endpoint.arguments) && Object.keys(endpoint.arguments).length) || Number(endpoint.poll_interval_seconds)) throw new Error('Incoming endpoints accept their cached fields from the caller; outgoing arguments and polling do not apply.');
         if (endpoint.response !== undefined && (!record(endpoint.response) || new TextEncoder().encode(JSON.stringify(endpoint.response)).length > 2048 || Object.entries(endpoint.response).some(([name, value]) => ['accepted', 'sample_sequence'].includes(name) || !['string', 'number', 'boolean'].includes(typeof value) || (typeof value === 'number' && !Number.isFinite(value))))) throw new Error('Response must be a flat JSON object, at most 2048 bytes; acknowledgement fields are reserved.');
     }

@@ -98,3 +98,7 @@ Report covers and every page footer show the captured generation date/time with 
 UTC offset. The phone time zone is captured with the report; later preview/export
 does not replace that instant or silently reinterpret it in another device zone.
 The UTC collection interval remains available for technical correlation.
+
+MQTT definition reports include broker display name, host/port, TLS flag and endpoint
+broker/topic references. They omit username, password and CA PEM. Publication success
+is not physical feedback; MQTT OUT has no business return fields.

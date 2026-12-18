@@ -11,6 +11,7 @@ function read(deviceId: string): Record<string, RemoteActuatorDraft> {
     catch { return {}; }
 }
 export class RemoteActuatorConfigurationStore {
+    static storageKey = keyFor;
     static getAll(deviceId: string) { return read(deviceId); }
     static getEntry(deviceId: string, componentId: string) { return read(deviceId)[componentId] ?? null; }
     static removeEntry(id: string, componentId: string): void {

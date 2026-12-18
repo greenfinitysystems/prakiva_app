@@ -26,3 +26,65 @@ await debugRequest({deviceId:'a',address:'192.0.2.9',httpPort:8081},'debug_overr
 assert.deepEqual(calls[0],['192.0.2.9',8081,'debug_override',{revision:2,collection:'sensors',id:'probe',field:'value',value:0,session_token:'owner-token'}]);
 token='';await assert.rejects(()=>debugRequest({deviceId:'a'},'enter_debug'),/Sign in/);assert.equal(calls.length,1);
 console.log('Debugger app contract passed: fail-closed dispatch/version checks, frozen snapshot validation, false/zero, typed overrides, authenticated current endpoint and missing-session rejection.');
+
+// Inspector explanations use recorded facts and declaration links, never execute objects.
+const inspectorSource=readFileSync(new URL('../src/services/debug-inspection.ts',import.meta.url),'utf8');
+const inspectorModule={exports:{}};
+new Function('module','exports','require',ts.transpileModule(inspectorSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(inspectorModule,inspectorModule.exports,id=>{assert.equal(id,'./controller-debug');return module.exports;});
+const {buildObjectInspection}=inspectorModule.exports;
+const sensorNode={id:'sensor:temp',kind:'sensor',reference:'temp',label:'Temperature'};
+const good={id:'function:good',kind:'function',reference:'good',label:'Good function'};
+const bad={id:'function:bad',kind:'function',reference:'bad',label:'Bad function'};
+const endpoint={id:'endpoint:feed',kind:'endpoint',reference:'feed',label:'Remote feed'};
+const event={id:'event:high',kind:'event',reference:'high',label:'High threshold'};
+const actuator={id:'actuator:light',kind:'actuator',reference:'light',label:'Light',capability:{channels:[{id:'a',binding:{component_id:'output_a'}},{id:'b',binding:{component_id:'output_b'}}]}};
+const procedure={id:'procedure:pulse',kind:'procedure',reference:'pulse',label:'Pulse'};
+const nodes=[sensorNode,good,bad,endpoint,event,actuator,procedure];
+const edge=(source,target,label='Input')=>({id:source+':'+target+label,source,target,label});
+const state={...phased,revision:10,input_revision:10,control_revision:10,policies_ready:true,image:{sensors:{temp_driver:{value:0,valid:false}},functions:{good:{value:0,valid:false}},resources:{feed:{valid:false,value:0}},events:{high:{flag:false,valid:false}},status:{endpoints:{feed:{valid:true,received:true}}},actuators:{output_a:{value:500,valid:true}}},baseline:{functions:{good:{value:1,valid:true}}},traces:{'function:good':{valid:true,inputs:{'sensors.temp_driver.value':0},outputs:{value:0,valid:false}},'function:bad':{valid:false,error:'Source unavailable',inputs:{'sensors.temp_driver.value':0},outputs:{}}},control_traces:{'event:high':{valid:false,reason:'Source unavailable or invalid',outputs:{flag:false,valid:false}},'actuator:light:a':{valid:true,has_command:true,policy:'resource_value',settings:{source:{resource_id:'function:good',return_field:'value'}},inputs:{'function:good':{value:0}},outputs:{command:0,calculated:0,destination_value:0},destination:{endpoint_id:'feed'}}},overrides:[{collection:'sensors',id:'temp_driver',field:'value',value:0}]};
+const context={state,diagram:{nodes,edges:[edge(sensorNode.id,good.id),edge(sensorNode.id,bad.id),edge(bad.id,event.id),edge(good.id,actuator.id),edge(endpoint.id,actuator.id),edge(procedure.id,actuator.id,'commands')]},configuration:{user_resources:{feed:{secret_key:'private-secret',request:{headers:{Authorization:'private-header'}}}}},sensorIds:{temp:'temp_driver'},channel:'a',procedures:{pulse:{implementation:'lua',max_run_ms:1000,channels:[{capability_id:'light',channel_id:'b',safe_value:0}],endpoint_actions:['feed']}}};
+const original=JSON.stringify(context);
+let model=buildObjectInspection(good,context);
+assert.equal(model.failed,false,'Named Boolean return valid:false is business data, not evaluation status');
+assert.equal(model.outputs.valid,false);assert.equal(model.outputs.value,0);assert.equal(model.inputs[0].recorded,true);assert.equal(model.inputs[0].pinned,true);assert.equal(model.inputs[0].values['sensors.temp_driver.value'],0);
+assert.equal(model.upstream,null,'A successful function may deliberately handle an invalid input');
+assert.equal(model.comparisons.find(row=>row.field==='value').changed,true);
+model=buildObjectInspection(event,context);assert.equal(model.upstream.node.id,sensorNode.id);assert.deepEqual(model.upstream.path,['Temperature','Bad function','High threshold']);
+model=buildObjectInspection(actuator,context);assert.deepEqual(model.inputs.map(input=>input.node.id),[good.id],'Only sources for the selected channel belong in its inspector');
+assert.equal(model.comparisons.length,0,'Never compare normalized preview commands with captured physical state');
+const previous=structuredClone(state);previous.control_revision=9;previous.control_traces['actuator:light:a'].outputs.command=1;
+model=buildObjectInspection(actuator,{...context,previousControl:previous});assert.equal(model.comparisons.find(row=>row.field==='command').before,1);assert.equal(model.comparisons.find(row=>row.field==='command').after,0);
+assert.equal(model.facts.Delivery,'Preview only; no command sent');
+const stale={...state,inputs_ready:false,policies_ready:false};assert.equal(buildObjectInspection(actuator,{...context,state:stale}).outdated,true);
+const guarded=structuredClone(state);guarded.traces['function:good'].inputs={'status.endpoints.feed.valid':false};guarded.image.status.endpoints.feed.valid=false;
+const guardContext={...context,state:guarded,diagram:{nodes,edges:[edge(endpoint.id,good.id)]}};
+model=buildObjectInspection(good,guardContext);assert.equal(model.inputs[0].statusOnly,true);assert.equal(model.inputs[0].values['status.endpoints.feed.valid'],false);assert.equal(model.upstream,null);
+const noRead=structuredClone(state);noRead.traces['function:good'].inputs={};model=buildObjectInspection(good,{...context,state:noRead});assert.equal(model.inputs[0].recorded,false);
+model=buildObjectInspection(procedure,context);assert.match(model.explanation,/no procedure actions or waits are simulated/);assert.equal(model.facts['Declared ownership'][0].channel_id,'b');
+const cyclic={...context,diagram:{nodes,edges:[...context.diagram.edges,edge(event.id,bad.id)]}};assert(buildObjectInspection(event,cyclic).upstream);
+const isolated={...state,inspection:{id:'good',revision:9,traces:{'function:good':{valid:true,outputs:{value:8}}}}};assert.equal(buildObjectInspection(good,{...context,state:isolated}).isolated.current,false);
+assert.equal(JSON.stringify(context),original,'Inspection must not mutate the snapshot or configuration');
+assert(!JSON.stringify(buildObjectInspection(endpoint,context)).includes('private-secret'));assert(!JSON.stringify(buildObjectInspection(endpoint,context)).includes('private-header'));
+assert.equal(calls.length,1,'Inspecting and navigating must never issue controller requests');
+console.log('Guided inspection passed: recorded versus declared reads, false/zero and named valid fields, channel isolation, guarded status reads, upstream cycles, overrides, outdated results, preview comparisons, procedure limits and no secret/I/O/state side effects.');
+
+const manual=structuredClone(state);manual.control_traces['actuator:light:a']={valid:true,has_command:true,policy:'manual_binary',inputs:{manual_on:false},outputs:{command:0}};
+const manualModel=buildObjectInspection(actuator,{...context,state:manual});assert.equal(manualModel.contextInputs.manual_on,false);assert.match(manualModel.explanation,/OFF/);
+const frozenState=structuredClone(state);frozenState.traces['function:good']={valid:false,error:'Unrelated script error',inputs:{'actuators.output_a.value':500},outputs:{}};
+const frozenContext={...context,state:frozenState,diagram:{nodes,edges:[edge(actuator.id,good.id),edge(sensorNode.id,actuator.id)]}};
+assert.equal(buildObjectInspection(good,frozenContext).upstream,null,'Captured actuator state must not follow unexecuted policy previews');
+const fetchState=structuredClone(state);fetchState.image.resources.feed.value=99;fetchState.last_call={id:'feed',valid:true,inputs:{temperature:21},outputs:{value:20}};
+assert.equal(buildObjectInspection(endpoint,{...context,state:fetchState}).outputs.value,99,'Last-call output cannot replace an overridden working cache');
+console.log('Inspector context passed: manual OFF/time inputs, frozen state boundaries and cached versus last-call outputs.');
+
+const actionContext={...context,configuration:{user_resources:{feed:{contract_version:2,direction:'in',protocol:'http-post'}}}};
+assert.equal(buildObjectInspection(endpoint,actionContext).title,'Action-only endpoint');
+
+assert.deepEqual(buildObjectInspection(actuator,{...context,state:{...state,control_traces:{}}}).outputs,{},'Captured state is not a proposed command');
+const rawActuator={id:'actuator:reference:raw_output',kind:'actuator',reference:'raw_output',label:'raw_output',unresolved:true};
+const rawState=structuredClone(state);rawState.image.actuators.raw_output={value:0,valid:true};rawState.traces['function:good'].inputs={'actuators.raw_output.value':0};
+const rawModel=buildObjectInspection(good,{...context,state:rawState,diagram:{nodes:[good,rawActuator],edges:[edge(rawActuator.id,good.id)]}});
+assert.equal(rawModel.inputs[0].recorded,true);assert.equal(rawModel.inputs[0].invalid,false,'An unpublished UI mapping is not an invalid captured state');
+
+const namedFields=structuredClone(state);namedFields.baseline.functions.good={timestamp:1,status:'old'};namedFields.image.functions.good={timestamp:2,status:'new'};
+assert.equal(buildObjectInspection(good,{...context,state:namedFields}).comparisons.filter(row=>row.changed).length,2,'Function/endpoint fields named timestamp or status are business data');

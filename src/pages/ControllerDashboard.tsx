@@ -1,3 +1,4 @@
+import { MqttConnectionDraftStore } from '../services/mqtt-connections';
 import { startPolling } from '../services/polling';
 import { BleConnectionDraftStore } from '../services/ble-connections';
 import { debugRequest } from '../services/controller-debug';
@@ -274,7 +275,7 @@ const ControllerDashboard: React.FC = () => {
                 throw new Error('The controller does not have a readable saved settings document.');
             }
             ResourceDraftStore.clear(controller.deviceId);
-            BleConnectionDraftStore.clear(controller.deviceId);
+            BleConnectionDraftStore.clear(controller.deviceId); MqttConnectionDraftStore.clear(controller.deviceId);
             FunctionDraftStore.clear(controller.deviceId);
             ProcedureDraftStore.clear(controller.deviceId);
             EventDraftStore.clear(controller.deviceId);
@@ -359,7 +360,7 @@ const ControllerDashboard: React.FC = () => {
                     ControlConfigurationStore.activateController(controller.deviceId, snapshot.configuration.configuration?.app_configuration);
                     setCapabilities(snapshot.capabilities.capabilities);
                     setPasswordChangeSupported(snapshot.capabilities.operations?.change_owner_password === true);
-                    setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);setConnectivitySupported(snapshot.capabilities.operations?.get_ble_status === true);
+                    setResourcesSupported(snapshot.capabilities.operations?.get_resources === true);setConnectivitySupported(snapshot.capabilities.operations?.get_ble_status === true || snapshot.capabilities.operations?.get_mqtt_status === true);
                     setFunctionsSupported(snapshot.capabilities.operations?.get_functions === true && snapshot.capabilities.function_capabilities !== undefined);
                     setResourceInvokeSupported(snapshot.capabilities.operations?.invoke_resource === true);
                     setVirtualDeclarations(productSensors(snapshot.capabilities) ?? []);
@@ -498,6 +499,7 @@ const ControllerDashboard: React.FC = () => {
             applyBusy={applyBusy}
             applyStatusColor={applyStatusColor}
             loggingOut={loggingOut}
+            onQuickStart={() => { setMenuOpen(false); requestLeave(() => navigate('/quick-start', { state: { controller } })); }}
             onControls={() => {
                 setMenuOpen(false);
                 requestLeave(() => navigate('/controls-configuration', { state: { controller } }));
@@ -539,7 +541,8 @@ const ControllerDashboard: React.FC = () => {
             {saveError && <IonText color="danger"><p>{saveError}</p></IonText>}
 
             <ControllerClock address={controller.address} httpPort={controller.httpPort} sessionToken={sessionToken} active={location.pathname === '/controller-dashboard'} />
-            {!checking && <DashboardViews key={controller.deviceId} deviceId={controller.deviceId} phoneDiagram={phoneDiagram} savedDiagram={savedDiagram} rebootRequired={configurationRebootRequired} disabled={applyBusy || !sessionToken} onOpen={openDiagramNode}>
+            {!checking && sessionToken && <IonButton fill="outline" className="dashboard-quick-start" onClick={() => requestLeave(() => navigate('/quick-start', { state: { controller } }))}>Quick Start</IonButton>}
+            {!checking && <DashboardViews controller={controller} token={sessionToken} revisionKey={resourceRevision} key={controller.deviceId} deviceId={controller.deviceId} phoneDiagram={phoneDiagram} savedDiagram={savedDiagram} rebootRequired={configurationRebootRequired} disabled={applyBusy || !sessionToken} onOpen={openDiagramNode}>
             <h2 className="capability-section-title" aria-label="Actuators" title="Actuators"><IonIcon icon={settingsOutline} aria-hidden="true" /></h2>
             <IonGrid className="capability-grid">
                 <IonRow>

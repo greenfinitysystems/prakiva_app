@@ -44,6 +44,13 @@ assert.match(reportTimestamp('2026-01-10T12:00:00Z','America/New_York'),/07:00:0
 assert.match(reportTimestamp('2026-01-10T12:00:00Z','invalid-zone'),/12:00:00 UTC(?:\+00:00)?$/);
 
 const definition=await reports.collectControllerReport(controller,'definition',()=>{});
+const mqttConfig=structuredClone(configuration);
+mqttConfig.mqtt_connections={local:{name:'Local broker',host:'192.0.2.20',port:1883,tls:false,username:'MQTT_USERNAME_SECRET',password:'MQTT_PASSWORD_SECRET',ca_certificate:'MQTT_CA_SECRET'}};
+mqttConfig.user_resources.mqtt_feed={contract_version:2,direction:'in',protocol:'mqtt-json',mqtt:{connection_id:'local',topic:'lab/temperature'},returns:{value:'float'}};
+const mqttDefinition=load(path.join(root,'src/services/report-definition.ts')).buildDefinitionReport(controller,discovery,{...envelope,configuration:mqttConfig},'2026-12-17T12:00:00Z','2026-12-17T12:00:00Z');
+for(const secret of ['MQTT_USERNAME_SECRET','MQTT_PASSWORD_SECRET','MQTT_CA_SECRET'])assert(!JSON.stringify(mqttDefinition).includes(secret));
+assert(JSON.stringify(mqttDefinition).includes('lab/temperature'));
+
 assert.equal(definition.kind,'definition');assert.match(definition.coverage.join(' '),/pending reboot/);
 assert(definition.sections.some(section=>section.chart?.points.length===5));
 assert(definition.sections.some(section=>section.topology?.edges.some(edge=>edge.source==='function:ready'&&edge.target==='event:ready')));

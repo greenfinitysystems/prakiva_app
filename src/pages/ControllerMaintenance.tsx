@@ -1,5 +1,4 @@
-import { EventDraftStore } from '../services/event-configuration';
-import { ResourceDraftStore } from '../services/resource-draft-store';
+import {resetLocalConfigurationFromSnapshot} from '../services/reset-local-configuration';
 /**
  * PRAKIVA — ControllerMaintenance
  * Group controller identity and maintenance operations in one screen.
@@ -17,10 +16,6 @@ import { controllerRequest, getDeviceInfo, type DeviceInfo } from '../services/c
 import { ControllerSynchronizationStore, type ControllerSynchronizationSnapshot } from '../services/controller-synchronization-store';
 
 import { synchronizeControllerAfterLogin } from '../services/controller-synchronization';
-import { ControlConfigurationStore, isControlConfigurationDocument } from '../services/control-configuration-store';
-import { SensorSourceConfigurationStore } from '../services/sensor-source-configuration-store';
-import { RemoteActuatorConfigurationStore } from '../services/remote-actuator-configuration-store';
-import { markConfigurationSynchronized } from '../services/configuration-apply';
 
 import { getControllerOtaStatus, type ControllerOtaStatus } from '../services/controller-ota-api';
 import { SettingsHero, SettingsSection, SettingsNotice, SettingsSummary, SettingsRows } from '../components/settings/SettingsLayout';
@@ -79,20 +74,7 @@ const ControllerMaintenance: React.FC = () => {
             if (!session?.sessionToken) throw new Error('Sign in to the controller before resetting local settings.');
             // Obtain a fresh authenticated snapshot before modifying any local settings.
             const fresh = await synchronizeControllerAfterLogin(controller, session.sessionToken);
-            const config = fresh.configuration.configuration;
-            const appDocument = config?.app_configuration;
-            if (!fresh.configuration.configuration_exists || !isControlConfigurationDocument(appDocument)) {
-                throw new Error('The controller has no valid saved application configuration. Local settings were preserved.');
-            }
-            ControlConfigurationStore.replaceWithControllerDocument(appDocument);
-            ResourceDraftStore.clear(controller.deviceId);
-            EventDraftStore.clear(controller.deviceId);
-        SensorSourceConfigurationStore.replaceFromController(controller.deviceId, config?.sensor_sources);
-            RemoteActuatorConfigurationStore.replaceFromController(controller.deviceId, config?.remote_actuators);
-            const timestamp = fresh.configuration.configuration_timestamp;
-            const iso = typeof timestamp === 'number' && timestamp > 0
-                ? new Date(timestamp * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z') : null;
-            markConfigurationSynchronized(controller.deviceId, iso);
+            resetLocalConfigurationFromSnapshot(fresh);
             navigate('/controller-dashboard', { replace: true, state: { controller } });
         } catch (error) {
             setResetError(error instanceof Error ? error.message : 'Could not synchronize with controller. Local settings were preserved.');
@@ -220,6 +202,7 @@ const ControllerMaintenance: React.FC = () => {
         <IonHeader><IonToolbar><IonButtons slot="start"><IonButton fill="clear" aria-label="Back to dashboard" onClick={back}><IonIcon slot="icon-only" icon={arrowBack}/></IonButton></IonButtons><IonTitle>Maintenance</IonTitle><IonButtons slot="end"><IonButton fill="clear" aria-label="Home" onClick={() => navigate('/home')}><IonIcon icon={homeOutline}/></IonButton></IonButtons></IonToolbar></IonHeader>
         <IonContent className="settings-content"><div className="settings-shell">
             <SettingsHero controller={controller.name} title="Maintenance" description="Controller information, backups and device management." icon={constructOutline}/>
+            <IonButton fill="outline" onClick={()=>navigate('/controller-recovery',{state:{controller}})}>Configuration recovery & build capabilities</IonButton>
             {infoError && <SettingsNotice tone="warning">{infoError} — showing last-known information where available.</SettingsNotice>}
             <SettingsSummary items={[
                 { label: 'Firmware', value: ota?.firmware_version ?? identity?.firmware_version ?? controller.firmwareVersion, icon: serverOutline },

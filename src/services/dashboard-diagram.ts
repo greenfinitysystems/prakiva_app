@@ -8,7 +8,7 @@ import { isRecord, resourceDeclarations } from './resource-bindings';
 import { parseSensorSources } from './sensor-source-configuration-store';
 import { parseRemoteActuators } from './remote-actuator-configuration-store';
 
-export type DashboardView = 'tiles' | 'list' | 'graph';
+export type DashboardView = 'tiles' | 'list' | 'graph' | 'hardware';
 export type DiagramKind = 'sensor' | 'actuator' | 'endpoint' | 'function' | 'procedure' | 'event';
 export interface DiagramNode {
     id: string; kind: DiagramKind; label: string; reference: string; description: string;
@@ -218,7 +218,7 @@ export function readDashboardPreferences(deviceId: string): DashboardPreferences
         if (!isRecord(raw)) return { view: 'tiles', positions: {} };
         const positions: DiagramPositions = {};
         if (isRecord(raw.positions)) for (const [id, point] of Object.entries(raw.positions)) if (isRecord(point) && typeof point.x === 'number' && Number.isFinite(point.x) && Math.abs(point.x) < 1e6 && typeof point.y === 'number' && Number.isFinite(point.y) && Math.abs(point.y) < 1e6) Object.defineProperty(positions, id, { value: { x: point.x, y: point.y }, enumerable: true });
-        return { view: raw.view === 'list' || raw.view === 'graph' ? raw.view : 'tiles', positions };
+        return { view: raw.view === 'list' || raw.view === 'graph' || raw.view === 'hardware' ? raw.view : 'tiles', positions };
     } catch { return { view: 'tiles', positions: {} }; }
 }
 export function saveDashboardPreferences(deviceId: string, preferences: DashboardPreferences): boolean {

@@ -4,6 +4,7 @@
  */
 export function createDraftStore<T>(keyFor: (deviceId: string) => string, parse: (value: unknown) => T) {
     return {
+        storageKey: keyFor,
         get(deviceId: string): T | null {
             const raw = localStorage.getItem(keyFor(deviceId));
             return raw === null ? null : parse(JSON.parse(raw));

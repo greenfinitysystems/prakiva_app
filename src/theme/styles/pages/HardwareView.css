@@ -1,0 +1,44 @@
+.hardware-view { color: var(--diagram-text); padding-bottom: 20px; }
+.hardware-view button { color: inherit; }
+.hardware-refresh, .hardware-map-tools button, .hardware-details button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--diagram-border); border-radius: 9px; background: var(--diagram-surface); padding: 9px 12px; min-height: 40px; }
+.hardware-sheet { border: 1px solid var(--diagram-border); border-radius: 20px; background: var(--diagram-surface); padding: 20px 12px; }
+.hardware-endpoints { text-align: center; padding: 8px 10px 18px; }
+.hardware-endpoints h3 { font-size: .77rem; color: var(--diagram-muted); font-weight: 600; margin: 4px 0 14px; }
+.hardware-endpoints > div, .hardware-logical > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.hardware-endpoints p, .hardware-empty, .hardware-logical p, .hardware-scroll-hint { font-size: .77rem; color: var(--diagram-muted); line-height: 1.6; }
+.hardware-capsule { display: flex; align-items: center; gap: 9px; min-height: 46px; max-width: 100%; border: 1px solid color-mix(in srgb, var(--ion-color-primary) 65%, var(--diagram-border)); border-radius: 30px; background: var(--diagram-surface); color: var(--diagram-text); padding: 10px 15px; text-align: left; }
+.hardware-capsule span { overflow-wrap: anywhere; font-size: .83rem; font-weight: 650; line-height: 1.35; }
+.hardware-capsule ion-icon { flex: 0 0 23px; width: 23px; height: 23px; color: var(--ion-color-primary); }
+.hardware-capsule small { font-size: .65rem; color: var(--diagram-muted); }
+.hardware-capsule[aria-pressed="true"] { outline: 2px solid var(--ion-color-primary); outline-offset: 3px; }
+.hardware-scroll { overflow: auto; overscroll-behavior-inline: contain; border-radius: 12px; }
+.hardware-canvas { position: relative; width: 100%; min-width: 780px; max-width: 1100px; margin: auto; }
+.hardware-canvas.hardware-fit { min-width: 0; }
+.hardware-canvas > svg { display: block; width: 100%; height: 100%; }
+.hardware-pcb { fill: #174837; stroke: #527c61; stroke-width: 2; }
+.hardware-module { fill: #d4dbd6; stroke: #7c8c83; stroke-width: 2; }
+.hardware-antenna { stroke: #dec389; stroke-width: 4; fill: none; }
+.hardware-board-name { fill: #173629; font-size: 18px; font-weight: 750; }
+.hardware-board-subtitle { fill: #33483b; font-size: 10px; letter-spacing: 1px; }
+.hardware-unused-pin { fill: #869d89; }
+.hardware-wire { stroke: var(--ion-color-primary); }
+.hardware-wire.hardware-actuator { stroke: var(--ion-color-warning-shade, #97651c); }
+.hardware-wire.hardware-service { stroke: #9971cf; }
+.hardware-wire circle { fill: #e7cd87; stroke-width: 2; }
+.hardware-wire text { fill: var(--diagram-text); stroke: none; font-size: 11px; font-weight: 600; }
+.hardware-node { position: absolute; width: 29%; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.hardware-node-left { left: 1.5%; }
+.hardware-node-right { right: 1.5%; }
+.hardware-node > small { color: var(--diagram-muted); font-size: .65rem; line-height: 1.45; overflow-wrap: anywhere; padding: 0 12px; max-height: 42px; overflow: hidden; }
+.hardware-map-tools { display: flex; gap: 12px; justify-content: space-between; align-items: center; font-size: .7rem; color: var(--diagram-muted); padding: 8px; }
+.hardware-scroll-hint { text-align: center; margin: 8px 10px 18px; }
+.hardware-logical, .hardware-details { border: 1px solid var(--diagram-border); border-radius: 14px; padding: 18px; margin-top: 16px; background: var(--diagram-surface); }
+.hardware-logical summary { cursor: pointer; font-size: .85rem; font-weight: 600; }
+.hardware-details > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hardware-details h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.hardware-details p, .hardware-details dl { font-size: .83rem; overflow-wrap: anywhere; }
+.hardware-details dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--diagram-border); }
+.hardware-details dd { margin: 0; text-align: right; }
+.hardware-details dd span { font-size: .72rem; color: var(--diagram-muted); }
+.hardware-error { color: var(--ion-color-danger); }
+@media (max-width: 520px) { .dashboard-view-switch button { padding-inline: 7px; gap: 4px; font-size: .75rem; } .hardware-sheet { padding-inline: 5px; } .hardware-endpoints .hardware-capsule { flex-wrap: wrap; } .hardware-fit .hardware-node .hardware-capsule { padding: 4px; gap: 3px; min-height: 30px; } .hardware-fit .hardware-node .hardware-capsule span { font-size: .58rem; } .hardware-fit .hardware-node .hardware-capsule ion-icon { flex-basis: 13px; width: 13px; height: 13px; } .hardware-fit .hardware-node > small { display: none; } }

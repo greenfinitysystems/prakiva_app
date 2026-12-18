@@ -1,0 +1,31 @@
+.quick-start-workspace { width:100%; margin:0 auto; padding-bottom:24px; color:var(--settings-text); }
+.quick-start-guide-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:16px; margin:20px 0; }
+.quick-start-guide { display:flex; flex-direction:column; align-items:flex-start; padding:22px; gap:10px; border:1px solid var(--prakiva-border-color,var(--ion-color-step-200,#d5ddd6)); border-radius:18px; background:var(--prakiva-card-bg,var(--ion-card-background,var(--ion-background-color))); box-shadow:0 3px 12px #00000006; }
+.quick-start-guide h2 { margin:2px 0; font-size:1.1rem; font-weight:650; color:var(--settings-text); }
+.quick-start-guide p { margin:0; line-height:1.55; color:var(--settings-text); }
+.quick-start-guide-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:rgba(var(--ion-color-primary-rgb),.08); color:var(--ion-color-primary); font-size:25px; }
+.quick-start-recipe { color:var(--ion-color-primary); font-size:.82rem; line-height:1.5; }
+.quick-start-guide ion-button { margin:10px 0 0; margin-top:auto; }
+.quick-start-guide .quick-start-unavailable { font-size:.84rem; opacity:.8; }
+.quick-start-steps { display:flex; padding:0; margin:22px 0; gap:10px; list-style:none; }
+.quick-start-steps li { flex:1; display:flex; align-items:center; gap:9px; padding:12px; border-radius:12px; border:1px solid var(--prakiva-border-color,var(--ion-color-step-200,#d5ddd6)); color:var(--settings-text); font-size:.88rem; }
+.quick-start-steps li span { display:grid; place-items:center; min-width:26px; height:26px; border-radius:50%; background:rgba(var(--ion-color-primary-rgb),.09); color:var(--ion-color-primary); font-weight:700; }
+.quick-start-steps .is-current { border-color:var(--ion-color-primary); background:rgba(var(--ion-color-primary-rgb),.07); font-weight:650; }
+.quick-start-pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:14px 0; }
+.quick-start-pair ion-input { min-width:0; padding-inline:12px!important; border:1px solid var(--prakiva-border-color,var(--ion-color-step-200,#d5ddd6)); border-radius:10px; }
+.quick-start-technical { margin:16px 0; border:1px solid var(--prakiva-border-color,var(--ion-color-step-200,#d5ddd6)); border-radius:12px; padding:12px 14px; }
+.quick-start-technical summary { cursor:pointer; font-size:.88rem; color:var(--settings-text); overflow-wrap:anywhere; }
+.quick-start-technical p { font-size:.85rem; line-height:1.6; }
+.quick-start-technical pre { padding:14px; font-size:.84rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--settings-text); background:rgba(var(--ion-color-primary-rgb),.05); border-radius:8px; }
+.quick-start-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin:18px 0 4px; }
+.quick-start-chain { display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 20px; }
+.quick-start-chain span { display:flex; align-items:center; gap:10px; min-width:0; }
+.quick-start-chain strong { display:block; padding:10px 14px; font-weight:550; border-radius:10px; background:rgba(var(--ion-color-primary-rgb),.08); color:var(--settings-text); overflow-wrap:anywhere; }
+.quick-start-chain ion-icon { color:var(--ion-color-primary); }
+.quick-start-change-list,.quick-start-completion { padding-inline-start:22px; line-height:1.8; }
+.quick-start-change-list li,.quick-start-completion li { padding:5px 0; overflow-wrap:anywhere; }
+.quick-start-page ion-select { max-width:100%; }
+html[data-prakiva-skin="instrument"] .quick-start-guide { background:linear-gradient(135deg,#fff8e6,#f4e7c5); border-color:#b99d68; box-shadow:0 3px 8px #59421b1a; }
+html[data-prakiva-skin="digital"] .quick-start-guide { border-radius:10px; box-shadow:inset 0 0 0 1px rgba(var(--ion-color-primary-rgb),.08); }
+html[data-prakiva-skin="aurora"] .quick-start-guide { background:#22262c; border-color:#43484d; }
+@media(max-width:520px) { .quick-start-steps { gap:6px; } .quick-start-steps li { padding:10px 7px; font-size:.77rem; flex-direction:column; text-align:center; } .quick-start-pair { gap:10px; } .quick-start-guide { padding:18px; } }

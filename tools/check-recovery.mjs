@@ -1,0 +1,17 @@
+﻿import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import ts from 'typescript';
+const calls=[];let reply;
+const module={exports:{}},code=ts.transpileModule(readFileSync('src/services/controller-recovery.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+new Function('require','module','exports',code)(name=>{assert.equal(name,'./controller-api');return{controllerRequest:async(...args)=>{calls.push(args);return{data:reply};}};},module,module.exports);
+const api=module.exports,c={deviceId:'device-one',address:'192.0.2.1',httpPort:8080};
+const status={contract_version:1,device_id:c.deviceId,active:true,layer:'user_configuration',stage:'composition',message:'Missing driver',automation_stopped:true,configuration_revision:7,user_configuration_bypassed:false,can_clear_user_configuration:true,can_bypass_once:true,embedded_product_requires_firmware:false,archive_present:false,saved_configuration_present:true,build:{schema_version:1,mandatory:['http','rtc'],transports:{ble:false},drivers:['BinaryActuatorDriver']}};
+assert.equal(api.parseRecoveryStatus(status,c.deviceId),status);
+for(const invalid of [{...status,device_id:'other'},{...status,active:false},{...status,configuration_revision:-1},{...status,configuration_revision:2**32},{...status,can_bypass_once:undefined},{...status,build:{...status.build,transports:{ble:'true'}}}])assert.throws(()=>api.parseRecoveryStatus(invalid,c.deviceId));
+reply=status;assert.equal(await api.getRecoveryStatus(c,'owner-token'),status);assert.equal(calls.pop()[3].session_token,'owner-token');
+await assert.rejects(api.getRecoveryStatus(c,''));await assert.rejects(api.repairControllerConfiguration(c,'owner-token',{...status,active:false},'clear_user_configuration'));await assert.rejects(api.repairControllerConfiguration(c,'owner-token',status,'unrecognized'));assert.equal(calls.length,0);
+reply={...status,reboot_required:true,configuration_revision:0,saved_configuration_present:false,can_clear_user_configuration:false,can_bypass_once:false,archive_present:true};
+assert.equal((await api.repairControllerConfiguration(c,'owner-token',status,'clear_user_configuration')).archive_present,true);
+assert.deepEqual(calls.pop(),[c.address,c.httpPort,'repair_configuration',{session_token:'owner-token',expected_revision:7,confirmation:'REPAIR USER CONFIGURATION',action:'clear_user_configuration'}]);
+reply=status;await assert.rejects(api.repairControllerConfiguration(c,'owner-token',status,'bypass_once'),/acknowledgement/);calls.length=0;
+reply={device_id:c.deviceId,location:'active',raw_record:'{"value":"é"}',bytes:new TextEncoder().encode('{"value":"é"}').length};assert.equal(await api.exportRecoveryRecord(c,'owner-token','active'),reply.raw_record);
+reply={...reply,bytes:1};await assert.rejects(api.exportRecoveryRecord(c,'owner-token','active'),/incomplete/);
+console.log('Recovery app passed: strict identity/status/build parsing, owner token, explicit repair action/revision/confirmation, missing acknowledgement and complete UTF-8 export. No local drafts or credentials are cleared.');

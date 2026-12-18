@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonSpinner, IonTitle, IonToolbar, useIonViewDidEnter, useIonViewWillLeave } from '@ionic/react';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonSpinner, IonTitle, IonToolbar } from '@ionic/react';
 import { arrowBack, bugOutline } from 'ionicons/icons';
 import type { SavedController } from '../models/saved-controller';
 import { getControllerCapabilities, getControllerConfiguration, type ControllerCapabilitiesDocument } from '../services/controller-api';
@@ -11,6 +11,9 @@ import { parseFunctions } from '../services/function-configuration';
 import { productSensors } from '../services/product-definition';
 import DashboardDiagram from '../components/controller-dashboard/DashboardDiagram';
 import DebugCard from '../components/debug/DebugCard';
+import DebugObjectInspector from '../components/debug/DebugObjectInspector';
+import { buildObjectInspection } from '../services/debug-inspection';
+import { effectiveProcedures } from '../services/procedure-configuration';
 import { SettingsHero, SettingsNotice } from '../components/settings/SettingsLayout';
 import '../theme/styles/pages/ControllerDebug.css';
 
@@ -19,9 +22,18 @@ function Values({value,labelFor}:{value:unknown;labelFor?:(key:string)=>string})
     return rows.length?<dl className="debug-values">{rows.map(([key,v])=><div key={key}><dt>{labelFor?labelFor(key):key}</dt><dd>{v!==null&&typeof v==='object'?<Values value={v} labelFor={labelFor}/>:debugValue(v)}</dd></div>)}</dl>:<p className="debug-empty">No values recorded.</p>;
 }
 export default function ControllerDebug(){
-    const controller=(useLocation().state as {controller?:SavedController}|null)?.controller,navigate=useNavigate();
+    const controller=(useLocation().state as {controller?:SavedController}|null)?.controller;
+    // IonRouterOutlet caches this route. A controller/endpoint change starts a separate
+    // session so data, revisions, inspector history and pending work cannot cross devices.
+    const scope=controller?JSON.stringify([controller.deviceId,controller.address,controller.httpPort]):'no-controller';
+    return <IonPage className="settings-page debug-page"><ControllerDebugSession key={scope} controller={controller}/></IonPage>;
+}
+function ControllerDebugSession({controller}:{controller:SavedController|undefined}){
+    const navigate=useNavigate(),location=useLocation();
     const [discovery,setDiscovery]=useState<ControllerCapabilitiesDocument|null>(null),[configuration,setConfiguration]=useState<Record<string,unknown>>({});
     const [debug,setDebug]=useState<DebugState|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[visible,setVisible]=useState(false);
+    const [inspectionHistory,setInspectionHistory]=useState<{id:string;channel:string}[]>([]);
+    const [previousControl,setPreviousControl]=useState<Pick<DebugState,'control_revision'|'control_traces'>|null>(null);
     const [selected,setSelected]=useState<DiagramNode|null>(null),[channel,setChannel]=useState(''),[positions,setPositions]=useState<DiagramPositions>({});
     const [view,setView]=useState<'graph'|'readings'>(()=>window.innerWidth<800?'readings':'graph');
     const [activeStep,setActiveStep]=useState(2);
@@ -35,7 +47,7 @@ export default function ControllerDebug(){
     const [edit,setEdit]=useState<{collection:string;id:string;field:string;type:string;original:unknown}|null>(null),[editValue,setEditValue]=useState('');
     const pending=useRef(false),epoch=useRef(0),current=useRef(debug);current.current=debug;
     const load=useCallback(async()=>{
-        if(!controller)return;const generation=++epoch.current;setBusy(true);setError('');setDiscovery(null);setDebug(null);setSelected(null);setPositions({});
+        if(!controller)return;const generation=++epoch.current;setBusy(true);setError('');setDiscovery(null);setConfiguration({});setDebug(null);current.current=null;setSelected(null);setPositions({});setInspectionHistory([]);setPreviousControl(null);
         try{const session=await ControllerSessionStore.load(controller.deviceId);if(!session)throw new Error('Sign in first.');
             const d=await getControllerCapabilities(controller.address,controller.httpPort,session.sessionToken);
             if(d.device_id!==controller.deviceId)throw new Error('Controller identity changed. Reconnect first.');
@@ -46,18 +58,23 @@ export default function ControllerDebug(){
         }catch(failure){if(epoch.current===generation){setError(failure instanceof Error?failure.message:'Unable to open debugger.');if(failure instanceof DebugSnapshotError)setNeedsExit(true);}}
         finally{if(epoch.current===generation)setBusy(false);}
     },[controller]);
-    useIonViewDidEnter(()=>{setVisible(true);void load();});
-    useIonViewWillLeave(()=>{setVisible(false);epoch.current++;setEdit(null);});
-    useEffect(()=>()=>{epoch.current++;},[]);
+    useEffect(()=>{
+        if(location.pathname!=='/controller-debug')return;
+        setVisible(true);void load();
+        return ()=>{setVisible(false);epoch.current++;setEdit(null);};
+    },[load,location.pathname]);
     const command=async(operation:string,args:Record<string,unknown>={})=>{
         if(!controller||pending.current)return null;pending.current=true;setBusy(true);setError('');const generation=epoch.current;
+        const before=current.current;
         try{const next=await debugRequest(controller,operation,{revision:current.current?.revision,...args});if(epoch.current===generation){current.current=next;setDebug(next);setNeedsExit(false);
             if(operation==='debug_override'){setActiveStep(args.collection==='events'?3:2);setCard(args.collection==='events'?'control':'prepare',true);}
-            if(operation==='enter_debug'){setActiveStep(2);setCard('prepare',true);}
+            if(operation==='enter_debug'){setPreviousControl(null);setInspectionHistory([]);setActiveStep(2);setCard('prepare',true);}
             if(operation==='debug_acquire'){setActiveStep(1);setCard('capture',true);}
             if(operation==='debug_fetch'){setActiveStep(2);setCard('prepare',true);}
             if(operation==='debug_evaluate'&&args.kind==='inputs'){setActiveStep(3);setCard('control',true);}
             if(operation==='debug_evaluate'&&args.kind==='policies'){
+                if(before&&Object.keys(debugRecord(before.control_traces)).length)setPreviousControl({control_revision:before.control_revision,control_traces:before.control_traces});
+                setInspectionHistory([]);
                 setActiveStep(4);setCard('results',true);
                 const node=diagram.nodes.find(n=>n.kind==='actuator')??diagram.nodes.find(n=>n.kind==='event');
                 if(node){setSelected(node);setChannel(node.capability?.channels[0]?.id??'');}
@@ -119,7 +136,7 @@ export default function ControllerDebug(){
     const traceKey=selected?.kind==='sensor'?`sensor:${productSensors(discovery).find(item=>item.capability_id===selected.reference)?.component_id}`:selected?.kind==='actuator'?`actuator:${selected.reference}:${channel}`:selected?.id??'';
     const lastCall=debugRecord(debug?.last_call);
     const trace=debugRecord((selected?.kind==='actuator'||selected?.kind==='event'?controlTraces[traceKey]:traces[traceKey])??(selected?.kind==='endpoint'&&lastCall.id===selected.reference?lastCall:undefined));
-    const choose=(node:DiagramNode)=>{setSelected(node);setActiveStep(['actuator','event','procedure'].includes(node.kind)?4:2);setCard(['actuator','event','procedure'].includes(node.kind)?'results':'prepare',true);setCard(['actuator','event','procedure'].includes(node.kind)?'controlInspector':'sourceInspector',true);setPositions({});setChannel(node.capability?.channels[0]?.id??'');setEdit(null);setArgumentsDraft({});if(window.innerWidth<=1000)window.requestAnimationFrame(()=>inspector.current?.scrollIntoView({behavior:'smooth',block:'start'}));};
+    const choose=(node:DiagramNode,remember=true,restoreChannel?:string)=>{if(remember&&selected&&selected.id!==node.id)setInspectionHistory(history=>[...history,{id:selected.id,channel}].slice(-24));setSelected(node);setActiveStep(['actuator','event','procedure'].includes(node.kind)?4:2);setCard(['actuator','event','procedure'].includes(node.kind)?'results':'prepare',true);setCard(['actuator','event','procedure'].includes(node.kind)?'controlInspector':'sourceInspector',true);setPositions({});setChannel(restoreChannel??node.capability?.channels[0]?.id??'');setEdit(null);setArgumentsDraft({});if(window.innerWidth<=1000)window.requestAnimationFrame(()=>inspector.current?.scrollIntoView({behavior:'smooth',block:'start'}));};
     const override=(collection:string,id:string,field:string,type:string,original:unknown)=>{setEdit({collection,id,field,type,original});setEditValue(type==='bool'?original===true?'true':'false':original===undefined?'':String(original));};
     const sensorId=selected?.kind==='sensor'?productSensors(discovery).find(s=>s.capability_id===selected.capability?.id)?.component_id:undefined;
     const actuatorComponent=selected?.kind==='actuator'?selected.capability?.channels.find(c=>c.id===channel)?.binding.component_id:undefined;
@@ -150,42 +167,34 @@ export default function ControllerDebug(){
         return {node,old:pick(old),now:pick(now)};
     }).filter(row=>JSON.stringify(row.old)!==JSON.stringify(row.now));
     const human=(key:string)=>key.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
-    const primary=selected?.kind==='sensor'?`${debugValue(selectedImage.value)} ${selectedImage.unit??''}`:
-        selected?.kind==='event'?(!Object.keys(trace).length?'Not evaluated':trace.valid===false?'Unavailable':debugRecord(trace.outputs).flag?'Fired':'Not fired'):
-        selected?.kind==='actuator'?(trace.has_command===false?'Hold current command':debugRecord(trace.outputs).command===undefined?'Not evaluated':`${Math.round(Number(debugRecord(trace.outputs).command)*100)}% command`):'';
     const quality=selected?.kind==='endpoint'?endpointStatus.valid:selectedImage.valid;
     const friendlyLabels=Object.fromEntries(diagram.nodes.map(node=>[node.reference,node.label]));
     for(const sensor of productSensors(discovery))friendlyLabels[sensor.component_id]=discovery?.capabilities.find(c=>c.id===sensor.capability_id)?.name??sensor.component_id;
     const labelFor=(key:string)=>{const parts=key.split('.');return parts.map(part=>friendlyLabels[part]??human(part)).join(' / ');};
-    const visibleOutputs=selected?.kind==='sensor'?{value:debugRecord(trace.outputs).value,unit:debugRecord(trace.outputs).unit,valid:debugRecord(trace.outputs).valid}:selected?.kind==='event'?{flag:debugRecord(trace.outputs).flag,valid:debugRecord(trace.outputs).valid,data:debugRecord(trace.outputs).data}:trace.outputs;
+
     const busyText=debug?.calling_endpoint?`Calling ${debug.calling_endpoint}`:debug?.state==='ACQUIRING'?'Acquiring a new snapshot':debug?.state==='EXITING'?'Resuming normal control':'Automatic control paused';
 
     const selectedIsControl=!!selected&&['actuator','event','procedure'].includes(selected.kind);
-    const inspection=debugRecord(debug?.inspection);
     const hasPreviousControl=debug?.control_revision!==undefined&&debug.control_revision!==null;
     const stageStatus=[debug?.active?'Captured':'Not captured',inputsReady?'Prepared':'Needs recompute',policiesReady?'Evaluated':inputsReady?'Ready to evaluate':'Prepare inputs first',policiesReady?'Current':hasPreviousControl?'Outdated':'No results yet'];
     const capturedTime=debugRecord(frozen.clock).valid===true&&typeof debugRecord(frozen.clock).unix==='number'?new Date(Number(debugRecord(frozen.clock).unix)*1000).toLocaleString():'Controller time unavailable';
+    const sensorIds=Object.fromEntries(productSensors(discovery).map(sensor=>[sensor.capability_id,sensor.component_id]));
+    const inspectionModel=selected&&debug?buildObjectInspection(selected,{state:debug,diagram,configuration,sensorIds,channel,procedures:effectiveProcedures(discovery,configuration.procedures),previousControl}):null;
+    const previousSelection=inspectionHistory.at(-1),previousNode=diagram.nodes.find(node=>node.id===previousSelection?.id);
+    const inspectBack=()=>{if(previousNode&&previousSelection){setInspectionHistory(history=>history.slice(0,-1));choose(previousNode,false,previousSelection.channel);}};
     const panel=debug?<aside ref={inspector} className="debug-inspector" aria-label="Object inspector">{selected?<>
                 <header className="debug-inspector-heading"><span className="debug-kind">{selected.kind}</span><span className={`debug-status-pill ${isPinned?'is-overridden':quality===false?'is-invalid':''}`}>{selectedIsControl&&Object.keys(trace).length&&!policiesReady?'Outdated':isPinned?'Overridden':Object.keys(trace).length?'Evaluated':selected.kind==='endpoint'?'Cached':'Captured'}</span></header>
                 {selected.kind==='actuator'&&(selected.capability?.channels.length??0)>1&&<label>Channel<select aria-label="Actuator channel" value={channel} onChange={e=>setChannel(e.target.value)}>{selected.capability?.channels.map(c=><option value={c.id} key={c.id}>{c.id}</option>)}</select></label>}
                 {actuatorComponent&&<details className="debug-actuator-state" {...disclosure('actuatorState',true)}><summary>Actuator state snapshot / {channel}</summary><Values value={{captured:debugRecord(debugRecord(frozen.actuators)[actuatorComponent]).value,working:debugRecord(debugRecord(image.actuators)[actuatorComponent]).value}} labelFor={labelFor}/><p className="debug-note">The working state is an input for testing. Policy commands remain previews.</p></details>}
-                {primary&&<section className="debug-reading-hero"><small>{selected.kind==='actuator'?'Policy result':selected.kind==='event'?'Event result':'Working reading'}</small><strong>{primary}</strong>{selected.kind==='sensor'&&<p>Captured: <b>{debugValue(captured.value)} {String(selectedImage.unit??'')}</b>{quality===false?' / Invalid reading':''}</p>}</section>}
-                {(selected.kind==='function'||selected.kind==='endpoint')&&<section className="debug-value-cards">{Object.entries(selectedImage).map(([field,value])=><div key={field}><span>{human(field)}</span><strong>{debugValue(value)}</strong><small>Captured: {debugValue(captured[field])}</small></div>)}{!Object.keys(selectedImage).length&&<p>{selected.kind==='endpoint'&&!Object.keys(debugRecord(endpoint.returns)).length?'No return fields declared.':'No returned values are available.'}</p>}</section>}
-                {selected.kind==='endpoint'&&<p className="debug-quality">{!Object.keys(debugRecord(endpoint.returns)).length?'Action-only / No return fields':`${endpointStatus.received?'Data received':'Not received yet'} / ${endpointStatus.valid?'Valid':'Unavailable or stale'}`} / {String(endpoint.protocol??selected.description).toUpperCase()}</p>}
-                {!!trace.reason&&<p className="debug-explanation">{String(trace.reason)}</p>}
-                {Object.keys(trace).length&&trace.valid===false?<SettingsNotice tone="error">{String(trace.error??trace.reason??'An input is unavailable. Inspect the connected source.')}</SettingsNotice>:null}
-                
-                {selectedIsControl&&Object.keys(trace).length>0&&!policiesReady&&<SettingsNotice tone="warning">Outdated result from revision {debug.control_revision}. Evaluate policies again after preparing the current inputs.</SettingsNotice>}
+                {inspectionModel&&<DebugObjectInspector key={`${selected.id}:${channel}`} model={inspectionModel} node={selected} onNavigate={node=>choose(node)} onBack={previousNode?inspectBack:undefined} backLabel={previousNode?.label} disabled={readonly||!phased} onEvaluate={selected.kind==='function'?()=>void command('debug_evaluate',{kind:'inspect_function',id:selected.reference}):undefined}/>}
                 <div className="debug-overrides">{sensorId&&<><button disabled={readonly} onClick={()=>override('sensors',sensorId,'value','float',selectedImage.value)}>Override value</button><button disabled={readonly} onClick={()=>override('sensors',sensorId,'valid','bool',selectedImage.valid)}>Change reading quality</button></>}{selected.kind==='event'&&<button disabled={readonly} onClick={()=>override('events',selected.reference,'flag','bool',selectedImage.flag)}>Force event flag</button>}{actuatorComponent&&<button disabled={readonly} onClick={()=>override('actuators',actuatorComponent,'value','float',debugRecord(debugRecord(image.actuators)[actuatorComponent]).value)}>Override captured state</button>}{selected.kind==='endpoint'&&Object.entries(debugRecord(endpoint.returns)).map(([field,type])=><button key={field} disabled={readonly} onClick={()=>override('resources',selected.reference,field,String(type),selectedImage[field])}>Override {field}</button>)}</div>
                 {edit&&<form className="debug-edit" onSubmit={e=>{e.preventDefault();void applyEdit();}}><h3>Change {human(edit.field)}</h3><p>{edit.collection==='events'?'Changes the flag used by policy evaluation. Prepared sensor inputs are retained.':'Changes the working input. Recompute inputs before evaluating policies.'}</p><label>{edit.type==='bool'?<select aria-label="Override value" value={editValue} onChange={e=>setEditValue(e.target.value)}><option value="true">true</option><option value="false">false</option></select>:<input aria-label="Override value" required type={edit.type==='string'?'text':'number'} step={edit.type==='int'?'1':'any'} value={editValue} onChange={e=>setEditValue(e.target.value)}/>}</label><IonButton type="submit" disabled={readonly}>Apply override</IonButton>{edit.collection!=='events'&&<IonButton type="button" fill="outline" disabled={readonly||!phased} onClick={()=>void applyEdit(true)}>Apply &amp; recompute</IonButton>}<button type="button" onClick={()=>setEdit(null)}>Cancel</button></form>}
                 {selected.kind==='endpoint'&&endpoint.direction==='out'&&<details className="debug-out-card" {...disclosure('outCall')}><summary>Real OUT request</summary><form className="debug-out-call" onSubmit={e=>{e.preventDefault();const args=Object.fromEntries(requestArguments.map(([field,type])=>[field,type==='bool'?(argumentsDraft[field]??'false')==='true':type==='string'?argumentsDraft[field]??'':Number(argumentsDraft[field])]));void command('debug_fetch',{id:selected.reference,arguments:args});}}><h3>Call OUT endpoint</h3><p>Sends one real request using the current debug inputs. Automatic control remains paused.</p>{requestArguments.map(([field,type])=><label key={field}>{human(field)}{type==='bool'?<select value={argumentsDraft[field]??'false'} onChange={e=>setArgumentsDraft({...argumentsDraft,[field]:e.target.value})}><option value="false">false</option><option value="true">true</option></select>:<input required type={type==='string'?'text':'number'} step={type==='int'?'1':'any'} value={argumentsDraft[field]??''} onChange={e=>setArgumentsDraft({...argumentsDraft,[field]:e.target.value})}/>}</label>)}<IonButton type="submit" disabled={readonly||!discovery?.operations.debug_fetch}>Call endpoint</IonButton>{lastCall.id===selected.reference&&<p>{debug.calling_endpoint?'Waiting for the request to complete':`Last call: ${debugRecord(lastCall.status).last_http_code??'no HTTP response'} / ${lastCall.valid?'completed':'failed'}`}</p>}</form></details>}
-                {Object.keys(trace).length>0&&<details className="debug-flow-result" {...disclosure('flow',true)}><summary>{selected.kind==='endpoint'?'Request & response':'Inputs and result'}</summary><details {...disclosure('flowInputs')}><summary>{selected.kind==='endpoint'?'Sent values':'Inputs used'}</summary><Values value={trace.inputs} labelFor={labelFor}/></details><details {...disclosure('flowOutputs',true)}><summary>{selected.kind==='endpoint'?'Returned values':'Result'}</summary><Values value={visibleOutputs} labelFor={labelFor}/></details>{!!trace.destination&&<details {...disclosure('flowDestination')}><summary>Destination preview / not sent</summary><Values value={trace.destination}/></details>}</details>}
-                {selected.kind==='procedure'&&<p className="debug-note">Procedure execution is not simulated. Follow its connections to inspect the input values.</p>}
                 <details className="debug-related" {...disclosure('connections')}><summary>Follow the connections ({related.length})</summary>{(['target','source'] as const).map(direction=>{const edges=related.filter(e=>e[direction]===selected.id);return edges.length>0&&<div key={direction}><h4>{direction==='target'?'Reads from':'Feeds into'}</h4><div className="debug-connections">{edges.map(e=>{const other=diagram.nodes.find(n=>n.id===(direction==='target'?e.source:e.target));return other&&<button key={e.id} onClick={()=>choose(other)}><strong>{other.label}</strong><small>{connectionValue(diagram.nodes.find(n=>n.id===e.source)!)}</small></button>;})}</div></div>;})}{!related.length&&<p className="debug-note">No declared connections.</p>}</details>
-                <details className="debug-technical" {...disclosure(`${selected.kind}:technical`)}><summary>Technical details</summary><code>{selected.reference}</code>{selected.kind==='function'&&<div className="debug-isolated-test"><p>Test this function against the current image without replacing prepared inputs or policy results.</p><IonButton disabled={readonly||!phased} onClick={()=>void command('debug_evaluate',{kind:'inspect_function',id:selected.reference})}>Evaluate this object</IonButton>{inspection.id===selected.reference&&<details open><summary>Isolated test result / revision {String(inspection.revision)}</summary><Values value={inspection.traces}/></details>}</div>}<h4>Working image</h4><Values value={selectedImage}/><h4>Captured image</h4><Values value={captured}/>{Object.keys(trace).length>0&&<><h4>Evaluation record</h4><Values value={trace}/></>}{selected.kind==='endpoint'&&<><h4>Endpoint status</h4><Values value={endpointStatus}/>{['valid','received'].map(field=><button key={field} disabled={readonly} onClick={()=>override('endpoint_status',selected.reference,field,'bool',endpointStatus[field])}>Override {field}</button>)}</>}</details>
+                <details className="debug-technical" {...disclosure(`${selected.kind}:technical`)}><summary>Technical details</summary><code>{selected.reference}</code><h4>Working image</h4><Values value={selectedImage}/><h4>Captured image</h4><Values value={captured}/>{Object.keys(trace).length>0&&<><h4>Evaluation record</h4><Values value={trace}/></>}{selected.kind==='endpoint'&&<><h4>Endpoint status</h4><Values value={endpointStatus}/>{['valid','received'].map(field=><button key={field} disabled={readonly} onClick={()=>override('endpoint_status',selected.reference,field,'bool',endpointStatus[field])}>Override {field}</button>)}</>}</details>
                 {debug.overrides.length>0&&<details className="debug-technical" {...disclosure('manualOverrides')}><summary>Manual overrides ({debug.overrides.length})</summary>{debug.overrides.map((o,i)=><p key={i}>{human(o.id)} / {human(o.field)}: <b>{debugValue(o.value)}</b></p>)}</details>}
             </>:<div className="debug-inspector-empty"><IonIcon icon={bugOutline}/><h2>Choose a starting point</h2><p>Select an object to inspect its values and connections. Input editing and policy evaluation are separate stages.</p><p>Use Readings for a compact list of values, or tap a node in the graph.</p></div>}</aside>:null;
-    return <IonPage className="settings-page debug-page"><IonHeader><IonToolbar><IonButtons slot="start"><IonButton aria-label="Back to dashboard" onClick={()=>navigate('/controller-dashboard',{state:{controller}})}><IonIcon icon={arrowBack}/></IonButton></IonButtons><IonTitle>Debugger</IonTitle></IonToolbar></IonHeader><IonContent><main className="settings-shell">
+    return <><IonHeader><IonToolbar><IonButtons slot="start"><IonButton aria-label="Back to dashboard" onClick={()=>navigate('/controller-dashboard',{state:{controller}})}><IonIcon icon={arrowBack}/></IonButton></IonButtons><IonTitle>Debugger</IonTitle></IonToolbar></IonHeader><IonContent><main className="settings-shell">
         <SettingsHero controller={controller?.name??'PRAKIVA'} title="One step at a time." description="Capture inputs, experiment, evaluate control, then inspect the result. Every section can be folded." icon={bugOutline}/>
         {error&&<SettingsNotice tone="error">{error}</SettingsNotice>}
         {needsExit&&<SettingsNotice tone="warning">The controller is paused. <IonButton disabled={busy} onClick={()=>void command('exit_debug')}>Exit debug mode</IonButton></SettingsNotice>}
@@ -226,5 +235,5 @@ export default function ControllerDebug(){
                 <details className="debug-all-control-records" {...disclosure('allControlRecords')}><summary>All retained control records / revision {debug.control_revision??'none'}</summary><Values value={controlTraces}/></details>
             </DebugCard>
         </>}
-    </main></IonContent></IonPage>;
+    </main></IonContent></>;
 }

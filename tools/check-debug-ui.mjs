@@ -7,6 +7,9 @@ const fixture=JSON.parse(readFileSync('node_modules/.cache/reports-fixture.json'
 fixture.discovery.operations.enter_debug=fixture.discovery.operations.get_debug=fixture.discovery.operations.debug_fetch=true;
 fixture.discovery.debug_capabilities={phased_workflow:true,recalculate:true,call_endpoint:true};
 const {controller}=fixture,configuration=fixture.configuration.configuration;
+const probe=fixture.discovery.components.find(component=>component.component_type==='sensor');
+const inspectFunction=Object.keys(configuration.functions)[0];
+configuration.functions[inspectFunction].sensor_dependencies=[probe.id];
 const baseline={sensors:{},resources:{},functions:{},events:{},actuators:{},status:{endpoints:{}},clock:{valid:true,unix:1800000000}};
 for(const c of fixture.discovery.components)if(c.component_type==='sensor')baseline.sensors[c.id]={value:23.4,valid:true,unit:'C'};
 for(const [id,f]of Object.entries(configuration.functions??{}))baseline.functions[id]=Object.fromEntries(Object.entries(f.returns).map(([field,type])=>[field,type==='bool'?true:type==='string'?'sample':25]));
@@ -94,9 +97,16 @@ try{
   const fn=Object.keys(configuration.functions)[0];
   await debug.locator('.debug-object-list button').filter({hasText:fn.replaceAll('_',' ')}).first().click();
   assert.equal(await debug.locator('.debug-technical').first().getAttribute('open'),null);
-  await debug.locator('.debug-technical').first().locator('summary').first().click();
   await debug.getByRole('button',{name:'Evaluate this object',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('.debug-isolated-test')?.textContent.includes('Isolated test result'));
+  assert.equal(state.policies_ready,true);assert.equal(JSON.stringify(state.image.functions),prepared);
+  await debug.locator('.debug-inspect-inputs').getByText('Recorded read',{exact:true}).waitFor();
+  const countBeforeNavigation=operations.filter(operation=>operation==='debug_evaluate'||operation==='debug_fetch'||operation==='debug_acquire'||operation==='debug_override').length;
+  await debug.getByRole('button',{name:`Inspect source: ${sensor.name}`,exact:true}).click();
+  await debug.locator('.debug-kind').filter({hasText:'sensor'}).waitFor();
+  await debug.locator('.debug-inspect-back').filter({hasText:fn.replaceAll('_',' ')}).click();
+  await debug.locator('.debug-kind').filter({hasText:'function'}).waitFor();
+  assert.equal(operations.filter(operation=>operation==='debug_evaluate'||operation==='debug_fetch'||operation==='debug_acquire'||operation==='debug_override').length,countBeforeNavigation,'Dependency navigation must not evaluate, fetch or acquire');
   assert.equal(state.policies_ready,true);assert.equal(JSON.stringify(state.image.functions),prepared);
   if(skin==='default'&&colorScheme==='light'&&width===1100){
    await debug.locator('.debug-object-list button').filter({hasText:sensor.name}).first().click();

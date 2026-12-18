@@ -13,6 +13,7 @@ import {
 } from '@ionic/react';
 import {
     archiveOutline,
+    sparklesOutline,
     bluetoothOutline,
     documentTextOutline,
     bugOutline,
@@ -35,6 +36,7 @@ interface ControllerMenuProps {
     applyStatusColor: string;
     loggingOut: boolean;
     onControls: () => void;
+    onQuickStart?: () => void;
     onResources?: () => void;
     onConnectivity?: () => void;
     onSystemTiming: () => void;
@@ -61,6 +63,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
     applyStatusColor,
     loggingOut,
     onControls,
+    onQuickStart,
     onResources,
     onConnectivity,
     onSystemTiming,
@@ -84,6 +87,7 @@ const ControllerMenu: FC<ControllerMenuProps> = ({
     >
         <IonList lines="none" className="controller-navigation">
             <IonListHeader>Automation</IonListHeader>
+            {onQuickStart && <IonItem button onClick={onQuickStart}><IonIcon slot="start" icon={sparklesOutline}/><IonLabel>Quick Start</IonLabel></IonItem>}
             <IonItem button onClick={onControls}>
                 <IonIcon slot="start" icon={settingsOutline} />
                 <IonLabel>Controls</IonLabel>

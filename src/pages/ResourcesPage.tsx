@@ -1,3 +1,6 @@
+import { MqttConnectionDraftStore, parseMqttConnections, validateMqttReferences, type MqttConnections } from '../services/mqtt-connections';
+import LuaEditor from '../components/scripting/LuaEditor';
+import type { ScriptPermission } from '../services/lua-assistance';
 import { usePageBack } from '../hooks/usePageBack';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { useEditorDismiss } from '../hooks/useEditorDismiss';
@@ -12,7 +15,7 @@ import { ControlConfigurationStore } from '../services/control-configuration-sto
 import { validateEndpoint, validateEndpointResponseReferences } from '../services/endpoint-contract';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { IonAlert, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonModal, IonPage, IonSelect, IonSelectOption, IonSegment, IonSegmentButton, IonTextarea, IonTitle, IonToolbar, useIonViewDidEnter } from '@ionic/react';
+import { IonAlert, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonModal, IonPage, IonSelect, IonSelectOption, IonSegment, IonSegmentButton, IonTitle, IonToolbar, useIonViewDidEnter } from '@ionic/react';
 import { addOutline, arrowBack, codeSlashOutline, gitNetworkOutline, refreshOutline } from 'ionicons/icons';
 import { SettingsHero, SettingsNotice, SettingsRows, SettingsSection } from '../components/settings/SettingsLayout';
 import type { SavedController } from '../models/saved-controller';
@@ -38,6 +41,7 @@ const ResourcesPage: React.FC = () => {
     const route = location.state as { controller?: SavedController; functionId?: string } | null;
     const controller = route?.controller;
     const requestedFunction = route?.functionId;
+    const [mqttConnections,setMqttConnections]=useState<MqttConnections>({});
     const [events,setEvents]=useState<EventDefinitions>({});
     const [procedures, setProcedures] = useState<ProcedureDefinitions>({});
     const [builtins, setBuiltins] = useState<ProcedureDefinitions>({});
@@ -79,6 +83,7 @@ const ResourcesPage: React.FC = () => {
             if (!active) return;
             if (!snapshot) throw new Error('Reconnect to the controller to load its resources.');
             const config = snapshot.configuration.configuration;
+            setMqttConnections(MqttConnectionDraftStore.get(deviceId)??parseMqttConnections(config?.mqtt_connections));
             const proposed = projectUserComponents(snapshot.capabilities, loadUserComponents(snapshot.capabilities, config, deviceId));
             setActuatorBindings(Object.fromEntries(Object.entries({ ...parseRemoteActuators(config?.remote_actuators), ...RemoteActuatorConfigurationStore.getAll(deviceId) }).filter(([id]) => productActuators(proposed)?.some(actuator => actuator.component_id === id))));
             setActuatorIds(proposed.function_capabilities?.actuator_ids ?? []);
@@ -114,7 +119,8 @@ const ResourcesPage: React.FC = () => {
             const parsed = parseFunctions(definitions);
             for (const endpoint of Object.values(endpoints)) validateEndpoint(endpoint);
             validateEndpointResponseReferences(endpoints,definitions);
-            if (Object.values(endpoints).filter(e => e.direction === 'in').some((entry, index, entries) => entries.findIndex(other => other.path === entry.path) !== index)) throw new Error('Incoming endpoint paths must be unique.');
+            validateMqttReferences({mqtt_connections:MqttConnectionDraftStore.get(controller.deviceId)??mqttConnections,user_resources:endpoints});
+            if (Object.values(endpoints).filter(e => e.direction === 'in'&&e.protocol!=='mqtt-json').some((entry, index, entries) => entries.findIndex(other => other.path === entry.path) !== index)) throw new Error('Incoming endpoint paths must be unique.');
             validateFunctionGraph(parsed, bindings);
             for (const [id, definition] of Object.entries(parsed)) {
                 for (const endpoint of definition.resource_dependencies) if (!Object.hasOwn(endpoints, endpoint)) throw new Error(`Function ${id} uses a missing endpoint: ${endpoint}.`);
@@ -199,15 +205,15 @@ const ResourcesPage: React.FC = () => {
                 <div hidden={tab!=='events'} className="resource-tab-panel" role="region" aria-label="Events"><EventResources functions={definitions} definitions={events} onChange={setEvents} document={ControlConfigurationStore.load()} incoming={Object.keys(endpoints).filter(id=>endpoints[id].direction==='in')} sources={[...sensorOptions.map(s=>({label:`Sensor: ${s.label}`,source:{kind:'sensor' as const,id:s.component_id,field:'value'}})),...Object.entries(definitions).flatMap(([id,d])=>Object.entries(d.returns).filter(([,type])=>['float','int'].includes(type)).map(([field])=>({label:`Function: ${id}.${field}`,source:{kind:'function' as const,id,field}}))),...Object.entries(endpoints).flatMap(([id,d])=>Object.entries((d.returns??{}) as Record<string,string>).filter(([,type])=>['float','int'].includes(type)).map(([field])=>({label:`Endpoint: ${id}.${field}`,source:{kind:'endpoint' as const,id,field}})))]}/></div>
                 <div className="settings-save-banner"><div><strong>{dirty ? 'Unsaved changes' : 'Local resource configuration'}</strong><span>Accept Changes updates this page. Save Locally stores the draft; Apply Configuration sends it to the controller.</span></div></div>
                 <div hidden={tab !== 'endpoints'} className="resource-tab-panel" role="region" aria-label="Endpoints">
-                    <div className="settings-save-banner"><div><strong>{Object.keys(endpoints).length} of {endpointLimits?.max_instances ?? 0} endpoints</strong><span>IN accepts external calls; OUT initiates calls. Either can cache declared business data. Endpoint changes take effect after Apply and a separate reboot.</span></div><IonButton disabled={!endpointSupported || !endpointLimits || preparing || Object.keys(endpoints).length >= endpointLimits.max_instances} onClick={() => void addEndpoint()}>{preparing ? 'Preparing...' : 'Add endpoint'}</IonButton></div>
+                    <div className="settings-save-banner"><div><strong>{Object.keys(endpoints).length} of {endpointLimits?.max_instances ?? 0} endpoints</strong><span>IN accepts external calls; OUT initiates calls. Business returns depend on protocol; MQTT OUT publishes only. Endpoint changes take effect after Apply and a separate reboot.</span></div><IonButton disabled={!endpointSupported || !endpointLimits || preparing || Object.keys(endpoints).length >= endpointLimits.max_instances} onClick={() => void addEndpoint()}>{preparing ? 'Preparing...' : 'Add endpoint'}</IonButton></div>
                     {!Object.keys(endpoints).length && <SettingsNotice>No endpoints yet. Add an endpoint to connect an external service.</SettingsNotice>}
                     {Object.entries(endpoints).map(([id, endpoint]) => <SettingsSection key={id} title={id} description={`${String(endpoint.direction).toUpperCase()} / ${String(endpoint.protocol).toUpperCase()}`} icon={gitNetworkOutline} collapsible>
                         <SettingsRows rows={[
-                            [endpoint.direction === 'in' ? 'Local path' : 'External URL', String(endpoint.direction === 'in' ? endpoint.path ?? '' : endpoint.endpoint_uri ?? '')],
+                            [endpoint.protocol==='mqtt-json'?'MQTT broker / topic':endpoint.direction === 'in' ? 'Local path' : 'External URL', endpoint.protocol==='mqtt-json'?`${String(isRecord(endpoint.mqtt)?endpoint.mqtt.connection_id:'')} / ${String(isRecord(endpoint.mqtt)?endpoint.mqtt.topic:'')}`:String(endpoint.direction === 'in' ? endpoint.path ?? '' : endpoint.endpoint_uri ?? '')],
                             ['Cached business fields', isRecord(endpoint.returns) ? Object.entries(endpoint.returns).map(([name, type]) => `${name}: ${String(type)}`).join(', ') : 'None'],
                             ['Command field', String(endpoint.command_field ?? 'None')],
                             ['Invocation arguments', isRecord(endpoint.arguments) ? Object.entries(endpoint.arguments).map(([name, type]) => `${name}: ${String(type)}`).join(', ') || 'None' : 'None'],
-                            ['Authentication', endpoint.direction === 'in' ? 'X-Endpoint-Key header (key in editor)' : 'Configured by external service'],
+                            ['Authentication', endpoint.protocol==='mqtt-json'?'Broker credentials / topic ACLs':endpoint.direction === 'in' ? 'X-Endpoint-Key header (key in editor)' : 'Configured by external service'],
                             ['Automatic acquisition', Number(endpoint.poll_interval_seconds) > 0 ? `${String(endpoint.poll_interval_seconds)} s; subject to flood control` : 'Disabled'],
                         ]}/>
                         <details className="resource-reference"><summary>Request reference</summary><pre className="function-source-preview">{JSON.stringify(endpoint.request ?? {}, null, 2)}</pre></details>
@@ -247,7 +253,7 @@ const ResourcesPage: React.FC = () => {
                     {status?.map(item => <div key={item.id}><h3>{item.id} · {item.state}</h3><p>{item.error || (item.state === 'DORMANT' ? 'No active consumer.' : `${(item.duration_us / 1000).toFixed(2)} ms`)}</p>{item.values && <SettingsRows rows={Object.entries(item.values).map(([name, value]) => [name, String(value)] as const)}/>}{item.last_successful_image_id !== undefined && <p>Last successful snapshot: {item.last_successful_image_id || 'None since activation'}</p>}{item.last_valid_values && <><SettingsNotice tone="warning">Historical values from the last successful evaluation.</SettingsNotice><SettingsRows rows={Object.entries(item.last_valid_values).map(([name,value])=>[name,String(value)] as const)}/></>}</div>)}
                 </SettingsSection>
                 </div>
-                <div hidden={tab !== 'procedures'} className="resource-tab-panel" role="region" aria-label="Procedures"><ProcedureResources builtins={builtins} usedBy={id=>procedureProduct?.components.filter(c=>c.procedure_id===id).map(c=>c.id).join(', ')??''} definitions={procedures} onChange={setProcedures} capabilities={procedureCapabilities} functions={Object.keys(definitions)} sensors={sensors} endpoints={resources} outEndpoints={resources.filter(id=>endpoints[id].direction==='out'&&!Object.values(actuatorBindings).some(b=>b.resource_id===id))} actuators={actuatorIds}/></div>
+                <div hidden={tab !== 'procedures'} className="resource-tab-panel" role="region" aria-label="Procedures"><ProcedureResources builtins={builtins} usedBy={id=>procedureProduct?.components.filter(c=>c.procedure_id===id).map(c=>c.id).join(', ')??''} definitions={procedures} onChange={setProcedures} capabilities={procedureCapabilities} functions={Object.keys(definitions)} sensors={sensors} endpoints={resources} scriptFunctions={definitions} scriptEndpoints={endpoints} scriptLimits={limits} outEndpoints={resources.filter(id=>endpoints[id].direction==='out'&&!Object.values(actuatorBindings).some(b=>b.resource_id===id))} actuators={actuatorIds}/></div>
             </>}
         </div></IonContent>
         {endpointEditor !== null && endpointLimits && <ResourceEditor functions={definitions} controller={controller} key={endpointEditor} id={endpointEditor} declaration={endpoints[endpointEditor] ?? {}} editing={endpointEditor !== ''} sensors={sensorOptions} protocols={endpointLimits.supported_protocols} reserved={[...reserved, ...sensors, ...actuatorIds, ...Object.keys(endpoints)]} onClose={() => setEndpointEditor(null)} onSave={(id, declaration) => { setEndpoints(previous => ({ ...previous, [id]: declaration })); setEndpointEditor(null); }}/>}
@@ -270,7 +276,7 @@ const ResourcesPage: React.FC = () => {
                     <IonItem><IonSelect multiple label="Actuator dependencies" labelPlacement="stacked" value={editor.value.actuator_dependencies} onIonChange={e => setEditor({ ...editor, value: { ...editor.value, actuator_dependencies: e.detail.value as string[] } })}>{actuatorIds.map(id => <IonSelectOption key={id} value={id}>{id}</IonSelectOption>)}</IonSelect></IonItem>
                     <IonItem><IonSelect multiple label="Endpoint dependencies" labelPlacement="stacked" value={editor.value.resource_dependencies} onIonChange={e => setEditor({ ...editor, value: { ...editor.value, resource_dependencies: e.detail.value as string[] } })}>{Object.keys(endpoints).map(id => <IonSelectOption key={id} value={id}>{id}</IonSelectOption>)}</IonSelect></IonItem>
                     <h3>Script</h3>
-                    <IonTextarea className="function-code-input" label="Lua function body" labelPlacement="stacked" rows={12} spellCheck={false} value={editor.value.source} onIonInput={e => setEditor({ ...editor, value: { ...editor.value, source: String(e.detail.value ?? '') } })}/>
+                    <LuaEditor key={editor.original??'new-function'} value={editor.value.source} onChange={source=>setEditor({...editor,value:{...editor.value,source}})} declaration={{...editor.value,returns:Object.fromEntries(fields.filter(f=>f.name).map(f=>[f.name,f.type]))}} catalogue={{mode:'function',currentId:editor.id,functions:definitions,endpoints,sensors:sensorOptions.map(s=>({id:s.component_id,label:s.label})),actuators:actuatorIds,capabilities:procedureCapabilities,limits,returns:Object.fromEntries(fields.filter(f=>f.name).map(f=>[f.name,f.type]))}} maxBytes={limits?.max_source_bytes??4096} onPermission={(permission:ScriptPermission)=>{if(permission.kind==='channels'||permission.kind==='endpoint_actions')return;setEditor({...editor,value:{...editor.value,[permission.kind]:[...new Set([...editor.value[permission.kind],permission.id])]}});}}/>
                 </>}
                 <p className="function-save-explanation">Accept Changes updates this page only. Save stores your changes locally; Apply Configuration on the dashboard sends them to the controller.</p>
             </IonContent><IonFooter><IonToolbar><IonButtons slot="end"><IonButton onClick={acceptEditor}>Accept Changes</IonButton></IonButtons></IonToolbar></IonFooter>

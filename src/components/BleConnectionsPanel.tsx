@@ -11,6 +11,7 @@ import { markLocalConfigurationPending } from '../services/configuration-apply';
 import { SettingsNotice, SettingsSection, SettingsRows } from './settings/SettingsLayout';
 
 export default function BleConnectionsPanel({controller,onSaved}:{controller:SavedController;onSaved?:(id:string)=>void}) {
+    const [supported,setSupported]=useState<boolean|null>(null);
     const [connections,setConnections]=useState<BleConnections>({}),[status,setStatus]=useState<BleStatus|null>(null);
     const [endpoints,setEndpoints]=useState<Record<string,Record<string,unknown>>>({});
     const [editor,setEditor]=useState<{id:string;name:string;original:string|null;device:BleConnection|null}|null>(null);
@@ -24,7 +25,8 @@ export default function BleConnectionsPanel({controller,onSaved}:{controller:Sav
     useEffect(()=>{
         alive.current=true;const version=++generation.current;
         void ControllerSynchronizationStore.load(controller.deviceId).then(async snapshot=>{
-            if(!snapshot?.capabilities.operations.get_ble_status)throw new Error('Reconnect after installing the BLE-enabled firmware.');
+            if(!snapshot?.capabilities.operations.get_ble_status){setSupported(false);return;}
+            setSupported(true);
             const config=snapshot.configuration.configuration??{};
             const next=parseBleStatus(await bleRequest(controller,'get_ble_status'));
             if(!alive.current||version!==generation.current)return;
@@ -67,6 +69,7 @@ export default function BleConnectionsPanel({controller,onSaved}:{controller:Sav
         if(!editor.original&&Object.hasOwn(connections,editor.id))throw new Error('Connection ID is already used.');
         stage(parseBleConnections({...connections,[editor.id]:{...editor.device,name:editor.name.trim()}}),editor.id);
     }catch(e){setError(e instanceof Error?e.message:String(e));}};
+    if(supported===false)return <SettingsSection title="BLE connections" description="Optional nearby-device transport" icon={bluetoothOutline}><p className="settings-help">BLE is not included in this firmware build.</p></SettingsSection>;
     return <div className="ble-connections">
         {error&&<SettingsNotice tone="error">{error}</SettingsNotice>}{notice&&<SettingsNotice tone="success">{notice}</SettingsNotice>}
         <SettingsSection title="Saved BLE connections" description="Stable names link endpoints to nearby devices. Replacing a device keeps those endpoint connections intact." icon={bluetoothOutline} meta={`${Object.keys(connections).length} / 2`}>

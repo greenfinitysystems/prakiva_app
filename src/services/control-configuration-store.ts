@@ -132,6 +132,14 @@ function persist(document: ControlConfigurationDocument): void {
 
 /** Encapsulates control configuration store operations. */
 export class ControlConfigurationStore {
+    static emptyDocument(): ControlConfigurationDocument { return createEmptyDocument(); }
+    static storageKey(deviceId: string): string { return `${CONTROL_CONFIGURATION_STORAGE_KEY}.${deviceId}`; }
+    /** Refresh consumers after an externally coordinated local draft commit. */
+    static reloadSavedDocument(): ControlConfigurationDocument {
+        const document = this.discard();
+        notifyDraftListeners();
+        return document;
+    }
     /** Select a device without importing another controller's global or legacy settings. */
     static activateController(deviceId: string, remote?: unknown): void {
         if (!deviceId) throw new Error('Controller identity is required.');

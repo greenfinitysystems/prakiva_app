@@ -1,4 +1,6 @@
+import ControllerRecovery from './pages/ControllerRecovery';
 import ConnectivityPage from './pages/ConnectivityPage';
+import QuickStartPage from './pages/QuickStartPage';
 /**
  * PRAKIVA — App
  * Compose application routes and shared application infrastructure.
@@ -86,6 +88,7 @@ const App: React.FC = () => {
                     <Route path="/controller-debug" element={<ControllerDebug />} />
                     <Route path="/controller-reports" element={<ControllerReports />} />
                     <Route path="/controller-diagnostics" element={<ControllerDiagnostics />} />
+                    <Route path="/controller-recovery" element={<ControllerRecovery />} />
                     <Route path="/controller-maintenance" element={<ControllerMaintenance />} />
                     <Route path="/controller-firmware-update" element={<ControllerFirmwareUpdate />} />
                     <Route path="/wifi-configuration" element={<WifiConfiguration />} />
@@ -101,6 +104,7 @@ const App: React.FC = () => {
                     <Route path="/system-timing" element={<SystemTimingPage />} />
                     <Route path="/controls-configuration" element={<ControlsConfigurationPage />} />
                     <Route path="/connectivity" element={<ConnectivityPage />} />
+                    <Route path="/quick-start" element={<QuickStartPage />} />
                     <Route path="/resources" element={<ResourcesPage />} />
                     <Route path="/control-editor/:capabilityId" element={<ControlEditorPage />} />
                     <Route path="/control-editor/:capabilityId/:policy" element={<ControlEditorPage />} />
